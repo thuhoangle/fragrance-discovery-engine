@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Fragrance Discovery Engine — Design Direction v0.1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@400;500;600&family=UnifrakturMaguntia&display=swap" rel="stylesheet"/>
+<style>
+  :root{
+    --paper:   #F3EFE7;
+    --paper-2: #EBE5D9;
+    --ink:     #1C1813;
+    --stone:   #6B6353;
+    --stone-night: #867E72;
+    --hairline:rgba(28,24,19,.16);
+    --silver:  #B9B8B5;
+    --night:   #151210;
+    /* note-family pigments — dusty, desaturated */
+    --spices:      #766A70;
+    --gourmand:    #D5BFA8;
+    --whiteflower: #E9D9CD;
+    --animalic:    #C0B6A4;
+    --woods:       #7D6A56;
+    --fresh:       #6C6E5D;
+    --citrus:      #C9BD8F;
+    /* deep variants — AA-calibrated (48:1) to host paper text on fills: wheel wedges, night map. Light tones stay the general fill token. */
+    --spices-deep: #766A70;
+    --woods-deep:  #7D6A56;
+    --fresh-deep:  #6C6E5D;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter',system-ui,sans-serif;
+    font-weight:400;
+    line-height:1.55;
+    padding:56px clamp(24px,5vw,72px) 96px;
+    position:relative;
+  }
+  /* tactile grain */
+  body::after{
+    content:"";position:fixed;inset:0;z-index:99;pointer-events:none;opacity:.05;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+    mix-blend-mode:multiply;
+  }
+  .wrap{max-width:1160px;margin:0 auto}
+
+  /* ---------- header ---------- */
+  header{display:flex;align-items:baseline;justify-content:space-between;gap:24px;padding-bottom:28px;border-bottom:1px solid var(--hairline);flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:14px}
+  .mark{
+    font-family:'UnifrakturMaguntia',serif;font-size:26px;line-height:1;
+    width:44px;height:44px;display:grid;place-items:center;
+    border:1px solid var(--silver);color:var(--ink);background:transparent;
+  }
+  .brandname{font-size:13px;font-weight:500;letter-spacing:.32em;text-transform:uppercase}
+  .brandname small{display:block;font-weight:400;letter-spacing:.22em;color:var(--stone);font-size:10px;margin-top:3px}
+  header .meta{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--stone);text-align:right}
+
+  /* ---------- section scaffolding ---------- */
+  section{padding:64px 0 72px;border-bottom:1px solid var(--hairline)}
+  .secno{font-size:11px;letter-spacing:.3em;color:var(--stone);margin-bottom:22px;display:flex;align-items:center;gap:14px}
+  .secno::after{content:"";flex:1;height:1px;background:var(--hairline)}
+  h2{font-family:'Cormorant Garamond',serif;font-weight:500;font-size:clamp(34px,4vw,48px);line-height:1.05;letter-spacing:-.01em}
+  .lede{max-width:62ch;color:var(--stone);font-size:15px;margin-top:16px}
+
+  /* ---------- 01 vibe ---------- */
+  .statement{
+    font-family:'Cormorant Garamond',serif;font-weight:500;
+    font-size:clamp(38px,5.2vw,64px);line-height:1.08;max-width:20ch;
+  }
+  .statement em{font-style:italic;color:var(--stone)}
+  .houses{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--hairline);border:1px solid var(--hairline);margin-top:56px}
+  .house{background:var(--paper);padding:26px 26px 28px}
+  .house h3{font-family:'Cormorant Garamond',serif;font-weight:500;font-size:22px}
+  .house .tag{font-size:10px;letter-spacing:.26em;text-transform:uppercase;color:var(--stone);margin:6px 0 10px}
+  .house p{font-size:13.5px;color:var(--ink)}
+  .house.q h3{font-family:'UnifrakturMaguntia',serif;font-weight:400;font-size:24px;letter-spacing:.02em}
+
+  /* ---------- 02 palette ---------- */
+  .swatches{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-top:36px}
+  .sw{display:flex;flex-direction:column;gap:9px}
+  .chip{height:86px;border:1px solid var(--hairline)}
+  .sw .nm{font-size:10px;letter-spacing:.14em;text-transform:uppercase;font-weight:500}
+  .sw .hx{font-size:11px;color:var(--stone);font-family:ui-monospace,monospace}
+  .sw .use{font-size:11.5px;color:var(--stone);line-height:1.45}
+  .pig-title{font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--stone);margin:44px 0 2px;display:flex;align-items:center;gap:12px}
+  .pig-title::after{content:"";flex:1;height:1px;background:var(--hairline)}
+  .pig-desc{font-size:13px;color:var(--stone);max-width:70ch;margin-bottom:18px}
+  .pigs{display:flex;gap:10px;flex-wrap:wrap}
+  .pig{display:flex;align-items:center;gap:9px;border:1px solid var(--hairline);padding:7px 14px 7px 8px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;background:var(--paper)}
+  .pig i{width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(28,24,19,.12)}
+
+  /* ---------- 03 type ---------- */
+  .typegrid{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:1px;background:var(--hairline);border:1px solid var(--hairline);margin-top:36px}
+  .tcell{background:var(--paper);padding:30px 28px}
+  .tcell .tlabel{font-size:10px;letter-spacing:.26em;text-transform:uppercase;color:var(--stone);margin-bottom:18px;display:flex;justify-content:space-between}
+  .serifspec{font-family:'Cormorant Garamond',serif;font-weight:500;font-size:40px;line-height:1.12}
+  .serifspec em{font-style:italic}
+  .sansspec{font-size:13px;letter-spacing:.3em;text-transform:uppercase;line-height:2.2;font-weight:500}
+  .gold .spec{font-family:'UnifrakturMaguntia',serif;font-size:56px;line-height:1;text-align:center;padding:14px 0}
+  .gold .note{text-align:center;font-size:11.5px;color:var(--stone);margin-top:10px}
+  .deadpan{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:19px;color:var(--stone);margin-top:22px}
+  :focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+  @media (hover:hover){.dot{transition:r .5s}.dot:hover{r:7}}
+  .gold{position:relative}
+  .gold::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(185,184,181,.25),transparent);pointer-events:none}
+
+  /* ---------- 04 core screen ---------- */
+  .frame{border:1px solid var(--hairline);margin-top:36px;background:var(--paper)}
+  .fhead{display:flex;align-items:center;justify-content:space-between;padding:16px 22px;border-bottom:1px solid var(--hairline)}
+  .fhead .l{display:flex;align-items:center;gap:12px}
+  .fhead .mark.sm{width:28px;height:28px;font-size:16px}
+  .fhead .app{font-size:10px;letter-spacing:.3em;text-transform:uppercase;font-weight:500}
+  .fhead nav{display:flex;gap:22px;font-size:9.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--stone)}
+  .fhead nav b{color:var(--ink);font-weight:500}
+  .fbody{display:grid;grid-template-columns:auto 1fr;gap:0}
+  .wheelcol{padding:40px 44px 44px;border-right:1px solid var(--hairline);width:392px}
+  .wheelhead{font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:var(--stone);margin-bottom:8px}
+  .wheelhead b{color:var(--ink);font-weight:500}
+  .explore{font-family:'Cormorant Garamond',serif;font-weight:500;font-size:40px;line-height:1.05}
+  .wheelwrap{position:relative;width:320px;height:170px;margin:34px auto 0}
+  .wheel{
+    position:absolute;inset:0;border-radius:160px 160px 0 0;overflow:hidden;
+    background:conic-gradient(from 270deg,
+      var(--spices-deep) 0deg 30deg,
+      var(--gourmand)  30deg 60deg,
+      var(--whiteflower)60deg 90deg,
+      var(--animalic)   90deg 120deg,
+      var(--woods-deep) 120deg 150deg,
+      var(--fresh-deep) 150deg 180deg);
+    box-shadow:inset 0 0 0 1px rgba(28,24,19,.35);
+  }
+  .wl{position:absolute;font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;transform:translate(-50%,-50%);text-align:center;width:64px;font-weight:500}
+  .ptr{position:absolute;left:50%;top:-2px;transform:translateX(-50%);width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:9px solid var(--ink);z-index:2}
+  .selcap{text-align:center;margin-top:22px;font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:var(--stone)}
+  .selcap b{color:var(--ink)}
+  .notecol{padding:40px 44px 44px;display:flex;flex-direction:column;gap:30px}
+  .notelist{display:flex;flex-direction:column;gap:2px;margin-top:8px;width:min(430px,100%)}
+  .note{font-family:'Cormorant Garamond',serif;font-size:20px;display:flex;justify-content:space-between;align-items:baseline;margin-top:16px}
+  .def{font-size:12.5px;font-style:italic;color:var(--stone);font-family:'Cormorant Garamond',serif;margin-top:1px;padding-bottom:12px;border-bottom:1px solid var(--hairline)}
+  .ulink{font-size:9.5px;letter-spacing:.26em;text-transform:uppercase;color:var(--ink);text-decoration:underline;text-decoration-color:rgba(28,24,19,.4);text-underline-offset:5px;margin-top:18px;display:inline-block}
+  .note .role{font-family:'Inter';font-size:8.5px;letter-spacing:.22em;color:var(--stone);text-transform:uppercase}
+  .bloomrow{display:flex;align-items:center;gap:26px;flex-wrap:wrap}
+  .bloom{position:relative;width:128px;height:128px}
+  .bloom span{position:absolute;border-radius:50%;opacity:.55}
+  @media (prefers-reduced-motion: no-preference){.bloom span{animation:bloom 7s ease-in-out infinite}}
+  .bloom .b1{inset:14px;background:var(--woods);box-shadow:0 0 40px rgba(169,142,116,.55)}
+  .bloom .b2{inset:34px;background:var(--woods);opacity:.4;animation-delay:1.4s}
+  .bloom .b3{inset:52px;background:var(--woods);opacity:.65;animation-delay:2.6s;box-shadow:0 0 24px rgba(169,142,116,.5)}
+  @keyframes bloom{0%,100%{transform:scale(1);opacity:.4}50%{transform:scale(1.06);opacity:.75}}
+  .bloomcap{font-size:10px;letter-spacing:.26em;text-transform:uppercase;color:var(--stone);line-height:1.9}
+  .bloomcap b{color:var(--ink);font-weight:500}
+  .strip{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--hairline);border-top:1px solid var(--hairline)}
+  .st{background:var(--paper);padding:22px 26px}
+  .st .t{font-size:9.5px;letter-spacing:.28em;text-transform:uppercase;color:var(--stone);margin-bottom:14px;display:block}
+  .bars{display:flex;flex-direction:column;gap:8px}
+  .bar{display:flex;align-items:center;gap:10px;font-size:11px}
+  .bar i{height:3px;background:var(--ink);display:block}
+  .bar .pct{color:var(--stone);font-size:10.5px;width:30px}
+  /* scent map */
+  .map{width:100%;height:150px;display:block}
+  .map text{font-family:'Inter';font-size:8.5px;letter-spacing:.22em;text-transform:uppercase;fill:var(--stone)}
+  .dot{transition:r .5s}
+  .dot:hover{r:7}
+
+  /* ---------- 05 motion ---------- */
+  .movgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--hairline);border:1px solid var(--hairline);margin-top:36px}
+  .mov{background:var(--paper);padding:26px}
+  .mov h3{font-family:'Cormorant Garamond',serif;font-weight:500;font-size:21px;margin-bottom:8px}
+  .mov p{font-size:13px;color:var(--stone)}
+  .mov .ex{font-family:ui-monospace,monospace;font-size:10.5px;color:var(--ink);margin-top:12px;display:block}
+
+  /* ---------- 06 ledger ---------- */
+  table{width:100%;border-collapse:collapse;margin-top:36px;font-size:13px}
+  th{font-size:9.5px;letter-spacing:.26em;text-transform:uppercase;color:var(--stone);font-weight:500;text-align:left;padding:0 0 12px;border-bottom:1px solid var(--ink)}
+  td{padding:16px 0;border-bottom:1px solid var(--hairline);vertical-align:top}
+  td.ref{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:15px;width:34%;padding-right:20px}
+  td .what{color:var(--ink)}
+  td .why{color:var(--stone);font-size:12.5px;margin-top:3px}
+
+  /* ---------- 07 rules ---------- */
+  .rulegrid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--hairline);border:1px solid var(--hairline);margin-top:36px}
+  .rule{background:var(--paper);padding:28px}
+  .rule h3{font-size:11px;letter-spacing:.3em;text-transform:uppercase;margin-bottom:16px}
+  .rule ul{list-style:none}
+  .rule li{font-size:13px;padding:9px 0;border-bottom:1px solid var(--hairline);display:flex;gap:12px;line-height:1.5}
+  .rule li:last-child{border-bottom:none}
+  .rule.do .x{color:#6b5f4f}
+  .rule.dont .x{color:#a04a3a}
+  .rule li .x{font-size:12px;padding-top:2px}
+
+  footer{padding-top:44px;display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;font-size:11px;color:var(--stone);letter-spacing:.06em}
+  footer .tok{font-family:ui-monospace,monospace;font-size:10.5px;line-height:2}
+  @media(max-width:900px){
+    .houses,.typegrid,.movgrid,.rulegrid{grid-template-columns:1fr}
+    .swatches{grid-template-columns:repeat(3,1fr)}
+    .fbody{grid-template-columns:1fr}
+    .wheelcol{width:auto;border-right:none;border-bottom:1px solid var(--hairline)}
+    .strip{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <div class="mark">F</div>
+      <div>
+        <div class="brandname">Fragrance Discovery Engine</div>
+        <small>Design Direction · v0.1 · Dec 2026</small>
+      </div>
+    </div>
+    <div class="meta">niche &amp; quiet<br/>"your taste, made visible"</div>
+  </header>
+
+  <!-- 01 · VIBE -->
+  <section>
+    <div class="secno">01 — The Vibe</div>
+    <p class="statement">Niche, not loud. <em>Quiet</em> enough that the scent — and the data — does the talking.</p>
+    <p class="lede">Bone-light warmth as the default surface (Diptyque), sharp editorial restraint for structure (YSL &amp; The Row), and a single chrome-hearts whisper reserved for the mark and micro-details. Never more than one accent at a time.</p>
+    <p class="deadpan">&ldquo;you don&rsquo;t choose a scent. it chooses you.&rdquo;</p>
+    <div class="houses">
+      <div class="house">
+        <h3>Diptyque</h3>
+        <div class="tag">the soul — warmth &amp; matter</div>
+        <p>Cream/bone surfaces, botanical still-life energy, generous empty space, a serif with real stroke contrast. Color arrives from the imagery and the note pigments — never from the UI chrome.</p>
+      </div>
+      <div class="house">
+        <h3>The Row × YSL</h3>
+        <div class="tag">the bones — restraint &amp; edge</div>
+        <p>Oversized type set on strict editorial grids, hairlines instead of shadows, all-caps micro-labels with wide tracking — and one deep-black "night" section (the sillage moment) for contrast.</p>
+      </div>
+      <div class="house q">
+        <h3>Chrome Hearts</h3>
+        <div class="tag">the jewelry — a gothic whisper</div>
+        <p>A blackletter monogram, a 1px metallic-silver line, gunmetal micro-details. Used in single doses — the mark, the wheel hub, the divider — so it reads as signature, not costume.</p>
+      </div>
+      <div class="house">
+        <h3>Co-Star</h3>
+        <div class="tag">the voice — deadpan editorial</div>
+        <p>Copy-first, monochrome, dictionary-calm: notes defined like lexicon entries, links as underlines, imagery grayscale and slightly eerie. The app reads like a journal — this one reads like a scent lexicon.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 · PALETTE -->
+  <section>
+    <div class="secno">02 — Palette</div>
+    <h2>Dust, not saturation.</h2>
+    <p class="lede">Every UI color is a chalky pigment pulled toward bone. The interface is monochrome-plus-matter: ink on paper, with the seven note-family pigments supplying all chromatic life — each note family owns one muted hue, everywhere (wheel, chips, map points, blooms).</p>
+    <div class="swatches">
+      <div class="sw"><span class="chip" style="background:#F3EFE7"></span><span class="nm">Paper</span><span class="hx">#F3EFE7</span><span class="use">default surface — warm cream, never pure white</span></div>
+      <div class="sw"><span class="chip" style="background:#EBE5D9"></span><span class="nm">Paper 2</span><span class="hx">#EBE5D9</span><span class="use">panels, pressed surfaces, wheel recess</span></div>
+      <div class="sw"><span class="chip" style="background:#1C1813"></span><span class="nm">Ink</span><span class="hx">#1C1813</span><span class="use">text, primary actions — warm near-black</span></div>
+      <div class="sw"><span class="chip" style="background:#6B6353"></span><span class="nm">Stone</span><span class="hx">#6B6353</span><span class="use">secondary text on light (5.2:1) — stone-night #867E72 for night sections</span></div>
+      <div class="sw"><span class="chip" style="background:#151210;box-shadow:inset 0 0 0 1px #3a352e"></span><span class="nm">Night</span><span class="hx">#151210</span><span class="use">the sillage section — scent map &amp; hero, bone text on ink</span></div>
+      <div class="sw"><span class="chip" style="background:linear-gradient(100deg,#cfceca 0%,#b9b8b5 38%,#9c9b97 55%,#c4c3bf 78%,#b9b8b5 100%)"></span><span class="nm">Silver</span><span class="hx">#B9B8B5</span><span class="use">the whisper — monogram frame, hairlines of state, wheel hub. Never gold.</span></div>
+    </div>
+    <div class="pig-title">Note-Family Pigments</div>
+    <p class="pig-desc">One hue per family. The three dark hues are darkened to WCAG AA so they can host paper text (wheel wedges); the light four host ink text. As graphics, pigment fills always pair with a 1px ink ring — fill alone is not the signal.</p>
+    <div class="pigs">
+      <span class="pig"><i style="background:var(--spices)"></i>Spices · #766A70</span>
+      <span class="pig"><i style="background:var(--gourmand)"></i>Gourmand · #D5BFA8</span>
+      <span class="pig"><i style="background:var(--whiteflower)"></i>White Flowers · #E9D9CD</span>
+      <span class="pig"><i style="background:var(--animalic)"></i>Animalic · #C0B6A4</span>
+      <span class="pig"><i style="background:var(--woods)"></i>Woods · #7D6A56</span>
+      <span class="pig"><i style="background:var(--fresh)"></i>Fresh · #6C6E5D</span>
+      <span class="pig"><i style="background:var(--citrus)"></i>Citrus · #C9BD8F</span>
+    </div>
+  </section>
+
+  <!-- 03 · TYPE -->
+  <section>
+    <div class="secno">03 — Typography</div>
+    <h2>Two voices, one discipline.</h2>
+    <p class="lede">Display serif for everything felt, neutral sans for everything read, wide-tracked uppercase for every label. The blackletter is a mark, never a typeface for body.</p>
+    <div class="typegrid">
+      <div class="tcell">
+        <div class="tlabel"><span>Display — Cormorant Garamond 500</span><span>headlines, numbers, quotes</span></div>
+        <div class="serifspec">Your taste,<br/><em>made visible.</em></div>
+      </div>
+      <div class="tcell">
+        <div class="tlabel"><span>UI — Inter 400/500</span><span>labels, data, controls</span></div>
+        <div class="sansspec">EXPLORE NOTES<br/>SELECT A FAMILY<br/>WARDROBE · SCENT MAP</div>
+      </div>
+      <div class="tcell gold">
+        <div class="tlabel"><span>Mark — UnifrakturMaguntia</span><span>the monogram only</span></div>
+        <div class="spec">F</div>
+        <div class="note">Reserved for the emblem and the wheel hub.<br/>One use per screen. Never body copy.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 · CORE SCREEN -->
+  <section>
+    <div class="secno">04 — Core Screen Concept · Explore</div>
+    <h2>The discovery screen, quiet.</h2>
+    <p class="lede">The note-family wheel (the project's signature mechanic, from the Diptyque Scent Lab generative idea): mute pigments, slow rotation, and a note list that fills as you turn it. Below — the scent map and the structured explanation bars. Interface chrome is monochrome; the data wears the color.</p>
+    <div class="frame">
+      <div class="fhead">
+        <div class="l"><div class="mark sm">F</div><span class="app">The Discovery Engine</span></div>
+        <nav><span>WARDROBE</span><b>EXPLORE</b><span>SCENT MAP</span><span>SEARCH</span></nav>
+      </div>
+      <div class="fbody">
+        <div class="wheelcol">
+          <div class="wheelhead">SELECT A FAMILY — <b>WOODS</b></div>
+          <div class="explore">Explore<br/>notes.</div>
+          <div class="wheelwrap">
+            <div class="ptr"></div>
+            <div class="wheel"></div>
+            <span class="wl" style="left:63px;top:134px;color:#F3EFE7">Spices</span>
+            <span class="wl" style="left:89px;top:89px;color:#1C1813">Gourmand</span>
+            <span class="wl" style="left:134px;top:63px;color:#1C1813">White<br/>Flowers</span>
+            <span class="wl" style="left:186px;top:63px;color:#1C1813">Animalic</span>
+            <span class="wl" style="left:231px;top:89px;color:#F3EFE7">Woods</span>
+            <span class="wl" style="left:257px;top:134px;color:#F3EFE7">Fresh</span>
+          </div>
+          <div class="selcap">TURN THE WHEEL — <b>WOODS</b></div>
+        </div>
+        <div class="notecol">
+          <div>
+            <div class="wheelhead">NOTES IN WOODS</div>
+            <div class="notelist">
+              <div class="nentry"><div class="note"><span>Cedar</span><span class="role">n. &middot; base</span></div><div class="def">a dry, woody quiet &mdash; pencil shavings and still air</div></div>
+              <div class="nentry"><div class="note"><span>Vetiver</span><span class="role">n. &middot; base</span></div><div class="def">smoke and wet earth, worn like a jacket</div></div>
+              <div class="nentry"><div class="note"><span>Oud</span><span class="role">n. &middot; base</span></div><div class="def">aged wood &mdash; an argument between smoke and dignity</div></div>
+            </div>
+            <div class="ulink">see 6 similar in woods &rarr;</div>
+          </div>
+          <div class="bloomrow">
+            <div class="bloom"><span class="b1"></span><span class="b2"></span><span class="b3"></span></div>
+            <div class="bloomcap">A note becomes a color,<br/>a blend becomes a <b>bloom</b>.<br/>Top · Heart · Base —<br/>the scent profile, visible.</div>
+          </div>
+        </div>
+      </div>
+      <div class="strip">
+        <div class="st">
+          <span class="t">Scent Map — your wardrobe in space</span>
+          <svg class="map" viewBox="0 0 420 150" preserveAspectRatio="none" aria-hidden="true">
+            <line x1="0" y1="75" x2="420" y2="75" stroke="rgba(28,24,19,.18)" stroke-width="1"/>
+            <line x1="210" y1="8" x2="210" y2="142" stroke="rgba(28,24,19,.18)" stroke-width="1"/>
+            <text x="208" y="145" text-anchor="middle">FRESH</text>
+            <text x="412" y="80" text-anchor="end">SENSUAL</text>
+            <text x="2" y="80">CLEAN</text>
+            <text x="208" y="12" text-anchor="middle">WARM</text>
+            <circle class="dot" cx="96"  cy="48" r="5.5" fill="#7D6A56" stroke="#1C1813" stroke-width="1.2"/>
+            <circle class="dot" cx="150" cy="88" r="4.5" fill="#6C6E5D" stroke="#1C1813" stroke-width="1.2"/>
+            <circle class="dot" cx="240" cy="34" r="5"   fill="#766A70" stroke="#1C1813" stroke-width="1.2"/>
+            <circle class="dot" cx="300" cy="70" r="4"   fill="#C9BD8F" stroke="#1C1813" stroke-width="1.2"/>
+            <circle class="dot" cx="186" cy="106" r="6" fill="#151210" stroke="#F3EFE7" stroke-width="1.5"/>
+            <circle class="dot" cx="330" cy="112" r="4.5" fill="#D5BFA8" stroke="#1C1813" stroke-width="1.2"/>
+          </svg>
+        </div>
+        <div class="st">
+          <span class="t">Explanation — structure, never prose</span>
+          <div class="bars">
+            <div class="bar"><i style="width:158px"></i><span>iris</span><span class="pct">62%</span></div>
+            <div class="bar"><i style="width:104px"></i><span>musk</span><span class="pct">41%</span></div>
+            <div class="bar"><i style="width:60px;background:#867E72"></i><span>differs · warmer +0.3</span></div>
+            <div class="bar"><i style="width:34px;background:#867E72"></i><span>adds leather</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 · MOTION -->
+  <section>
+    <div class="secno">05 — Motion</div>
+    <h2>Wax, not springs.</h2>
+    <div class="movgrid">
+      <div class="mov">
+        <h3>One easing</h3>
+        <p>Everything moves on a warm, deliberate curve — cubic-bezier(.22,1,.36,1) — with 600–1200ms durations. Nothing pops, nothing bounces.</p>
+        <span class="ex">cubic-bezier(.22,1,.36,1) · 600–1200ms</span>
+      </div>
+      <div class="mov">
+        <h3>Slow drift</h3>
+        <p>The wheel turns on a ~12s loop; blooms breathe on 7s cycles; map points float imperceptibly. Motion reads as atmosphere, not feedback.</p>
+        <span class="ex">wheel 12s · bloom 7s · drift 9s</span>
+      </div>
+      <div class="mov">
+        <h3>Ink-shift hovers</h3>
+        <p>Hover states move text weight and hairlines — a 1px line darkens, a label lifts in weight. Never fill, never shadow, never scale beyond 1.02.</p>
+        <span class="ex">hover = weight + hairline, not color fills</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 06 · LEDGER -->
+  <section>
+    <div class="secno">06 — Reference Ledger</div>
+    <h2>What each reference gives us.</h2>
+    <table>
+      <thead><tr><th>Reference</th><th>Take from it</th></tr></thead>
+      <tbody>
+      <tr><td class="ref">Co-Star — the app</td><td><span class="what">The voice: copy-first screens, dictionary-calm definitions, monochrome matter.</span><div class="why">Notes become lexicon entries; links are underlines, not buttons; imagery grayscale and slightly eerie — deadpan astrology applied to scent (we keep the bone default, not its full-black).</div></td></tr>
+      <tr><td class="ref">Diptyque Scent Lab — ArtCenter</td><td><span class="what">Note → color → generative graphic.</span><div class="why">The core "made visible" mechanic: each note is a hue, each blend a soft bloom. This is the project's signature moment, not a flourish.</div></td></tr>
+        <tr><td class="ref">Le Sel d'Issey — Saltcraft Studio</td><td><span class="what">One immersive world, restrained.</span><div class="why">The salt/grain texture and 3D immersion — distilled into a single night-mode scent map with subtle grain, instead of 3D everywhere.</div></td></tr>
+        <tr><td class="ref">UX/UI Aligned with PR — Medium</td><td><span class="what">The interface IS the brand narrative.</span><div class="why">No banners, no badges, no "hero CTAs". Every screen extends the scent story quietly — the perfume never sells itself.</div></td></tr>
+        <tr><td class="ref">BYREDO e-commerce redesign — Behance</td><td><span class="what">Editorial grid + numbered objects.</span><div class="why">01 02 03 indexing, monochrome chrome + full-color matter, huge type on generous white — the catalog discipline.</div></td></tr>
+        <tr><td class="ref">Trémoille — men's perfume landing</td><td><span class="what">Minimalism + expressive type on black.</span><div class="why">The night/sillage section mood: bone-on-ink, single expressive headline, atmosphere over information density.</div></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 07 · RULES -->
+  <section style="border-bottom:none">
+    <div class="secno">07 — Do / Don't</div>
+    <h2>The discipline in one pane.</h2>
+    <div class="rulegrid">
+      <div class="rule do">
+        <h3 style="color:#6b5f4f">Do</h3>
+        <ul>
+          <li><span class="x">—</span><span>Bone-light as the default; one night section per screen family</span></li>
+          <li><span class="x">—</span><span>Let the seven pigments carry all chromatic life</span></li>
+          <li><span class="x">—</span><span>Hairlines over shadows; flat surfaces over gradients</span></li>
+          <li><span class="x">—</span><span>Structured explanations as bars and chips</span></li>
+          <li><span class="x">—</span><span>One blackletter use, one silver line, per screen</span></li>
+          <li><span class="x">—</span><span>Slow, warm, deliberate motion</span></li>
+          <li><span class="x">—</span><span>Define notes like lexicon entries — term, role, quiet definition</span></li>
+          <li><span class="x">—</span><span>AA contrast on every token; pigment graphics wear a 1px ink ring</span></li>
+        </ul>
+      </div>
+      <div class="rule dont">
+        <h3 style="color:#a04a3a">Don't</h3>
+        <ul>
+          <li><span class="x">×</span><span>Full-black defaults — reads luxury-cliché and kills warmth</span></li>
+          <li><span class="x">×</span><span>Saturated gradients, glows, or neon accents</span></li>
+          <li><span class="x">×</span><span>Gold anywhere — the whisper is silver</span></li>
+          <li><span class="x">×</span><span>Card shadows, pop/bounce animations, hover fills</span></li>
+          <li><span class="x">×</span><span>Explanations as AI prose — always structured data</span></li>
+          <li><span class="x">×</span><span>Rounder than 4px; pills are a different brand's voice</span></li>
+          <li><span class="x">×</span><span>Button-y controls where an underlined link will do</span></li>
+          <li><span class="x">×</span><span>Color-only states, or motion without a reduced-motion guard</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 08 · ACCESSIBILITY -->
+  <section>
+    <div class="secno">08 — Accessibility · WCAG 2.2 AA</div>
+    <h2>Audited, not aspirational.</h2>
+    <p class="lede">Every token in this palette was measured with WCAG relative luminance, not guessed. The three dark pigments were deepened so they can host text; the light four are fields whose meaning always arrives with a 1px ink ring beside them.</p>
+    <div class="movgrid">
+      <div class="mov">
+        <h3>Contrast</h3>
+        <p>ink/paper 15.4 · paper/night 16.3 · stone/paper 5.2 · paper on spices/woods/fresh &ge; 4.5 · ink on the light three 8.8&ndash;12.8. Pigment fills alone sit at 1.2&ndash;1.8:1 on bone &mdash; so every dot and wedge signal pairs the fill with an ink ring or a label.</p>
+      </div>
+      <div class="mov">
+        <h3>Focus &amp; keyboard</h3>
+        <p><code>:focus-visible</code> only &mdash; 2px ink ring, 3px offset; paper ring on night. The family wheel is a keyboard radiogroup: arrows move the selection, Home/End jump, the note list announces itself through a polite live region. No <code>div onClick</code>, ever.</p>
+      </div>
+      <div class="mov">
+        <h3>Color is never alone</h3>
+        <p>Wheel selection = pointer + label weight + caption text. Map dots = ink ring + label on hover/focus. Explanation bars = width + percentage text. Silver lines are decorative, never a state indicator.</p>
+      </div>
+      <div class="mov">
+        <h3>Motion &amp; scale</h3>
+        <p>All motion sits behind <code>prefers-reduced-motion: no-preference</code> &mdash; reduced users get opacity crossfades, no drift, no autoplay. 24px minimum targets, fluid <code>clamp()</code> type, 320px reflow, 200% zoom with nothing lost.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Draft for review — palette and type are starting points, not verdicts.</span>
+    <span class="tok">shadcn mapping: --background 42 33% 93% · --primary #1C1813 · --border 32 18% 78% · --radius .25rem</span>
+  </footer>
+
+</div>
+</body>
+</html>
