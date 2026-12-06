@@ -117,6 +117,7 @@
   .bigbloom .z2{inset:28px;background:var(--woods);opacity:.38}
   .bigbloom .z3{inset:58px;background:var(--woods);opacity:.6}
   .bigbloom .z4{inset:86px;background:var(--woods);opacity:.9;filter:blur(3px);box-shadow:0 0 42px rgba(125,106,86,.55)}
+  .bloomcap2{text-align:center;font-family:'Cormorant Garamond',serif;font-style:italic;font-size:12.5px;color:var(--stone);margin-top:12px}
 
   /* ---- C: detail ---- */
   .det-hero{height:250px;position:relative}
@@ -160,6 +161,8 @@
   .bar .pct{margin-left:auto;color:var(--stone);font-size:9.5px}
   .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
   .chips span{font-size:8.5px;letter-spacing:.16em;text-transform:uppercase;border:1px solid var(--hairline);padding:4px 8px;color:var(--ink)}
+  .simlinks{display:flex;gap:18px;margin-top:10px}
+  .simlinks .ulink.tiny{margin-top:0}
   .ulink.tiny{font-size:8.5px;margin-top:10px}
   .sim .ulink{margin-top:16px}
 
@@ -186,6 +189,7 @@
   .fam i{width:9px;height:9px;border-radius:50%;box-shadow:0 0 0 1px var(--paper);flex:none}
   .fam b{color:var(--paper);font-weight:500}
   .legend .ulink{color:var(--paper);text-decoration-color:rgba(243,239,231,.45);margin-left:auto}
+  .maphelp{width:100%;margin-top:10px;font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--stone-night)}
 
   .deckfoot{margin-top:56px;padding-top:20px;border-top:1px solid var(--hairline);display:flex;justify-content:space-between;gap:30px;flex-wrap:wrap;font-size:11px;color:var(--stone);line-height:1.7}
   .deckfoot .fine{max-width:66ch}
@@ -229,11 +233,13 @@
             <span><i></i>LIKE</span>
             <span><i></i>MEH</span>
             <span><i></i>DISLIKE</span>
+            <span><i></i>NOT YET</span>
           </div>
           <div class="queue">
-            <i class="cur"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+            <i></i><i></i><i></i><i class="cur"></i><i></i><i></i><i></i><i></i>
           </div>
-          <p class="ob-help">no right answers. gut guesses are the good ones.</p>
+          <p class="ob-help">no right answers. after eight, you&rsquo;ll see your first taste map.</p>
+          <a class="ulink" style="margin-top:10px" href="#" onclick="return false">skip for now →</a>
         </div>
         <aside class="ob-side">
           <div class="kicker">YOUR BLOOM · 03 / 08</div>
@@ -285,7 +291,9 @@
             <span class="txt"><span class="nm">Oud</span><span class="role">base · lingers longest</span></span>
             <span class="def">like old wood and smoke</span>
           </div>
+          <a class="ulink" style="margin-top:16px" href="#" onclick="return false">see perfumes in woods →</a>
           <div class="bigbloom"><i class="z1"></i><i class="z2"></i><i class="z3"></i><i class="z4"></i></div>
+          <p class="bloomcap2">each family owns one color</p>
         </div>
       </div>
     </div>
@@ -317,9 +325,10 @@
             <div class="tier t3"><span class="tl"><span class="pos">until it fades</span><span class="nm">Vetiver</span></span></div>
           </div>
           <p class="pyrnote">the smell changes as it wears. that&rsquo;s the point.</p>
+          <a class="ulink tiny" style="display:block;text-align:center;margin-top:8px" href="#" onclick="return false">+9 more notes →</a>
           <div class="det-actions">
             <a class="ulink" href="#" onclick="return false">add to wardrobe →</a>
-            <a class="ulink" href="#" onclick="return false">log a wear →</a>
+            <a class="ulink" href="#" onclick="return false">log today&rsquo;s wear →</a>
           </div>
           <p class="ob-help" style="text-align:center">no perfume vocabulary needed.</p>
         </div>
@@ -332,7 +341,10 @@
           <div class="simfoot">
             <div class="t">WHY THEY MATCH</div>
             <div class="chips"><span>both smoky</span><span>both woody</span><span>vetiver in both</span></div>
-            <a class="ulink tiny" href="#" onclick="return false">show numbers →</a>
+            <div class="simlinks">
+              <a class="ulink tiny" href="#" onclick="return false">see all 6 →</a>
+              <a class="ulink tiny" href="#" onclick="return false">show numbers →</a>
+            </div>
           </div>
           <a class="ulink" href="#" onclick="return false">see all 6 →</a>
         </div>
@@ -416,6 +428,7 @@
           <span class="fam"><i style="background:var(--citrus)"></i>Citrus</span>
           <a class="ulink" href="#" onclick="return false">open full map →</a>
         </div>
+        <p class="maphelp">each dot is one of your perfumes — the color shows its family.</p>
       </div>
     </div>
   </section>

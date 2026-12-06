@@ -97,6 +97,8 @@ The target user likes perfume; they are not a perfumer. Every screen must work f
 - **Axes in human terms.** The scent map reads "bright ↔ warm" and "soapy ↔ skin-like", not "fresh↔warm × clean↔sensual". Each dot is one of your perfumes.
 - **Teach in place.** A glossary link sits beside the first unfamiliar word on a screen and opens a plain-words definition — never a wiki paragraph, never a new page.
 - **Progressive disclosure.** The beginner default is calm and wordless; the engine (numbers, positions, weights) is one honest link away. Advanced never blocks simple — no screen requires a concept to be understood before it can be used.
+- **Escape hatches, not traps.** "Not yet" on any unknown scent, "skip for now" on onboarding, an action at the end of every explore state ("see perfumes in woods →"), and no dead-end lists ("see all 6 →"). A beginner can always move forward without knowing anything.
+- **Never imply more than you show.** The pyramid displays three notes and says "+9 more" — every simplified view admits that it is simplified. Full data is one link away.
 
 ## Signature moments (mapped to the product plan)
 
