@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Branch policy gate (client-side):
+#   - master: direct pushes forbidden — code enters only via PR.
+#   - every other branch MUST be prefixed thuhoangle/ (e.g. thuhoangle/feature-name).
+# Install once:  git config core.hooksPath .githooks
+set -euo pipefail
+
+while read -r _local_ref _local_sha remote_ref _remote_sha; do
+  [[ "$remote_ref" == refs/heads/* ]] || continue   # skip tag/PR ref pushes
+  branch="${remote_ref#refs/heads/}"
+
+  if [[ "$branch" == "master" ]]; then
+    echo "error: direct push to 'master' is forbidden - open a PR against master instead." >&2
+    exit 1
+  fi
+  if [[ "$branch" != thuhoangle/* ]]; then
+    echo "error: branch '$branch' must be prefixed 'thuhoangle/' (e.g. thuhoangle/<feature>)." >&2
+    exit 1
+  fi
+done
