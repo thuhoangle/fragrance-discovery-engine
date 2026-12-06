@@ -1,0 +1,106 @@
+@import "tailwindcss";
+
+/*
+ * Fragrance Discovery Engine — theme
+ * Source of truth: docs/design-direction.md v0.1 (bone default, one night section,
+ * seven note-family pigments, hairlines over shadows, radius ≤ 4px, no pure black).
+ * Hex values are canonical; the design doc's HSL triples were translated for reference.
+ */
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* design-only tokens */
+  --color-paper: var(--paper);
+  --color-paper-2: var(--paper-2);
+  --color-ink: var(--ink);
+  --color-stone: var(--stone);
+  --color-stone-night: var(--stone-night);
+  --color-night: var(--night);
+  --color-silver: var(--silver);
+  --color-pig-spices: var(--pig-spices);
+  --color-pig-gourmand: var(--pig-gourmand);
+  --color-pig-whiteflower: var(--pig-whiteflower);
+  --color-pig-animalic: var(--pig-animalic);
+  --color-pig-woods: var(--pig-woods);
+  --color-pig-fresh: var(--pig-fresh);
+  --color-pig-citrus: var(--pig-citrus);
+
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Cormorant Garamond', ui-serif, Georgia, serif;
+  --font-mark: 'UnifrakturMaguntia', serif;
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+:root {
+  --background: #f3efe7; /* paper */
+  --foreground: #1c1813; /* ink — warm, never pure black */
+  --card: #ebe5d9; /* paper-2 — panels, pressed surfaces */
+  --card-foreground: #1c1813;
+  --popover: #f3efe7;
+  --popover-foreground: #1c1813;
+  --primary: #1c1813;
+  --primary-foreground: #f3efe7;
+  --secondary: #e7e3da;
+  --secondary-foreground: #1c1813;
+  --muted: #eae7e1;
+  --muted-foreground: #6b6353; /* stone (bone surface) */
+  --accent: #e3ded3;
+  --accent-foreground: #1c1813;
+  --destructive: #8a4a3c; /* dusty brick — desaturated to stay in-palette */
+  --destructive-foreground: #f3efe7;
+  --border: #d1c8bd; /* hairline — ink @ ~16% over paper */
+  --input: #d1c8bd;
+  --ring: #1c1813;
+  --radius: 0.25rem;
+
+  /* design-only */
+  --paper: #f3efe7;
+  --paper-2: #ebe5d9;
+  --ink: #1c1813;
+  --stone: #6b6353;
+  --stone-night: #867e72;
+  --night: #151210;
+  --silver: #b9b8b5;
+
+  /* seven note-family pigments — one hue per family; the three dark are
+     AA-calibrated to host paper text on fills, the light four host ink text */
+  --pig-spices: #766a70;
+  --pig-gourmand: #d5bfa8;
+  --pig-whiteflower: #e9d9cd;
+  --pig-animalic: #c0b6a4;
+  --pig-woods: #7d6a56;
+  --pig-fresh: #6c6e5d;
+  --pig-citrus: #c9bd8f;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+}
