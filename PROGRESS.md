@@ -20,7 +20,7 @@ Last updated: 2026-12-07 (Hermes)
 ## Current thread
 
 - **PR #1 (open):** `spike/review-fixes` → `master` — review-driven spike fixes (variant filter, scent-line dedupe, note roots, resolver soft tokens). https://github.com/thuhoangle/fragrance-discovery-engine/pull/1
-- **Next up:** M0 slice ① routing + data layer — branch `feat/m0-routing` → PR (owner go, 2026-12-07).
+- **Next up:** M0 slice ① routing + data layer — branch `feat/m0-routing` → PR (owner go, 2026-12-07). Handoff prompt for a fresh session: `docs/handoffs/m0-routing.md`.
 - **Done this pass:** spike review-fix (above); default branch renamed `main` → `master`; `PROGRESS.md` ledger live.
 
 ## Open items (owner decisions)
