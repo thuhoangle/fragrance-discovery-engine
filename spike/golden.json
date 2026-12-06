@@ -3,7 +3,7 @@
     { "label": "very_similar", "a": { "name": "Sauvage Eau de Toilette", "brand": "Dior" }, "b": { "name": "Bleu de Chanel Eau de Toilette", "brand": "Chanel" } },
     { "label": "very_similar", "a": { "name": "Aventus", "brand": "Creed" }, "b": { "name": "Explorer", "brand": "Montblanc" } },
     { "label": "very_similar", "a": { "name": "Black Opium", "brand": "Yves Saint Laurent" }, "b": { "name": "La Vie Est Belle", "brand": "Lancome" } },
-    { "label": "very_similar", "a": { "name": "N 5 Eau de Parfum", "brand": "Chanel" }, "b": { "name": "N 5 Eau de Toilette", "brand": "Chanel" } },
+    { "label": "very_similar", "a": { "name": "Aventus", "brand": "Creed" }, "b": { "name": "Club de Nuit Intense Man", "brand": "Armaf" } },
     { "label": "very_similar", "a": { "name": "Homme Intense", "brand": "Dior" }, "b": { "name": "Uomo Intense", "brand": "Valentino" } },
     { "label": "very_similar", "a": { "name": "Acqua di Gio pour Homme", "brand": "Giorgio Armani" }, "b": { "name": "Aqva pour Homme", "brand": "Bvlgari" } },
     { "label": "very_similar", "a": { "name": "Luna Rossa Carbon", "brand": "Prada" }, "b": { "name": "Sauvage Eau de Toilette", "brand": "Dior" } },

@@ -30,7 +30,11 @@ export function resolveFragrance(
   top = 5,
 ): { perfume: Perfume; score: number }[] {
   const qtokArr = normalizeToken(query.name).split(' ').filter(Boolean);
-  const qtoks = new Set(qtokArr);
+  // concentration words and years are soft metadata, not identity: requiring
+  // them means "Bleu de Chanel Eau de Parfum" can't match a line whose richest
+  // row happens to be an EDT, and "Alien 2005" can't match "Alien Eau de Parfum".
+  const required = qtokArr.filter((t) => !CONC_WORDS.has(t) && !/^\d{4}$/.test(t));
+  const qtoks = new Set(required);
   const brandToks = query.brand ? new Set(normalizeToken(query.brand).split(' ')) : undefined;
 
   const out: { perfume: Perfume; score: number }[] = [];
