@@ -25,10 +25,6 @@
     --woods:       #7D6A56;
     --fresh:       #6C6E5D;
     --citrus:      #C9BD8F;
-    /* deep variants — AA-calibrated (48:1) to host paper text on fills: wheel wedges, night map. Light tones stay the general fill token. */
-    --spices-deep: #766A70;
-    --woods-deep:  #7D6A56;
-    --fresh-deep:  #6C6E5D;
   }
   *{margin:0;padding:0;box-sizing:border-box}
   html{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
@@ -127,12 +123,12 @@
   .wheel{
     position:absolute;inset:0;border-radius:160px 160px 0 0;overflow:hidden;
     background:conic-gradient(from 270deg,
-      var(--spices-deep) 0deg 30deg,
+      var(--spices)     0deg 30deg,
       var(--gourmand)  30deg 60deg,
       var(--whiteflower)60deg 90deg,
       var(--animalic)   90deg 120deg,
-      var(--woods-deep) 120deg 150deg,
-      var(--fresh-deep) 150deg 180deg);
+      var(--woods)     120deg 150deg,
+      var(--fresh)     150deg 180deg);
     box-shadow:inset 0 0 0 1px rgba(28,24,19,.35);
   }
   .wl{position:absolute;font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;transform:translate(-50%,-50%);text-align:center;width:64px;font-weight:500}

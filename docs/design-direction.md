@@ -31,8 +31,6 @@ Interactive companion: `docs/ui-moodboard.html` (open in a browser).
 
 Chalky by design: values sit comfortably on bone and on night alike. Full saturation is banned — niche is dusty.
 
-**Two-step pigment ramps.** Every note family owns two tokens: a *light* fill (`pig-<family>`, fills on bone, hosts ink text) and a *deep* variant (`pig-<family>-deep`, fills that must host paper text — wheel wedges, scent-map dots on night). The deep hexes are calibrated to WCAG AA (≥4.5:1 with paper): Spices #766A70 · Woods #7D6A56 · Fresh #6C6E5D do the hosting; the four light families (Gourmand, White Flowers, Animalic, Citrus) host ink text instead. The moodboard wheel once used the light fills with paper labels — fixed; keep the pairing rule in the theme: *paper text only on deep fills, ink text only on light fills.*
-
 ## Typography
 
 | Role | Face | Notes |
