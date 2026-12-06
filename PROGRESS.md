@@ -12,7 +12,7 @@ Last updated: 2026-12-07 (Hermes)
 | # | Milestone | Status | Notes / latest commit |
 |---|---|---|---|
 | S | Spike — similarity math + golden set | ✅ done | Verdict VALIDATED — see `spike/README.md`. Fixes `d0e89f2`; 41 tests. PR #1 merged → `master`. |
-| M0 | Foundations | 🚧 in progress | Theme slice done (`15fca86`): pnpm workspace + `apps/web` (Vite 8 + React 19 + Tailwind v4 + shadcn/ui) themed with design tokens + specimen page. Remaining: ① routing + data layer (TanStack Router/Query) ② Hono API skeleton + `packages/domain` ③ Supabase schema v1 + magic-link auth + invite allowlist + RLS ④ Vitest/Playwright + CI + Vercel deploy |
+| M0 | Foundations | 🚧 in progress | Theme slice done (`15fca86`) + **routing/data slice done (PR #4, `thuhoangle/m0-routing`)**: TanStack Router (file-based) + Query shell, route skeletons theo journeys, stub data local đánh dấu rõ. Remaining: ② Hono API skeleton + `packages/domain` ③ Supabase schema v1 + magic-link auth + invite allowlist + RLS ④ Vitest/Playwright + CI + Vercel deploy |
 | M1 | Vocabulary + ingestion + seed | ⛔ not started | Blocked on: Scento terms confirmation (email), curated vocab build |
 | M2–M4 | Wardrobe/logs · similarity · scent map | ⛔ not started | |
 | M5–M8 | Post-MVP (profile, NL search, layering, timeline) | ⛔ not started | |
@@ -20,8 +20,9 @@ Last updated: 2026-12-07 (Hermes)
 ## Current thread
 
 - **PR #1 (merged):** `spike/review-fixes` → `master` — review-driven spike fixes (variant filter, scent-line dedupe, note roots, resolver soft tokens). https://github.com/thuhoangle/fragrance-discovery-engine/pull/1
-- **Next up:** M0 slice ① routing + data layer — branch `thuhoangle/m0-routing` → PR (owner go, 2026-12-07). Handoff prompt for a fresh session: `docs/handoffs/m0-routing.md`.
-- **Done this pass:** spike review-fix (above); default branch renamed `main` → `master`; `PROGRESS.md` ledger live; repo branch policy (master PR-only hard-enforced; `thuhoangle/*` prefix recommended — PR #2, soften via PR #3).
+- **PR #4 (open):** M0 slice ① routing + data layer — `thuhoangle/m0-routing` → `master`. https://github.com/thuhoangle/fragrance-discovery-engine/pull/4
+- **Next up:** M0 slice ② Hono API skeleton + `packages/domain` (similarity engine từ spike S).
+- **Done this pass:** slice ① routing + data layer — file-based TanStack Router (Vite plugin `@tanstack/router-vite-plugin`, pinned từ `pnpm view`), React Query wired vào router shell (`src/lib/query.ts` + QueryClientProvider trong `__root.tsx`), routes `/` `/wardrobe` `/perfume/<id>` `/map` `/onboarding`; stub data local `src/lib/stub-data.ts` đánh dấu rõ phải xoá; `App.tsx` GIỮ NGUYÊN (specimen — session song song sở hữu, `main.tsx` mount RouterProvider); typecheck + build pass; PR description tiếng Việt kèm checklist.
 
 ## Open items (owner decisions)
 
