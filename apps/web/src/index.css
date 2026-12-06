@@ -103,4 +103,37 @@
   body {
     @apply bg-background text-foreground font-sans antialiased;
   }
+
+  /* WCAG 2.2: visible focus everywhere — ink ring on bone, paper ring on night */
+  :where(button, a, [role='radio'], [tabindex]):focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
+  }
+  .night :where(button, a, [role='radio'], [tabindex]):focus-visible {
+    outline-color: var(--paper);
+  }
+}
+
+/* keyboard target inside the svg wheel — stroke, not outline */
+.wheel-wedge:focus-visible path {
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+
+/* the bloom breathes only for users who allow motion — opacity, not transform,
+   so the blurred layers are not re-rasterised every frame */
+@keyframes bloom-breathe {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.88;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bloom-breathe {
+    animation: bloom-breathe 7s ease-in-out infinite;
+    will-change: opacity;
+  }
 }
