@@ -12,13 +12,13 @@ export function MapScreen() {
   const dot = MAP_DOTS.find((item) => item.name === selected) ?? MAP_DOTS[0]
 
   return (
-    <div className="bg-night px-5 py-10 text-paper sm:px-8">
+    <div className="night bg-night px-5 py-10 text-paper sm:px-8">
       <div className="flex flex-wrap items-end justify-between gap-6">
-        <h2 className="font-display text-[44px] font-medium leading-[1.02]">
+        <h1 className="font-display text-[44px] font-medium leading-[1.02]">
           your wardrobe,
           <br />
           <em className="text-stone-night">in space.</em>
-        </h2>
+        </h1>
         <p className="text-right font-display text-base italic text-paper/70">
           empty space is not empty.
           <br />
@@ -62,7 +62,7 @@ export function MapScreen() {
         ))}
 
         <span
-          className="absolute whitespace-nowrap bg-paper px-2 py-1 text-[8.5px] tracking-[0.2em] text-ink"
+          className="pointer-events-none absolute whitespace-nowrap bg-paper px-2 py-1 text-[8.5px] tracking-[0.2em] text-ink"
           style={{
             left: `${dot.x}%`,
             top: `${dot.y}%`,
@@ -70,6 +70,7 @@ export function MapScreen() {
           }}
         >
           {dot.name.toUpperCase()}
+          <span className="text-stone"> · {dot.family}</span>
         </span>
       </div>
 

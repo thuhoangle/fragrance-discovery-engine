@@ -7,6 +7,7 @@ import { Still } from '@/components/still'
 
 export function DetailScreen() {
   const [added, setAdded] = useState(false)
+  const [logged, setLogged] = useState(false)
   const [showNotes, setShowNotes] = useState(false)
 
   return (
@@ -14,7 +15,7 @@ export function DetailScreen() {
       <Still variant="detail" height={240} />
       <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="font-display text-5xl font-medium leading-none">{SYCOMORE.name}</h2>
+          <h1 className="font-display text-5xl font-medium leading-none">{SYCOMORE.name}</h1>
           <p className="mt-2 text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
             {SYCOMORE.brand} · {SYCOMORE.concentration} · {SYCOMORE.year}
           </p>
@@ -37,15 +38,17 @@ export function DetailScreen() {
             </p>
           )}
           <div className="mt-2 flex justify-center">
-            <QuietLink onClick={() => setShowNotes((v) => !v)}>
+            <QuietLink onClick={() => setShowNotes((v) => !v)} expanded={showNotes}>
               {showNotes ? '− fewer notes' : '+9 more notes'} →
             </QuietLink>
           </div>
           <div className="mt-6 flex flex-wrap justify-center gap-6">
-            <QuietLink onClick={() => setAdded((v) => !v)}>
+            <QuietLink onClick={() => setAdded((v) => !v)} pressed={added}>
               {added ? 'in your wardrobe ✓' : 'add to wardrobe'} →
             </QuietLink>
-            <QuietLink>log today's wear →</QuietLink>
+            <QuietLink onClick={() => setLogged((v) => !v)} pressed={logged}>
+              {logged ? 'logged today ✓' : "log today's wear"} →
+            </QuietLink>
           </div>
           <p className="mt-4 text-center font-display text-sm italic text-muted-foreground">
             no perfume vocabulary needed.

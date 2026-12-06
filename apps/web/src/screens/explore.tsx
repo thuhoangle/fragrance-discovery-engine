@@ -11,6 +11,7 @@ export function ExploreScreen({ onOpenPerfume }: { onOpenPerfume: () => void }) 
   return (
     <div className="grid items-start gap-10 py-10 lg:grid-cols-[1fr_340px] lg:gap-8">
       <div>
+        <h1 className="sr-only">Explore scent families</h1>
         <p className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
           select a family — <span className="font-medium text-ink">{family.name}</span>
         </p>
@@ -22,7 +23,10 @@ export function ExploreScreen({ onOpenPerfume }: { onOpenPerfume: () => void }) 
         </p>
       </div>
       <aside className="flex flex-col">
-        <div aria-live="polite">
+        <p className="sr-only" aria-live="polite">
+          {family.name} family
+        </p>
+        <div>
           {family.notes.map((note) => (
             <div
               key={note.name}

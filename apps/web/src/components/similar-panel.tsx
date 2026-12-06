@@ -54,10 +54,10 @@ export function SimilarPanel({ rows, why }: SimilarPanelProps) {
           ))}
         </div>
         <div className="mt-4 flex flex-wrap gap-5">
-          <QuietLink onClick={() => setExpanded((v) => !v)}>
+          <QuietLink onClick={() => setExpanded((v) => !v)} expanded={expanded}>
             {expanded ? 'see top 4' : `see all ${rows.length}`} →
           </QuietLink>
-          <QuietLink onClick={() => setShowNumbers((v) => !v)}>
+          <QuietLink onClick={() => setShowNumbers((v) => !v)} pressed={showNumbers}>
             {showNumbers ? 'hide numbers' : 'show numbers'} →
           </QuietLink>
         </div>

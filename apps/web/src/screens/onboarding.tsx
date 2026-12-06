@@ -25,7 +25,7 @@ export function OnboardingScreen({ onFinish }: { onFinish: () => void }) {
         <div className="flex justify-center">
           <Bloom family={bloomFamily} size={230} />
         </div>
-        <h2 className="mt-10 font-display text-4xl font-medium">your taste, forming.</h2>
+        <h1 className="mt-10 font-display text-4xl font-medium">your taste, forming.</h1>
         <p className="mt-3 text-[15px] text-muted-foreground">
           eight scents in. your first map is ready.
         </p>
@@ -46,7 +46,7 @@ export function OnboardingScreen({ onFinish }: { onFinish: () => void }) {
           <Still variant="onboarding" height={280} />
         </div>
         <div className="mt-4 flex flex-wrap items-baseline justify-between gap-3">
-          <h2 className="font-display text-4xl font-medium">{perfume.name}</h2>
+          <h1 className="font-display text-4xl font-medium">{perfume.name}</h1>
           <p className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">
             {perfume.brand} · {perfume.concentration} · {perfume.year}
           </p>
@@ -77,7 +77,7 @@ export function OnboardingScreen({ onFinish }: { onFinish: () => void }) {
         <p className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
           your bloom · {String(rated).padStart(2, '0')} / 08
         </p>
-        <div className="mt-6">
+        <div className={rated === 0 ? 'mt-6 opacity-40' : 'mt-6'}>
           <Bloom family={bloomFamily} size={220} />
         </div>
         <p className="mt-6 text-center font-display text-base italic text-muted-foreground">

@@ -120,18 +120,20 @@
   stroke-width: 3;
 }
 
-/* the bloom breathes only for users who allow motion */
+/* the bloom breathes only for users who allow motion — opacity, not transform,
+   so the blurred layers are not re-rasterised every frame */
 @keyframes bloom-breathe {
   0%,
   100% {
-    transform: scale(1);
+    opacity: 1;
   }
   50% {
-    transform: scale(1.04);
+    opacity: 0.88;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
   .bloom-breathe {
     animation: bloom-breathe 7s ease-in-out infinite;
+    will-change: opacity;
   }
 }

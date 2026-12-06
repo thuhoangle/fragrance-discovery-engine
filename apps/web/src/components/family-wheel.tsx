@@ -61,6 +61,7 @@ export function FamilyWheel({ selected, onSelect }: FamilyWheelProps) {
             key={family.id}
             role="radio"
             aria-checked={isSelected}
+            aria-label={family.name}
             tabIndex={isSelected ? 0 : -1}
             ref={(node) => {
               nodes.current[family.id] = node
@@ -108,8 +109,15 @@ export function FamilyWheel({ selected, onSelect }: FamilyWheelProps) {
 
 function Pointer({ index }: { index: number }) {
   const angle = 180 + (index + 0.5) * SWEEP
-  const [tx, ty] = polar(angle, R - 6)
-  const [b1x, b1y] = polar(angle - 2.8, R + 20)
-  const [b2x, b2y] = polar(angle + 2.8, R + 20)
-  return <polygon points={`${tx},${ty} ${b1x},${b1y} ${b2x},${b2y}`} fill="var(--ink)" />
+  const [tx, ty] = polar(angle, R - 18)
+  const [b1x, b1y] = polar(angle - 2.6, R - 3)
+  const [b2x, b2y] = polar(angle + 2.6, R - 3)
+  return (
+    <polygon
+      points={`${tx},${ty} ${b1x},${b1y} ${b2x},${b2y}`}
+      fill="var(--ink)"
+      stroke="var(--paper)"
+      strokeWidth={1.2}
+    />
+  )
 }
