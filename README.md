@@ -27,6 +27,7 @@ Planning approved. MVP = Spike + M0–M4 (~15–19 weeks at 5–8 hrs/week). See
 | `supabase/` | SQL migrations |
 | `spike/` | Throwaway spike S: similarity prototype on the Parfumo CSV (see its README) |
 | `docs/plan.md` | Approved product & technical plan |
+| `PROGRESS.md` | Live project state — read at session start, update before finishing |
 
 ## Notes
 
