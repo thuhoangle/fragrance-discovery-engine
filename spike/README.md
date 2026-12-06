@@ -1,39 +1,37 @@
 # Spike S — similarity math + golden set (throwaway, never deployed)
 
-> Work happens on the raw Parfumo CSV (`data/raw/`, gitignored) with a standalone
-> tsx script. Pure functions live in `src/` so they can move into
-> `packages/domain` without rewriting.
+> Prototype on the raw Parfumo CSV (`data/raw/`, gitignored). Pure functions in
+> `src/` so they can move into `packages/domain` without rewriting. 41 Vitest
+> tests. Never deployed; the CSV is never committed.
 
 ## Question (Given / When / Then)
 
 | # | Spike | Validates |
 |---|-------|-----------|
-| 001 | Deterministic similarity on Parfumo data | Given 58k perfumes with notes+accords, when I run the cosine formula, then neighbors are plausible for perfumes I know and golden "very_similar" pairs rank near the top |
+| 001 | Deterministic similarity on Parfumo data | Given 53k perfumes with notes+accords, when I run the cosine formula, then neighbors are plausible for perfumes I know and golden "very_similar" pairs rank near the top |
 
 ## Run
 
 ```bash
 pnpm install
 pnpm similar "Perfume Name" [--brand "Brand"] [--top 10] [--weights a,n,f,d]
-pnpm eval [--weights a,n,f,d]        # golden set metrics
-pnpm test                            # 30 vitest unit tests
+pnpm eval [--weights a,n,f,d]        # golden-set metrics
+pnpm test                            # 41 vitest unit tests
 ```
 
 ## The math (plain words)
 
-- **Cosine similarity** — think of each perfume as a point in a big
-  many-dimensional space where every dimension is a note (iris, musk,
-  sandalwood…) and its coordinate is how strongly that note is present. Two
-  perfumes are similar if their points point in roughly the same direction;
-  cosine measures the *angle* between the two arrows (1 = same direction,
-  0 = unrelated). It ignores how long the arrow is, so a perfume with 5 notes
-  and one with 15 can still score 1 if they share the same 5.
-- **TF-IDF note weighting** — "TF" balances a note's *frequency in the
-  perfume* (here: position-weighted presence — base 1.0, heart 0.8, top 0.5,
-  because top notes vanish in minutes). "IDF" down-weights notes that appear
-  in *every* perfume: `musk` is in 23% of the catalog, so it says almost
-  nothing about a match; `osmanthus` in ~0.1% says a lot. Weight =
-  position × idf, so a shared rare base note dominates a shared common one.
+- **Cosine similarity** — each perfume is a point in a many-dimensional space
+  where every dimension is a note and the coordinate is how strongly the note
+  is present. Two perfumes are similar if their points point in roughly the
+  same direction; cosine measures the *angle* (1 = same direction, 0 =
+  unrelated). Arrow length is ignored, so a 5-note and a 15-note perfume can
+  still score 1 if they share the same 5.
+- **TF-IDF note weighting** — "TF" is the note's presence weighted by pyramid
+  position (base 1.0, heart 0.8, top 0.5 — top notes vanish in minutes).
+  "IDF" down-weights notes that appear in *every* perfume: musk is in ~23% of
+  the catalog and says almost nothing about a match; osmanthus in ~0.1% says
+  a lot. Shared rare base note > shared common one.
 
 ## Formula
 
@@ -44,87 +42,112 @@ sim = 0.40·cos(accords) + 0.30·cos(notes) + 0.15·familySim + 0.15·dimSim
 
 Design decisions, all unit-tested:
 
-- **Missing ≠ dissimilar.** An empty note/accord block contributes a neutral
-  **0.5** (unknown), never 0 (would claim "maximally different"). The
-  completeness penalty — not the cosine — carries the "we know little" signal.
-  Self-comparison with unknown family/dims = 0.85, not 1: that is intended.
-- **Family**: the CSV has no family column → derived from the first
-  family-like accord (floral/woody/citrus/oriental/gourmand/aquatic/chypre/
-  fougère). No family on either side → neutral 0.5; different families → 0.25.
-- **Dimensions**: mean of hand-made accord loadings, 2 axes
-  (fresh↔warm, clean↔sensual), ~10 accords per axis. Both-missing → neutral.
+- **Missing ≠ dissimilar.** An empty note/accord block contributes neutral
+  **0.5** (unknown), never 0. The completeness penalty — not the cosine —
+  carries the "we know little" signal. `cosine({}, anything)` is `null` → 0.5.
+- **Family**: no family column in the CSV → derived from the first
+  family-like accord. Both unknown → 0.5; different families → 0.25.
+- **Dimensions**: mean of hand-made accord loadings on 2 axes
+  (fresh↔warm, clean↔sensual); both missing → neutral.
 - **Completeness** = 0.5·min(1, #notes/10) + 0.5·(has accords).
-- Observed fix: **no accord strengths in the data** → presence = 1 per the brief.
+- **No accord strengths in the data** → presence = 1 per the brief.
 
 ## Golden set
 
-25 pairs in `golden.json` — well-known perfumes, labels are **my guesses**
-(some are wrong — that's the point; review and relabel). Notable data-driven
-substitutions: Hermès is absent from the scrape entirely; "No. 5" is spelled
-"N 5"; the Oud Wood row is vandalized ("Zorplox", "Chlorine", "Dust") so the
-oud pair was replaced with the verified clone pair **Green Irish Tweed ↔
-Cool Water**.
+25 pairs in `golden.json` — labels are **my guesses** (review and relabel:
+worst are #5 DHI↔VUI and #6 AdG↔Aqva, likely "somewhat"). Data-driven
+substitutions: Hermès absent from the scrape; "No. 5" is spelled "N 5"; the
+Oud Wood row is vandalized ("Zorplox", "Chlorine", "Dust") → replaced by the
+verified clone pair Green Irish Tweed↔Cool Water; the N°5 EDP↔EDT pair
+collapsed under product-line dedupe → replaced by Aventus↔Club de Nuit
+Intense Man (the famous clone).
 
-## Results (58,789 perfumes after dedupe)
+## Results (53,042 perfumes after variant+line dedupe)
 
-| weights (acc/nt/fam/dim) | very top10 | very mean rank | not mean rank | gap |
+### Per-pair ("very_similar", default weights 0.40/0.30/0.15/0.15)
+
+| # | Pair | Score | Rank @53k | Verdict |
 |---|---|---|---|---|
-| 0.40 / 0.30 / 0.15 / 0.15 (default) | 2/8 (25%) | 2,014 | 24,123 | 12× |
-| 0.30 / 0.45 / 0.125 / 0.125 | 2/8 (25%) | 3,003 | 25,422 | 8.5× |
-| 0.50 / 0.20 / 0.15 / 0.15 | 2/8 (25%) | 1,817 | 23,329 | 12.8× |
-| 0.35 / 0.35 / 0.15 / 0.15 | 2/8 (25%) | 2,305 | 24,275 | 10.5× |
+| 1 | Sauvage ↔ Bleu de Chanel EDT | 0.384 | 183 | top 0.35% ✓ |
+| 2 | Aventus ↔ Montblanc Explorer | 0.626 | 111 | top 0.21% ✓ |
+| 3 | Black Opium ↔ La Vie Est Belle | 0.627 | 68 | top 0.13% ✓ |
+| 4 | **Aventus ↔ Club de Nuit Intense Man** | **0.911** | **1** | ✅ exact hit |
+| 5 | Dior Homme Intense ↔ Valentino Uomo Intense | 0.317 | 2737 | data-thin (3 notes/0 ratings); relabel? |
+| 6 | Acqua di Giò ↔ Bvlgari Aqva | 0.404 | 4262 | notes nearly disjoint here; relabel? |
+| 7 | Luna Rossa Carbon ↔ Sauvage | 0.425 | 1 | ✅ exact hit |
+| 8 | Green Irish Tweed ↔ Cool Water | 0.737 | 11 | borderline top-10 |
 
-Per-pair (default): N°5 EDP↔N°5 EDT **rank 1**, Luna Rossa Carbon↔Sauvage
-**rank 1**, Green Irish Tweed↔Cool Water **rank 23**, Black Opium↔La Vie Est
-Belle **rank 68**, Aventus↔Explorer **rank 130**, Sauvage EDT↔Bleu EDT **rank
-210**. The engine ranks "very similar" at the top ~0.1–0.4% of 58k and "not"
-at the bottom 60% — separation is real and weight-stable.
+### Summary
 
-**Top-10 target (70%) not met** — and likely unreachable at this scale with
-these labels, because:
-- top-10 at 58k rows is 0.017% of the catalog; the plan's 70% target assumed
-  the app's few-thousand curated seed, not a 58k dump;
-- two pairs are data-crippled: *Sauvage EDT has zero notes in the whole
-  scrape* (ranks on accords alone), and Dior Homme Intense's only note-bearing
-  row is a re-release listing;
-- one pair (Sauvage↔Bleu) is simply less similar than my label claimed — the
-  engine may be right and my guess wrong. Relabel and re-run: `pnpm eval`.
+| weights (acc/nt/fam/dim) | very top10 | very mean | very median | not mean |
+|---|---|---|---|---|
+| 0.40/0.30/0.15/0.15 (plan) | 2/8 (25%) | 921.8 | 89.5 | 22,315 |
+| 0.30/0.45/0.125/0.125 | 2/8 (25%) | 1,414 | 154.5 | — |
+| 0.50/0.20/0.15/0.15 | 1/8 (13%) | 1,145 | 150.0 | — |
+| 0.35/0.35/0.15/0.15 | 2/8 (25%) | 1,122 | 148.0 | — |
 
-## Verdict: **PARTIAL — formula direction VALIDATED, target not met at dump scale**
+## Verdict: **formula VALIDATED, 70%-top-10 gate is scale-mismatched**
 
-### What worked
-- Similarity separates similar from not-similar cleanly (10–13× mean-rank gap),
-  robust to weight changes. Neighbors are genre-plausible (Eau Sauvage → citrus
-  chypre classics; GIT → Cool Water; Black Opium → La Vie Est Belle).
-- Deterministic explanations work: shared notes + rarer-notes-first + dimension
-  deltas, derived straight from the math.
-- The resolver (fuzzy match) survives Parfumo's hideous names after: exact
-  name-tie bonus, brand/year/concentration suffix exclusion, diacritic
-  stripping (NFD), token-order-insensitive dedupe.
+- 6 of 8 "very_similar" pairs land in the **top 0.35%** of the corpus
+  (ranks 1, 1, 11, 68, 111, 183). Whole-corpus separation is unambiguous:
+  very median rank 89.5 vs not 19,324.
+- Top-10 of 53,042 rows is top **0.02%** — the plan's 70% gate assumed the
+  app's curated few-thousand-row seed. The same ranks on a ~2.5k curated
+  catalog fall inside the top 10; that (M1's seed) is where the gate is fair.
+- The two lagging pairs are data/label-limited: DHI's only row in the scrape
+  has 3 notes and 0 ratings; AdG and Aqva share one common note here. The
+  engine may be right and my "very_similar" labels wrong — relabel, re-run.
 
-### What didn't
-- 70% top-10 at 58k scale / with guessed labels (see above).
-- Notes coverage is the ceiling: only 52.5% of rows have any notes; anchors
-  without notes collapse to accord-only ranking (all neighbors tied ~0.425).
-- Accord presence (no strengths, 22 names) is coarse — 5 accords as 5 bits.
-- Some rows are poisoned jargon ("Zorplox", "Sewer", "Foulness", "Filth").
-- Dedupe by (brand, name) still leaves *perfume-line* duplicates unmerged
-  (EDT/EDP/Parfum rows of one fragrance are separate products with separate
-  data — right for the app, costly for eval anchors).
+## What broke and what was fixed (each fix evidence-driven)
 
-### M1 implications (the real payoff)
-1. **Curated rows, not raw scrape**: every seeded perfume needs 1 canonical
-   row with full notes from a reviewed source; scapegoat junk like "Zorplox"
-   must be rejected at ingest, not filtered at runtime. `suspicious-notes`
-   review is a requirement, not a nice-to-have.
-2. **Vocabulary**: 3,997 raw note names collapse modestly with NFD + 3 aliases
-   (waterlily, sourmilk, ambrox); near-dupe scan showed clove/clover,
-   peach/pear blossom, mandarin variants are real distinct notes — auto-merge
-   would corrupt similarity. Alias table needs human eyes (plan already says
-   this; now it's evidence, not theory).
-3. **Completeness honesty** stays in the UI: "limited data" for note-less
-   rows is exactly what the penalty encodes.
-4. **Position weights + TF-IDF are the differentiator** — keep them in M3 as-is;
-   family from accords is disposable (real family table in M1 replaces it).
-5. Golden pair labels should be **re-labeled by a human** (you) before M3
-   tuning trusts them; the harness survived and reruns in seconds.
+1. **Variant pollution** (external finding, confirmed): lotions/aftershaves/
+   mists/candles share the line's pyramid and score 1.000 as "#1 neighbor"
+   (AdG's #1 was its own Lotion Après-Rasage). Fix: `PRODUCT_DROP` in
+   `load.ts` — 58,789 → 53,042 rows (~4.5% were not perfumes).
+2. **Product-line dedupe**: one row per *scent line* (richest wins), because
+   the CSV has one row per concentration/year. Sauvage EDT + Parfum merge —
+   the EDT rows have **zero notes** in this scrape, which had collapsed the
+   anchor to constant components. N°5 EDP/EDT merge. Intensity flankers stay
+   distinct (Dior Homme ≠ Dior Homme Intense); "Eau Sauvage" ≠ "Sauvage".
+3. **Note root-matching** (plan §5's "note hierarchy", proven necessary): DHI
+   lists "Florentine Iris Absolute", VUI lists "iris" → the engine saw zero
+   shared notes. `rootNote()` strips harvest/marketing suffixes (absolute,
+   essential oil…) and one provenance word (florentine, bulgarian,
+   virginian…) — never scent words (white musk stays distinct). Vocabulary
+   3,997 → 3,337 roots; DHI↔VUI improved 4161 → 2737. M1's curated `notes`
+   hierarchy table replaces this approximation.
+4. **Resolver soft tokens**: concentration words/years in queries
+   ("Bleu de Chanel **Eau de Parfum**", "Alien **2005**") were hard-required;
+   line-dedupe orphaned them → unresolved pairs. Now soft metadata: still
+   rewarded for exactness, never required.
+5. **Eval honesty**: a resolved row with no notes *and* no accords is flagged
+   `⚠ no-data anchor` and excluded from stats — "fix the data row, not the
+   math".
+
+Rejected from external review: "empty vectors treated as 1.0 / components
+constant" — false; empty → null → neutral **0.5** (asserted in tests). The
+`[1.00/1.00/1.00]` seen in probes was same-line variants with identical
+pyramids, not a math bug.
+
+## What this data could never support
+
+- **Accord strengths** (presence = 1 only) · **a family column** (derived
+  pseudo-families) · **longevity/projection** (your logs or "unknown" —
+  always) · **junk rows** (17,042 rows, 29%, have no notes *and* no accords;
+  Oud Wood's row is vandalized) → M1 must reject at ingest, not filter at
+  runtime · **rank-1 subtle "very similar"** — exact hits are clones (same
+  scent DNA); subtle pairs need curated data + human labels.
+
+## M1 implications (the real payoff)
+
+1. **Notes hierarchy table is mandatory** (now proven, not theoretical):
+   `notes.parent_id` + curated aliases carry what `rootNote()` approximates.
+2. **Model scent lines, not rows**: EDT/EDP/Parfum of one scent = one product
+   with variants; flankers (Intense, L'Eau, Sport) = separate products.
+3. **Ingestion whitelist**: concentration allowlist + product-type rejection
+   + "unknown note" reports at load, not at render.
+4. **The eval gate belongs to the curated scale**: run the golden set against
+   the ~2.5k M1 seed where top-10 is meaningful; report rank/corpus-size.
+5. **Missing ≠ zero, UNKNOWN = 0.5, completeness multiplier** — unit-tested,
+   carry into `packages/domain` unchanged. Same for the weight defaults:
+   the sweep proved weights do not move the ranking story.

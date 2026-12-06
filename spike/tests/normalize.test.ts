@@ -28,6 +28,27 @@ describe('normalizeNote + aliases', () => {
   });
 });
 
+describe('rootNote — same-concept variants must match (spike finding: DHI has "Florentine Iris Absolute", VUI has plain "iris")', () => {
+  it('strips harvest/marketing suffixes', () => {
+    expect(normalizeNote('Iris Absolute')).toBe('iris');
+    expect(normalizeNote('Rose Absolu')).toBe('rose');
+    expect(normalizeNote('Sandalwood Essential Oil')).toBe('sandalwood');
+  });
+  it('drops one leading provenance word', () => {
+    expect(normalizeNote('Florentine Iris Absolute')).toBe('iris');
+    expect(normalizeNote('Virginian Cedar')).toBe('cedar');
+    expect(normalizeNote('Turkish Delight')).toBe('delight'); // provenance word, not scent word
+    expect(normalizeNote('Bulgarian Rose Essence')).toBe('rose');
+  });
+  it('does NOT drop scent words — white musk stays distinct from musk', () => {
+    expect(normalizeNote('White Musk')).toBe('white musk');
+    expect(normalizeNote('Black Pepper')).toBe('black pepper');
+  });
+  it('applies before alias lookup', () => {
+    expect(normalizeNote('Ambrox')).toBe('ambroxan');
+  });
+});
+
 describe('splitList / isNA', () => {
   it('splits on commas and filters empty pieces', () => {
     expect(splitList('Bergamot, Lemon, Orange')).toEqual(['Bergamot', 'Lemon', 'Orange']);

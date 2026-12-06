@@ -28,6 +28,41 @@ const NOTE_COLUMNS: [NoteLayer, string][] = [
   ['base', 'Base_Notes'],
 ];
 
+/**
+ * Corpus hygiene (external-review finding): rows that are NOT the perfume itself —
+ * aftershave lotions, body mists, candles, shower gels, deodorants — share the
+ * product line's notes/accords and steal rank 1 as "similar" with perfect scores.
+ * Tested against the actual data; ~4% of rows match.
+ */
+const PRODUCT_DROP =
+  /\b(lotion|after shave|apres rasage|balm|deodorant|shav|mist|candle|roll on|cream|shower|soap|gel|perfume oil)\b/;
+
+/** Suffix words that mark a product-line variant, not a different scent (EDP vs EDT vs Parfum). */
+const CORE_DROP = new Set(['de', 'toilette', 'parfum', 'edt', 'edp', 'extrait', 'cologne', 'perfume', 'limited', 'edition', 'limitee', 'limitees']);
+
+/**
+ * Product-line key: brand + name tokens minus release year and concentration
+ * words. "Sauvage Eau de Toilette" and "Sauvage Parfum" are the same scent line;
+ * "Eau Sauvage" and "Dior Homme Intense" are NOT merged ("eau" survives unless
+ * followed by "de", intensity modifiers are never dropped).
+ */
+function lineKey(brand: string, name: string): string {
+  const toks = normalizeToken(name).split(' ');
+  const out: string[] = [];
+  for (let i = 0; i < toks.length; i++) {
+    const t = toks[i]!;
+    if (/^\d{4}$/.test(t)) continue;
+    if (t === 'eau') {
+      if (toks[i + 1] === 'de') continue;
+      out.push(t);
+      continue;
+    }
+    if (CORE_DROP.has(t)) continue;
+    out.push(t);
+  }
+  return `${normalizeToken(brand)}|${out.sort().join(' ')}`;
+}
+
 function toNumber(v: string | undefined): number | undefined {
   if (v === undefined) return undefined;
   const t = v.trim();
@@ -44,7 +79,10 @@ export function loadPerfumes(path: string): Perfume[] {
     bom: true,
     relax_column_count: true,
   }) as Record<string, string>[];
+  return loadFromRecords(records);
+}
 
+export function loadFromRecords(records: Record<string, string>[]): Perfume[] {
   const seen = new Map<string, number>();
   const perfumes: Perfume[] = [];
 
@@ -53,12 +91,13 @@ export function loadPerfumes(path: string): Perfume[] {
   for (const r of records) {
     const brand = cleanText(r['Brand']);
     const name = cleanText(r['Name']);
+    const concentration = cleanText(r['Concentration']);
     if (!brand || !name) continue;
 
-    // dedupe identical (brand, name) rows — the dataset repeats rows per year/release.
-    // Token-order-insensitive key ("Dior Sauvage 2015…" == "Sauvage Dior 2015…").
-    // Keep the richest row: most notes, then most ratings.
-    const key = `${normalizeToken(brand)}|${normalizeToken(name).split(' ').sort().join(' ')}`;
+    // skip product variants that are not the perfume itself
+    if (PRODUCT_DROP.test(normalizeToken(`${name} ${concentration ?? ''}`))) continue;
+
+    const key = lineKey(brand, name);
 
     const notes = { top: [], middle: [], base: [] } as Record<NoteLayer, string[]>;
     for (const [layer, col] of NOTE_COLUMNS) {
@@ -73,7 +112,7 @@ export function loadPerfumes(path: string): Perfume[] {
       brand,
       name,
       releaseYear: toNumber(r['Release_Year']),
-      concentration: cleanText(r['Concentration']),
+      concentration,
       ratingValue: toNumber(r['Rating_Value']),
       ratingCount: toNumber(r['Rating_Count']) ?? 0,
       perfumers: cleanText(r['Perfumers']),
@@ -82,6 +121,7 @@ export function loadPerfumes(path: string): Perfume[] {
       accords,
     };
 
+    // one row per scent line: keep the richest (most notes, then most accords, then most ratings)
     const existing = seen.get(key);
     if (existing === undefined) {
       seen.set(key, perfumes.length);
@@ -89,7 +129,12 @@ export function loadPerfumes(path: string): Perfume[] {
       perfumes.push(perfume);
     } else {
       const cur = perfumes[existing]!;
-      if (countNotes(perfume) > countNotes(cur) || (countNotes(perfume) === countNotes(cur) && perfume.ratingCount > cur.ratingCount)) {
+      const richer =
+        countNotes(perfume) > countNotes(cur) ||
+        (countNotes(perfume) === countNotes(cur) &&
+          (perfume.accords.length > cur.accords.length ||
+            (perfume.accords.length === cur.accords.length && perfume.ratingCount > cur.ratingCount)));
+      if (richer) {
         perfume.index = existing;
         perfumes[existing] = perfume;
       }

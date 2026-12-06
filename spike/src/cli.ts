@@ -155,6 +155,7 @@ function cmdEval(weightConfig: SimilarityWeights) {
     const b = (mb.find((m) => m.perfume.index !== a.index) ?? mb[0]!).perfume;
     const av = vectors[a.index]!;
     const bv = vectors[b.index]!;
+    const dataEmpty = Object.keys(av.notes).length === 0 && Object.keys(av.accords).length === 0;
     const simAB = similarity(av, bv, weightConfig).score;
     let better = 0;
     for (let j = 0; j < vectors.length; j++) {
@@ -163,7 +164,17 @@ function cmdEval(weightConfig: SimilarityWeights) {
       if (s > simAB) better++;
     }
     const rank = better + 1;
-    rows.push({ i: i + 1, label: p.label, a: a.name, b: b.name, score: simAB, rank, hit: rank <= 10 });
+    rows.push({
+      i: i + 1,
+      label: p.label,
+      a: a.name,
+      b: b.name,
+      score: simAB,
+      // a no-data anchor makes the rank meaningless — exclude from stats
+      rank: dataEmpty ? null : rank,
+      hit: dataEmpty ? false : rank <= 10,
+      ...(dataEmpty ? { error: '⚠ no-data anchor (no notes/accords) — rank meaningless; fix the data row, not the math' } : {}),
+    });
   }
 
   console.log('#  label         score  rank  top10  a → b');

@@ -42,7 +42,44 @@ export function normalizeToken(raw: string): string {
 
 export function normalizeNote(raw: string): string {
   const t = normalizeToken(raw);
-  return NOTE_ALIASES[t] ?? t;
+  return rootNote(NOTE_ALIASES[t] ?? t);
+}
+
+/**
+ * Root-matching: full merges only for clearly-same-concept variants, using the
+ * actual data (spike probe): "Florentine Iris Absolute" must match plain "iris".
+ * 1. strip harvest/marketing suffixes: absolute, absolu, extract, essence, accord, oil
+ * 2. drop one leading provenance word (bulgarian rose -> rose) — provenance
+ *    words, never scent words (white/black/tropical stay distinct)
+ */
+const NOTE_SUFFIXES = ['absolute', 'absolu', 'extract', 'essence', 'accord', 'essential', 'oil'];
+const NOTE_PREFIXES = new Set([
+  'florentine', 'turkish', 'damask', 'damascena', 'bulgarian', 'egyptian', 'moroccan',
+  'french', 'spanish', 'italian', 'indian', 'ecuadorian', 'sri', 'lankan', 'madagascan',
+  'madagascar', 'haitian', 'java', 'javanese', 'american', 'australian', 'creole', 'virginia', 'virginian',
+]);
+
+export function rootNote(note: string): string {
+  let out = note;
+  // strip suffix chains (e.g. "sandalwood essential oil" -> "sandalwood")
+  let stripped = true;
+  while (stripped) {
+    stripped = false;
+    for (const suf of NOTE_SUFFIXES) {
+      const re = new RegExp(` ${suf}$`);
+      if (re.test(out)) {
+        out = out.replace(re, '');
+        stripped = true;
+        break;
+      }
+    }
+  }
+  const toks = out.split(' ');
+  if (toks.length > 1 && NOTE_PREFIXES.has(toks[0]!)) toks.shift();
+  out = toks.join(' ');
+  // "irises" -> "iris" for the one classic plural-trap; everything else stays untouched
+  if (out === 'irises') out = 'iris';
+  return out;
 }
 
 /** A notes/accords cell: comma-separated list, with "NA" meaning missing (not a note). */
