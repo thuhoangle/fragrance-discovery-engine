@@ -86,6 +86,18 @@ Rules that make it hold:
 - **Size & zoom:** 24×24px minimum targets (44 on touch), extended with pseudo-elements that never overlap; fluid `clamp()` type; reflows at 320px without horizontal scroll; 200% zoom loses no content.
 - **Names & structure:** one `<h1>`; skip-link as the first focusable element; decorative botanical imagery `alt=""`; icon buttons labeled by action ("Search", not "magnifying glass"); inputs bound to real `<label>`s (a placeholder is never a label).
 
+## UX principles (beginner-first)
+
+The target user likes perfume; they are not a perfumer. Every screen must work for someone who has never read a note pyramid — the engine stays deep, the surface stays plain.
+
+- **Plain words are the default.** No control copy uses perfumery jargon. When jargon is unavoidable it carries a plain gloss right beside it: "Eau de Parfum (lasts longer)", "base note (lingers longest)".
+- **Definitions are comparisons.** The lexicon stays — but definitions use everyday pictures: "cedar — like a pencil sharpener", "vetiver — like wet earth after rain". No dictionary codes in the reading path; position is shown by the pyramid's time tiers.
+- **Time, not structure, explains the pyramid.** Tiers read "first 15 min / a few hours / until it fades", never "top / heart / base". The structure stays available but is never required.
+- **Words before numbers.** Similarity shows "very close / close / related" plus a bar; raw scores and percentages hide behind `show numbers →`. The same rule applies to weights and axes.
+- **Axes in human terms.** The scent map reads "bright ↔ warm" and "soapy ↔ skin-like", not "fresh↔warm × clean↔sensual". Each dot is one of your perfumes.
+- **Teach in place.** A glossary link sits beside the first unfamiliar word on a screen and opens a plain-words definition — never a wiki paragraph, never a new page.
+- **Progressive disclosure.** The beginner default is calm and wordless; the engine (numbers, positions, weights) is one honest link away. Advanced never blocks simple — no screen requires a concept to be understood before it can be used.
+
 ## Signature moments (mapped to the product plan)
 
 1. **Onboarding → taste bloom** (journey 1): rating each starter perfume drips its pigment into a shared bloom; the first "taste map" is a flower your ratings painted.
@@ -107,7 +119,7 @@ Rules that make it hold:
 
 ## Do / Don't
 
-- **Do:** bone default + one night section · pigments carry all color · hairlines over shadows · structured explanations · notes as lexicon entries · one blackletter + one silver line per screen · slow warm motion · AA token contrast, color never the only signal.
+- **Do:** bone default + one night section · pigments carry all color · hairlines over shadows · structured explanations · notes as lexicon entries · one blackletter + one silver line per screen · slow warm motion · **plain words for beginners, numbers behind links** · AA token contrast, color never the only signal.
 - **Don't:** full-black defaults · saturated gradients/glows · gold (silver is the whisper) · card shadows, pop/bounce, hover fills · LLM prose for explanations · pill corners (>4px radius) · button-y controls where an underline link will do · color-only states or motion without a reduced-motion guard.
 
 ## shadcn/Tailwind token mapping (for implementation)

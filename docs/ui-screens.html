@@ -73,6 +73,7 @@
   .queue{display:flex;gap:8px;margin-top:20px}
   .queue i{width:34px;height:34px;border:1px solid var(--hairline);background:linear-gradient(150deg,#D8D2C4,#A79E8F);opacity:.55}
   .queue i.cur{border-color:var(--ink);opacity:1}
+  .ob-help{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:13.5px;color:var(--stone);margin-top:14px}
   .ob-side{border-left:1px solid var(--hairline);padding:38px 34px;display:flex;flex-direction:column;align-items:center}
   .bloom-hero{position:relative;width:230px;height:230px;margin-top:26px}
   .bloom-hero i{position:absolute;border-radius:50%;filter:blur(10px)}
@@ -102,6 +103,7 @@
   .ptr{position:absolute;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:10px solid var(--ink);z-index:2}
   .ex-cap{text-align:center;font-size:9px;letter-spacing:.3em;text-transform:uppercase;color:var(--stone);margin-top:18px}
   .ex-cap b{color:var(--ink);font-weight:500}
+  .ex-help{text-align:center;font-family:'Cormorant Garamond',serif;font-style:italic;font-size:13px;color:var(--stone);margin-top:8px}
   .ex-right{display:flex;flex-direction:column}
   .nrow{display:flex;align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid var(--hairline)}
   .nrow .dot{width:15px;height:15px;border-radius:50%;box-shadow:0 0 0 1px rgba(28,24,19,.35);flex:none}
@@ -156,6 +158,9 @@
   .bar{display:flex;align-items:center;gap:10px;font-size:10.5px;margin-top:7px}
   .bar i{height:3px;background:var(--ink);display:block}
   .bar .pct{margin-left:auto;color:var(--stone);font-size:9.5px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+  .chips span{font-size:8.5px;letter-spacing:.16em;text-transform:uppercase;border:1px solid var(--hairline);padding:4px 8px;color:var(--ink)}
+  .ulink.tiny{font-size:8.5px;margin-top:10px}
   .sim .ulink{margin-top:16px}
 
   /* ---- D: night ---- */
@@ -217,7 +222,7 @@
           </div>
           <div class="ob-name">
             <h3>Santal 33</h3>
-            <span>Le Labo · EDP · 2011</span>
+            <span>Le Labo · Eau de Parfum · 2011</span>
           </div>
           <div class="rate">
             <span class="on"><i></i>LOVE</span>
@@ -228,6 +233,7 @@
           <div class="queue">
             <i class="cur"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
           </div>
+          <p class="ob-help">no right answers. gut guesses are the good ones.</p>
         </div>
         <aside class="ob-side">
           <div class="kicker">YOUR BLOOM · 03 / 08</div>
@@ -261,22 +267,23 @@
             <span class="wl" style="left:454px;top:243px;color:var(--ink)">Citrus</span>
           </div>
           <div class="ex-cap">TURN THE WHEEL — <b>WOODS</b></div>
+          <p class="ex-help">seven families — the smell groups every perfume falls into.</p>
         </div>
         <div class="ex-right">
           <div class="nrow">
             <span class="dot" style="background:var(--woods)"></span>
-            <span class="txt"><span class="nm">Cedar</span><span class="role">n. · base</span></span>
-            <span class="def">a dry, woody quiet</span>
+            <span class="txt"><span class="nm">Cedar</span><span class="role">base · lingers longest</span></span>
+            <span class="def">like a pencil sharpener</span>
           </div>
           <div class="nrow">
             <span class="dot" style="background:var(--woods)"></span>
-            <span class="txt"><span class="nm">Vetiver</span><span class="role">n. · base</span></span>
-            <span class="def">smoke and wet earth</span>
+            <span class="txt"><span class="nm">Vetiver</span><span class="role">base · lingers longest</span></span>
+            <span class="def">like wet earth after rain</span>
           </div>
           <div class="nrow" style="border-bottom:none">
             <span class="dot" style="background:var(--woods)"></span>
-            <span class="txt"><span class="nm">Oud</span><span class="role">n. · base</span></span>
-            <span class="def">smoke and dignity</span>
+            <span class="txt"><span class="nm">Oud</span><span class="role">base · lingers longest</span></span>
+            <span class="def">like old wood and smoke</span>
           </div>
           <div class="bigbloom"><i class="z1"></i><i class="z2"></i><i class="z3"></i><i class="z4"></i></div>
         </div>
@@ -298,33 +305,34 @@
       <div class="det-meta">
         <div>
           <h3>Sycomore</h3>
-          <div class="sub">Chanel · 2008 · EDP</div>
+          <div class="sub">Chanel · Eau de Parfum · 2008</div>
         </div>
         <p class="q">smoke, roots,<br/>and a little dignity.</p>
       </div>
       <div class="det-body">
         <div>
           <div class="pyr">
-            <div class="tier t1"><span class="tl"><span class="pos">top</span><span class="nm">Juniper</span></span></div>
-            <div class="tier t2"><span class="tl"><span class="pos">heart</span><span class="nm">Cypress</span></span></div>
-            <div class="tier t3"><span class="tl"><span class="pos">base</span><span class="nm">Vetiver</span></span></div>
+            <div class="tier t1"><span class="tl"><span class="pos">first 15 min</span><span class="nm">Juniper</span></span></div>
+            <div class="tier t2"><span class="tl"><span class="pos">a few hours</span><span class="nm">Cypress</span></span></div>
+            <div class="tier t3"><span class="tl"><span class="pos">until it fades</span><span class="nm">Vetiver</span></span></div>
           </div>
-          <p class="pyrnote">top is a moment. base is the evening.</p>
+          <p class="pyrnote">the smell changes as it wears. that&rsquo;s the point.</p>
           <div class="det-actions">
             <a class="ulink" href="#" onclick="return false">add to wardrobe →</a>
             <a class="ulink" href="#" onclick="return false">log a wear →</a>
           </div>
+          <p class="ob-help" style="text-align:center">no perfume vocabulary needed.</p>
         </div>
         <div class="sim">
-          <div class="hd"><span>SIMILAR — <b>6</b></span><span>by engine</span></div>
-          <div class="simrow"><div class="l"><span class="dot" style="background:var(--woods)"></span><span class="nm">Encre Noire</span><span class="sc">0.71</span></div><div class="simbar"><i style="width:71%"></i></div></div>
-          <div class="simrow"><div class="l"><span class="dot" style="background:var(--woods)"></span><span class="nm">Vétiver Extraordinaire</span><span class="sc">0.66</span></div><div class="simbar"><i style="width:66%"></i></div></div>
-          <div class="simrow"><div class="l"><span class="dot" style="background:var(--citrus)"></span><span class="nm">Terre d'Hermès</span><span class="sc">0.58</span></div><div class="simbar"><i style="width:58%"></i></div></div>
-          <div class="simrow"><div class="l"><span class="dot" style="background:var(--fresh)"></span><span class="nm">Grey Vetiver</span><span class="sc">0.55</span></div><div class="simbar"><i style="width:55%"></i></div></div>
+          <div class="hd"><span>SIMILAR — <b>closest first</b></span><span>6 matches</span></div>
+          <div class="simrow"><div class="l"><span class="dot" style="background:var(--woods)"></span><span class="nm">Encre Noire</span><span class="sc">very close</span></div><div class="simbar"><i style="width:71%"></i></div></div>
+          <div class="simrow"><div class="l"><span class="dot" style="background:var(--woods)"></span><span class="nm">Vétiver Extraordinaire</span><span class="sc">close</span></div><div class="simbar"><i style="width:66%"></i></div></div>
+          <div class="simrow"><div class="l"><span class="dot" style="background:var(--citrus)"></span><span class="nm">Terre d'Hermès</span><span class="sc">related</span></div><div class="simbar"><i style="width:58%"></i></div></div>
+          <div class="simrow"><div class="l"><span class="dot" style="background:var(--fresh)"></span><span class="nm">Grey Vetiver</span><span class="sc">related</span></div><div class="simbar"><i style="width:55%"></i></div></div>
           <div class="simfoot">
-            <div class="t">WHY #1</div>
-            <div class="bar"><i style="width:150px"></i><span>vetiver</span><span class="pct">62%</span></div>
-            <div class="bar"><i style="width:96px"></i><span>cypress</span><span class="pct">41%</span></div>
+            <div class="t">WHY THEY MATCH</div>
+            <div class="chips"><span>both smoky</span><span>both woody</span><span>vetiver in both</span></div>
+            <a class="ulink tiny" href="#" onclick="return false">show numbers →</a>
           </div>
           <a class="ulink" href="#" onclick="return false">see all 6 →</a>
         </div>
@@ -334,7 +342,7 @@
 
   <!-- D · NIGHT MAP -->
   <section class="block">
-    <div class="cap"><span><b>04</b> — Scent map</span><span>the sillage</span></div>
+    <div class="cap"><span><b>04</b> — Scent map</span><span>the trail it leaves</span></div>
     <div class="screen night">
       <div class="appbar">
         <div class="l"><div class="mark sm">F</div><span class="appname">The Discovery Engine</span></div>
@@ -369,16 +377,16 @@
             <line x1="490" y1="206" x2="600" y2="150"/>
           </g>
           <g class="maplabels">
-            <text x="10" y="194">CLEAN</text>
-            <text x="1090" y="194" text-anchor="end">SENSUAL</text>
+            <text x="10" y="194">SOAPY</text>
+            <text x="1090" y="194" text-anchor="end">SKIN-LIKE</text>
             <text x="548" y="14" text-anchor="middle">WARM</text>
-            <text x="548" y="392" text-anchor="middle">FRESH</text>
+            <text x="548" y="392" text-anchor="middle">BRIGHT</text>
           </g>
           <g class="quad">
-            <text x="568" y="44">warm · clean</text>
-            <text x="532" y="44" text-anchor="end">warm · sensual</text>
-            <text x="568" y="366">fresh · clean</text>
-            <text x="532" y="366" text-anchor="end">fresh · sensual</text>
+            <text x="568" y="44">warm &amp; soapy</text>
+            <text x="532" y="44" text-anchor="end">warm &amp; skin-like</text>
+            <text x="568" y="366">bright &amp; soapy</text>
+            <text x="532" y="366" text-anchor="end">bright &amp; skin-like</text>
           </g>
           <g filter="url(#soft)">
             <circle cx="700" cy="108" r="7" fill="#7D6A56" stroke="#F3EFE7" stroke-width="1.2"/>
@@ -413,7 +421,7 @@
   </section>
 
   <footer class="deckfoot">
-    <span class="fine">Visuals are CSS/SVG placeholders for grayscale botanical stills; pigment glows are the generative layer. All text uses the AA tokens (ink, stone #6B6353, stone-night #867E72); graphics carry ink (or paper, on night) rings. Specs live in <span style="font-family:ui-monospace,monospace">docs/design-direction.md</span>.</span>
+    <span class="fine">Visuals are CSS/SVG placeholders for grayscale botanical stills; pigment glows are the generative layer. All text uses the AA tokens; graphics carry ink (or paper, on night) rings. Beginner-first: plain words, a gloss beside any jargon, numbers behind &ldquo;show numbers&rdquo;. Specs live in <span style="font-family:ui-monospace,monospace">docs/design-direction.md</span>.</span>
     <span>Screen Deck v0.3</span>
   </footer>
 
