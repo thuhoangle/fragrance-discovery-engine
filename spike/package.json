@@ -1,0 +1,21 @@
+{
+  "name": "spike",
+  "private": true,
+  "type": "module",
+  "description": "Throwaway spike S: similarity math on the Parfumo CSV. Never deployed.",
+  "scripts": {
+    "similar": "tsx src/cli.ts similar",
+    "eval": "tsx src/cli.ts eval",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "csv-parse": "^6.1.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.8.0",
+    "vitest": "^3.2.0"
+  }
+}

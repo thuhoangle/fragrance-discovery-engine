@@ -1,0 +1,66 @@
+// Normalization: turning free text (note names, accord names, perfume names) into
+// stable tokens. This is a pure module — no I/O, no framework — so it can move
+// into packages/domain later unchanged.
+
+export type NoteLayer = 'top' | 'middle' | 'base';
+
+/** Position weights from the plan: base defines the long wear, top vanishes fastest. */
+export const POSITION_WEIGHTS: Record<NoteLayer, number> = {
+  top: 0.5,
+  middle: 0.8,
+  base: 1.0,
+};
+
+/**
+ * Conservative alias map: only single-concept variants, found by scanning the
+ * actual data for near-duplicates (case/space/hyphen variants are ALREADY merged
+ * by normalizeToken — these are genuine synonym spellings kept distinct by it).
+ * clove/clover, peach/pear blossom, mandarin variants etc. were REJECTED: they
+ * are different notes despite high string similarity.
+ */
+export const NOTE_ALIASES: Record<string, string> = {
+  waterlily: 'water lily',
+  sourmilk: 'sour milk',
+  ambrox: 'ambroxan',
+};
+
+/**
+ * Lowercase, strip diacritics (Lancôme -> lancome), drop everything that is not
+ * an ASCII letter/digit, collapse whitespace. Without the diacritic strip,
+ * accented words split at the accent ("Giò" -> "gi ") and never match queries
+ * typed without accents.
+ */
+export function normalizeToken(raw: string): string {
+  return raw
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]+/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .replace(/\s+/g, ' ');
+}
+
+export function normalizeNote(raw: string): string {
+  const t = normalizeToken(raw);
+  return NOTE_ALIASES[t] ?? t;
+}
+
+/** A notes/accords cell: comma-separated list, with "NA" meaning missing (not a note). */
+export function splitList(cell: string | null | undefined): string[] {
+  if (cell === null || cell === undefined) return [];
+  const t = cell.trim();
+  if (t === '' || isNA(t)) return [];
+  return t.split(',').map((s) => s.trim()).filter((s) => s.length > 0);
+}
+
+/** The CSV marks missing values with the literal string "NA". */
+export function isNA(v: string): boolean {
+  const t = v.toLowerCase();
+  return t === 'na' || t === 'nan' || t === 'none' || t === 'null' || t === 'n/a' || t === '-' || t === '?';
+}
+
+export function cleanText(v: string | null | undefined): string | undefined {
+  if (v === null || v === undefined) return undefined;
+  const t = v.trim();
+  return t === '' || isNA(t) ? undefined : t;
+}

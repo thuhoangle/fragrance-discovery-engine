@@ -18,6 +18,9 @@ build/
 # Supabase local
 supabase/.temp/
 
+# Spike throwaway data (never committed)
+spike/data/
+
 # Testing / coverage
 coverage/
 playwright-report/
