@@ -21,7 +21,7 @@ Last updated: 2026-12-07 (Hermes)
 
 - **PR #1 (merged):** `spike/review-fixes` → `master` — review-driven spike fixes (variant filter, scent-line dedupe, note roots, resolver soft tokens). https://github.com/thuhoangle/fragrance-discovery-engine/pull/1
 - **Next up:** M0 slice ① routing + data layer — branch `thuhoangle/m0-routing` → PR (owner go, 2026-12-07). Handoff prompt for a fresh session: `docs/handoffs/m0-routing.md`.
-- **Done this pass:** spike review-fix (above); default branch renamed `main` → `master`; `PROGRESS.md` ledger live; repo branch policy enforced (master PR-only + `thuhoangle/*` prefix — PR #2).
+- **Done this pass:** spike review-fix (above); default branch renamed `main` → `master`; `PROGRESS.md` ledger live; repo branch policy (master PR-only hard-enforced; `thuhoangle/*` prefix recommended — PR #2, soften via PR #3).
 
 ## Open items (owner decisions)
 
@@ -33,8 +33,8 @@ Last updated: 2026-12-07 (Hermes)
 ## Branch / commit policy (confirmed)
 
 - **Default branch: `master`** (renamed from `main` 2026-12-07 — GitHub default updated, remote `main` deleted). The parallel session still has local `main`: it must pull/merge `master` and stop pushing `main`, or a stray `main` reappears.
-- **`master` is protected (2026-12-07):** PR-only merges — direct pushes blocked for everyone (admins included), force-push/delete blocked, required status check `branch-name-check / check`; auto-delete head branches on.
-- **All branches except `master` must be prefixed `thuhoangle/`** (e.g. `thuhoangle/<slice>`) — supersedes the old `feat/<slice>` convention. Enforcement: repo hook `.githooks/pre-push` (install once: `git config core.hooksPath .githooks`) + CI `branch-name-check` (fails misnamed branches; blocks their PRs via the required check). Pre-policy branch `spike/review-fixes` deleted after PR #1 merged.
+- **`master` is protected (2026-12-07):** PR-only merges — direct pushes blocked for everyone (admins included), force-push/delete blocked; auto-delete head branches on.
+- **All branches except `master` SHOULD be prefixed `thuhoangle/`** (e.g. `thuhoangle/<slice>`) — recommended, **not** enforced (no CI check). `.githooks/pre-push` (install once: `git config core.hooksPath .githooks`) warns on misnamed branches but does not block; only `master` push is a hard block.
 - One PR per slice, merge to `master` after review. Suggested split: PR ① routing + data layer, PR ② Hono API + `packages/domain`, PR ③ Supabase schema + auth + RLS, PR ④ CI + deploy.
 - Never commit `spike/data/` (gitignored) or credentials.
 - Two sessions can work the same branch concurrently: `git pull --rebase` before pushing; claim the active chunk in "Current thread".
