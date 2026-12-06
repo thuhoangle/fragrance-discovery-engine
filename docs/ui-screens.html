@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Fragrance Discovery Engine — Screen Deck v0.2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@400;500;600&family=UnifrakturMaguntia&display=swap" rel="stylesheet"/>
+<style>
+  :root{
+    --paper:#F3EFE7; --paper-2:#EBE5D9; --ink:#1C1813;
+    --stone:#6B6353; --stone-night:#867E72; --hairline:rgba(28,24,19,.16);
+    --night:#151210; --night-2:#1D1A16; --silver:#B9B8B5;
+    --spices:#766A70; --gourmand:#D5BFA8; --whiteflower:#E9D9CD;
+    --animalic:#C0B6A4; --woods:#7D6A56; --fresh:#6C6E5D; --citrus:#C9BD8F;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{-webkit-font-smoothing:antialiased}
+  body{background:var(--paper);color:var(--ink);font-family:'Inter',system-ui,sans-serif;line-height:1.55;padding:52px clamp(20px,4.5vw,64px) 88px;position:relative}
+  body::after{content:"";position:fixed;inset:0;z-index:99;pointer-events:none;opacity:.05;mix-blend-mode:multiply;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E")}
+  .wrap{max-width:1180px;margin:0 auto}
+  :focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+  .night :focus-visible{outline-color:var(--paper)}
+
+  /* ---- deck header ---- */
+  .deckhead{display:flex;justify-content:space-between;align-items:baseline;gap:24px;padding-bottom:26px;border-bottom:1px solid var(--hairline);flex-wrap:wrap}
+  .brand{display:flex;gap:14px;align-items:center}
+  .mark{width:42px;height:42px;display:grid;place-items:center;border:1px solid var(--silver);font-family:'UnifrakturMaguntia',serif;font-size:25px}
+  .brand .t{font-size:12px;letter-spacing:.3em;text-transform:uppercase;font-weight:500}
+  .brand small{display:block;font-size:10px;letter-spacing:.2em;color:var(--stone);margin-top:2px;font-weight:400}
+  .deckmeta{font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--stone);text-align:right;line-height:1.9}
+
+  /* ---- screen blocks ---- */
+  .block{margin-top:56px}
+  .cap{display:flex;align-items:baseline;justify-content:space-between;font-size:10px;letter-spacing:.26em;text-transform:uppercase;color:var(--stone);margin-bottom:12px}
+  .cap b{color:var(--ink);font-weight:500}
+  .screen{border:1px solid var(--hairline);background:var(--paper)}
+
+  /* ---- app bar ---- */
+  .appbar{display:flex;align-items:center;justify-content:space-between;padding:14px 26px;border-bottom:1px solid var(--hairline)}
+  .appbar .l{display:flex;align-items:center;gap:12px}
+  .mark.sm{width:27px;height:27px;font-size:15px}
+  .appname{font-size:9px;letter-spacing:.3em;text-transform:uppercase;font-weight:500}
+  .appbar nav{display:flex;gap:26px;font-size:9px;letter-spacing:.24em;text-transform:uppercase;color:var(--stone)}
+  .appbar nav b{color:var(--ink);font-weight:500}
+
+  /* ---- screen A: onboarding ---- */
+  .ob{display:grid;grid-template-columns:1fr 330px}
+  .ob-left{padding:44px 48px 40px}
+  .kicker{font-size:9px;letter-spacing:.3em;text-transform:uppercase;color:var(--stone);margin-bottom:14px}
+  .ob-title{font-family:'Cormorant Garamond',serif;font-weight:500;font-size:47px;line-height:1.04}
+  .ob-title em{font-style:italic;color:var(--stone)}
+  .ob-sub{color:var(--stone);font-size:13px;margin-top:10px;font-style:italic;font-family:'Cormorant Garamond',serif;font-size:16px}
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:30px}
+  .ratecard{border:1px solid var(--hairline);background:var(--paper)}
+  .ratecard .top{display:flex;justify-content:space-between;padding:10px 12px 0;font-size:9px;letter-spacing:.2em;color:var(--stone)}
+  .img{height:132px;margin:10px 12px 0;background:
+      radial-gradient(120% 90% at 30% 20%, #CFC8BA 0%, #B3AC9D 45%, #8E8778 100%);
+    filter:grayscale(1) contrast(.92)}
+  .ratecard .meta{padding:10px 12px 0}
+  .ratecard .nm{font-family:'Cormorant Garamond',serif;font-size:20px;display:block;line-height:1.1}
+  .ratecard .br{display:block;font-size:8px;letter-spacing:.22em;text-transform:uppercase;color:var(--stone);margin-top:3px}
+  .rate{display:flex;gap:12px;padding:10px 12px 13px;margin-top:8px;border-top:1px solid var(--hairline)}
+  .rate span{font-size:8px;letter-spacing:.16em;text-transform:uppercase;color:var(--stone);padding-bottom:2px;cursor:pointer}
+  .rate span.on{color:var(--ink);font-weight:500;border-bottom:1.5px solid var(--ink)}
+  .ulink{display:inline-block;margin-top:26px;font-size:9.5px;letter-spacing:.26em;text-transform:uppercase;color:var(--ink);text-decoration:underline;text-decoration-color:rgba(28,24,19,.4);text-underline-offset:5px;cursor:pointer}
+  .ob-right{border-left:1px solid var(--hairline);padding:44px 40px;display:flex;flex-direction:column}
+  .bloom-lg{position:relative;width:190px;height:190px;margin:26px auto 0}
+  .bloom-lg i{position:absolute;border-radius:50%}
+  .bloom-lg .p1{inset:0;background:var(--woods);opacity:.16}
+  .bloom-lg .p2{inset:26px;background:var(--fresh);opacity:.3}
+  .bloom-lg .p3{inset:52px;background:var(--citrus);opacity:.5}
+  .bloom-lg .p4{inset:79px;background:var(--woods);opacity:.75;box-shadow:0 0 34px rgba(125,106,86,.5)}
+  .bloomnote{text-align:center;font-family:'Cormorant Garamond',serif;font-style:italic;font-size:16px;color:var(--stone);margin-top:26px;line-height:1.4}
+  .progress{text-align:center;font-size:9px;letter-spacing:.3em;color:var(--stone);margin-top:auto;padding-top:30px}
+
+  /* ---- screen B: explore ---- */
+  .explore{display:grid;grid-template-columns:430px 1fr}
+  .ex-left{padding:40px 44px;border-right:1px solid var(--hairline)}
+  .ex-title{font-family:'Cormorant Garamond',serif;font-weight:500;font-size:44px;line-height:1.03}
+  .wheelwrap{position:relative;width:360px;height:190px;margin:30px auto 0}
+  .wheel{position:absolute;inset:0;border-radius:180px 180px 0 0;overflow:hidden;
+    box-shadow:inset 0 0 0 1px rgba(28,24,19,.35);
+    background:conic-gradient(from 270deg,
+      var(--spices) 0deg 25.714deg,
+      var(--gourmand) 25.714deg 51.429deg,
+      var(--whiteflower) 51.429deg 77.143deg,
+      var(--animalic) 77.143deg 102.857deg,
+      var(--woods) 102.857deg 128.571deg,
+      var(--fresh) 128.571deg 154.286deg,
+      var(--citrus) 154.286deg 180deg)}
+  .wl{position:absolute;font-size:8.5px;letter-spacing:.14em;text-transform:uppercase;transform:translate(-50%,-50%);text-align:center;width:52px;font-weight:500;line-height:1.5}
+  .ptr{position:absolute;left:257.6px;top:17.6px;transform:translate(-50%,-50%) rotate(25.71deg);width:0;height:0;
+    border-left:5px solid transparent;border-right:5px solid transparent;border-top:8px solid var(--ink);z-index:2}
+  .selcap{text-align:center;font-size:9px;letter-spacing:.28em;text-transform:uppercase;color:var(--stone);margin-top:24px}
+  .selcap b{color:var(--ink);font-weight:500}
+  .ex-right{padding:40px 44px}
+  .notelist{margin-top:6px;max-width:420px}
+  .note{font-family:'Cormorant Garamond',serif;font-size:20px;display:flex;justify-content:space-between;align-items:baseline;margin-top:14px}
+  .role{font-family:'Inter';font-size:8.5px;letter-spacing:.22em;color:var(--stone);text-transform:uppercase}
+  .def{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:13px;color:var(--stone);padding-bottom:12px;border-bottom:1px solid var(--hairline)}
+  .bloomrow{display:flex;align-items:center;gap:24px;margin-top:28px}
+  .bloom{position:relative;width:96px;height:96px}
+  .bloom span{position:absolute;border-radius:50%}
+  .bloom .b1{inset:8px;background:var(--woods);opacity:.4}
+  .bloom .b2{inset:24px;background:var(--woods);opacity:.45}
+  .bloom .b3{inset:39px;background:var(--woods);opacity:.7;box-shadow:0 0 20px rgba(125,106,86,.5)}
+  @media (prefers-reduced-motion: no-preference){.bloom span{animation:bloom 7s ease-in-out infinite}.bloom .b2{animation-delay:1.4s}.bloom .b3{animation-delay:2.6s}}
+  @keyframes bloom{0%,100%{transform:scale(1);opacity:.35}50%{transform:scale(1.06);opacity:.75}}
+  .bloomcap{font-size:9px;letter-spacing:.24em;text-transform:uppercase;color:var(--stone);line-height:2}
+  .bloomcap b{color:var(--ink);font-weight:500}
+
+  /* ---- screen C: detail ---- */
+  .detail{display:grid;grid-template-columns:1fr 380px}
+  .det-left{padding:44px 48px}
+  .det-title{font-family:'Cormorant Garamond',serif;font-weight:500;font-size:56px;line-height:1;margin-top:10px}
+  .det-brand{font-size:9px;letter-spacing:.3em;text-transform:uppercase;color:var(--stone);margin-top:10px}
+  .det-quote{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:18px;color:var(--stone);margin-top:18px;max-width:30ch}
+  .pyr{display:grid;grid-template-columns:repeat(3,1fr);gap:26px;margin-top:30px;border-top:1px solid var(--hairline);padding-top:18px}
+  .pyr h4{font-size:8.5px;letter-spacing:.3em;text-transform:uppercase;color:var(--stone);margin-bottom:4px;font-weight:500}
+  .pyr .note{margin-top:10px}
+  .pyr .def{font-size:12px}
+  .actions{display:flex;gap:26px;margin-top:26px}
+  .actions .ulink{margin-top:0}
+  .det-right{border-left:1px solid var(--hairline);padding:40px 36px;display:flex;flex-direction:column}
+  .similarhead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:16px}
+  .similarhead .t{font-size:9px;letter-spacing:.3em;text-transform:uppercase;color:var(--stone)}
+  .similarhead .t b{color:var(--ink);font-weight:500}
+  .simrow{padding:11px 0;border-bottom:1px solid var(--hairline)}
+  .simrow .l{display:flex;justify-content:space-between;align-items:baseline}
+  .simrow .idx{font-size:8px;letter-spacing:.2em;color:var(--stone);width:20px}
+  .simrow .nm{font-family:'Cormorant Garamond',serif;font-size:19px;flex:1}
+  .simrow .sc{font-size:9px;color:var(--stone);letter-spacing:.08em}
+  .simrow .why{font-size:10px;color:var(--stone);margin-top:3px;padding-left:20px;letter-spacing:.02em}
+  .simbar{height:2px;background:var(--hairline);margin-top:7px;margin-left:20px;position:relative}
+  .simbar i{position:absolute;left:0;top:0;height:2px;background:var(--ink)}
+  .whybox{margin-top:auto;border-top:1px solid var(--ink);padding-top:14px}
+  .whybox .t{font-size:9px;letter-spacing:.26em;text-transform:uppercase;color:var(--stone);margin-bottom:10px}
+  .bar{display:flex;align-items:center;gap:10px;font-size:10.5px;margin-top:8px}
+  .bar i{height:3px;background:var(--ink);display:block}
+  .bar .pct{margin-left:auto;color:var(--stone);font-size:9.5px}
+
+  /* ---- screen D: night map ---- */
+  .night{background:var(--night);color:var(--paper)}
+  .night .appbar{border-bottom-color:rgba(243,239,231,.14)}
+  .night .appbar nav{color:var(--stone-night)}
+  .night .appbar nav b{color:var(--paper)}
+  .night .mark{border-color:var(--silver);color:var(--paper)}
+  .night .appname{color:var(--paper)}
+  .mapbody{padding:44px 48px 42px}
+  .maphead{display:flex;justify-content:space-between;align-items:flex-end;gap:30px;flex-wrap:wrap}
+  .map-title{font-family:'Cormorant Garamond',serif;font-weight:500;font-size:46px;line-height:1.02;color:var(--paper)}
+  .map-title em{font-style:italic;color:var(--stone-night)}
+  .map-sub{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:17px;color:var(--stone-night);max-width:34ch;line-height:1.45}
+  .mapgrid{display:grid;grid-template-columns:1fr 220px;gap:36px;margin-top:26px;align-items:start}
+  .map{width:100%;height:380px;display:block}
+  .map text{font-family:'Inter';font-size:8.5px;letter-spacing:.24em;text-transform:uppercase}
+  .maplabels text{fill:var(--stone-night)}
+  .quad text{fill:rgba(134,126,114,.55)}
+  .legend{border-left:1px solid rgba(243,239,231,.14);padding-left:26px;display:flex;flex-direction:column;gap:12px}
+  .legend .t{font-size:9px;letter-spacing:.3em;text-transform:uppercase;color:var(--stone-night);margin-bottom:4px}
+  .fam{display:flex;align-items:center;gap:10px;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--stone-night)}
+  .fam i{width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 1px var(--paper)}
+  .fam b{color:var(--paper);font-weight:500;letter-spacing:.2em}
+  .maplink{margin-top:20px}
+  .maplink .ulink{color:var(--paper);text-decoration-color:rgba(243,239,231,.45)}
+
+  /* ---- deck footer ---- */
+  .deckfoot{margin-top:60px;padding-top:22px;border-top:1px solid var(--hairline);display:flex;justify-content:space-between;gap:30px;flex-wrap:wrap;font-size:11px;color:var(--stone);line-height:1.7}
+  .deckfoot .fine{max-width:62ch}
+  @media(max-width:960px){
+    .ob,.explore,.detail,.mapgrid{grid-template-columns:1fr}
+    .ob-right,.det-right{display:none}
+    .ex-left,.det-left{border-right:none;border-bottom:1px solid var(--hairline)}
+    .cards{grid-template-columns:1fr 1fr}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="deckhead">
+    <div class="brand">
+      <div class="mark">F</div>
+      <div class="t">Fragrance Discovery Engine<small>Screen Deck · v0.2 · Dec 2026</small></div>
+    </div>
+    <div class="deckmeta">Four moments, one system<br/>tokens · Co-Star voice · WCAG 2.2 AA</div>
+  </header>
+
+  <!-- A · ONBOARDING -->
+  <section class="block">
+    <div class="cap"><span><b>01</b> — Onboarding</span><span>rate eight · the first bloom</span></div>
+    <div class="screen">
+      <div class="appbar">
+        <div class="l"><div class="mark sm">F</div><span class="appname">The Discovery Engine</span></div>
+        <nav><b>ONBOARDING</b><span>WARDROBE</span><span>SCENT MAP</span></nav>
+      </div>
+      <div class="ob">
+        <div class="ob-left">
+          <div class="kicker">ONBOARDING · 03 / 08 RATED</div>
+          <h2 class="ob-title">rate a few.<br/><em>see your taste.</em></h2>
+          <p class="ob-sub">eight scents. no right answers. some wrong ones.</p>
+          <div class="cards">
+            <div class="ratecard">
+              <div class="top"><span>01</span><span>2011</span></div>
+              <div class="img"></div>
+              <div class="meta"><span class="nm">Santal 33</span><span class="br">Le Labo · EDP</span></div>
+              <div class="rate"><span class="on">LOVE</span><span>LIKE</span><span>MEH</span><span>DISLIKE</span></div>
+            </div>
+            <div class="ratecard">
+              <div class="top"><span>02</span><span>2015</span></div>
+              <div class="img" style="background:radial-gradient(120% 90% at 65% 30%, #D8D2C4 0%, #BDB6A7 45%, #948C7C 100%)"></div>
+              <div class="meta"><span class="nm">Sauvage</span><span class="br">Dior · EDT</span></div>
+              <div class="rate"><span>LOVE</span><span>LIKE</span><span>MEH</span><span>DISLIKE</span></div>
+            </div>
+            <div class="ratecard">
+              <div class="top"><span>03</span><span>2008</span></div>
+              <div class="img" style="background:radial-gradient(120% 90% at 40% 60%, #D2CCBE 0%, #BAB3A3 45%, #8F8878 100%)"></div>
+              <div class="meta"><span class="nm">Sycomore</span><span class="br">Chanel · EDP</span></div>
+              <div class="rate"><span>LOVE</span><span>LIKE</span><span class="on">MEH</span><span>DISLIKE</span></div>
+            </div>
+          </div>
+          <a class="ulink" href="#" onclick="return false">skip for now →</a>
+        </div>
+        <aside class="ob-right">
+          <div class="kicker">YOUR BLOOM · FORMING</div>
+          <div class="bloom-lg"><i class="p1"></i><i class="p2"></i><i class="p3"></i><i class="p4"></i></div>
+          <p class="bloomnote">each rating drips a pigment in.<br/>three more and it's a flower.</p>
+          <p class="progress">03 / 08</p>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- B · EXPLORE -->
+  <section class="block">
+    <div class="cap"><span><b>02</b> — Explore</span><span>the family wheel · lexicon notes</span></div>
+    <div class="screen">
+      <div class="appbar">
+        <div class="l"><div class="mark sm">F</div><span class="appname">The Discovery Engine</span></div>
+        <nav><span>WARDROBE</span><b>EXPLORE</b><span>SCENT MAP</span><span>SEARCH</span></nav>
+      </div>
+      <div class="explore">
+        <div class="ex-left">
+          <div class="kicker">SELECT A FAMILY — <b style="color:var(--ink)">WOODS</b></div>
+          <h2 class="ex-title">Explore<br/>notes.</h2>
+          <div class="wheelwrap">
+            <div class="ptr"></div>
+            <div class="wheel"></div>
+            <span class="wl" style="left:68.7px;top:154px;color:var(--paper)">Spices</span>
+            <span class="wl" style="left:91.2px;top:108.1px;color:var(--ink)">Gourmand</span>
+            <span class="wl" style="left:130.7px;top:76.9px;color:var(--ink)">White<br/>Flowers</span>
+            <span class="wl" style="left:180px;top:65.7px;color:var(--ink)">Animalic</span>
+            <span class="wl" style="left:229.3px;top:76.9px;color:var(--paper)">Woods</span>
+            <span class="wl" style="left:268.8px;top:108.1px;color:var(--paper)">Fresh</span>
+            <span class="wl" style="left:291.3px;top:154px;color:var(--ink)">Citrus</span>
+          </div>
+          <div class="selcap">TURN THE WHEEL — <b>WOODS</b></div>
+        </div>
+        <div class="ex-right">
+          <div class="kicker">NOTES IN WOODS</div>
+          <div class="notelist">
+            <div class="note"><span>Cedar</span><span class="role">n. · base</span></div>
+            <div class="def">a dry, woody quiet — pencil shavings and still air</div>
+            <div class="note"><span>Vetiver</span><span class="role">n. · base</span></div>
+            <div class="def">smoke and wet earth, worn like a jacket</div>
+            <div class="note"><span>Oud</span><span class="role">n. · base</span></div>
+            <div class="def">aged wood — an argument between smoke and dignity</div>
+          </div>
+          <div class="bloomrow">
+            <div class="bloom"><span class="b1"></span><span class="b2"></span><span class="b3"></span></div>
+            <div class="bloomcap">a note becomes a color,<br/>a blend becomes a <b>bloom</b>.<br/>top · heart · base</div>
+          </div>
+          <a class="ulink" href="#" onclick="return false">see 6 similar in woods →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- C · DETAIL + SIMILAR -->
+  <section class="block">
+    <div class="cap"><span><b>03</b> — Perfume detail</span><span>lexicon pyramid · structured explanation</span></div>
+    <div class="screen">
+      <div class="appbar">
+        <div class="l"><div class="mark sm">F</div><span class="appname">The Discovery Engine</span></div>
+        <nav><span>WARDROBE</span><span>EXPLORE</span><span>SCENT MAP</span><b>SEARCH</b></nav>
+      </div>
+      <div class="detail">
+        <div class="det-left">
+          <div class="kicker">WOODS · VETIVER-LEANING</div>
+          <h2 class="det-title">Sycomore</h2>
+          <div class="det-brand">Chanel · 2008 · Eau de Parfum · 4.1 / 5 (2,312)</div>
+          <p class="det-quote">smoke, roots, and a little dignity.</p>
+          <div class="pyr">
+            <div>
+              <h4>Top · n.</h4>
+              <div class="note"><span>Juniper</span><span class="role">n. · top</span></div>
+              <div class="def">cold gin, sharp morning</div>
+            </div>
+            <div>
+              <h4>Heart · n.</h4>
+              <div class="note"><span>Cypress</span><span class="role">n. · heart</span></div>
+              <div class="def">green shade, a churchyard at noon</div>
+            </div>
+            <div>
+              <h4>Base · n.</h4>
+              <div class="note"><span>Vetiver</span><span class="role">n. · base</span></div>
+              <div class="def">smoke and wet earth, worn like a jacket</div>
+            </div>
+          </div>
+          <div class="actions">
+            <a class="ulink" href="#" onclick="return false">add to wardrobe →</a>
+            <a class="ulink" href="#" onclick="return false">log a wear →</a>
+          </div>
+        </div>
+        <div class="det-right">
+          <div class="similarhead"><span class="t">SIMILAR — <b>6</b> OF 58,789</span><span class="t">by engine, explained</span></div>
+          <div class="simrow">
+            <div class="l"><span class="idx">01</span><span class="nm">Encre Noire</span><span class="sc">0.71</span></div>
+            <div class="simbar"><i style="width:71%"></i></div>
+            <div class="why">shares vetiver, cypress · +earthier 0.2 · lacks smoke</div>
+          </div>
+          <div class="simrow">
+            <div class="l"><span class="idx">02</span><span class="nm">Vétiver Extraordinaire</span><span class="sc">0.66</span></div>
+            <div class="simbar"><i style="width:66%"></i></div>
+            <div class="why">shares vetiver, cedar · -warmer 0.3</div>
+          </div>
+          <div class="simrow">
+            <div class="l"><span class="idx">03</span><span class="nm">Terre d'Hermès</span><span class="sc">0.58</span></div>
+            <div class="simbar"><i style="width:58%"></i></div>
+            <div class="why">shares vetiver, citrus · adds flint, orange</div>
+          </div>
+          <div class="simrow">
+            <div class="l"><span class="idx">04</span><span class="nm">Grey Vetiver</span><span class="sc">0.55</span></div>
+            <div class="simbar"><i style="width:55%"></i></div>
+            <div class="why">shares vetiver, woods · cleaner, less smoke</div>
+          </div>
+          <div class="simrow" style="border-bottom:none">
+            <div class="l"><span class="idx">05</span><span class="nm">Santal 33</span><span class="sc">0.49</span></div>
+            <div class="simbar"><i style="width:49%"></i></div>
+            <div class="why">shares woods · adds leather, iris</div>
+          </div>
+          <div class="whybox">
+            <div class="t">WHY #1 — STRUCTURED, NOT PROSE</div>
+            <div class="bar"><i style="width:150px"></i><span>vetiver</span><span class="pct">62%</span></div>
+            <div class="bar"><i style="width:96px"></i><span>cypress</span><span class="pct">41%</span></div>
+            <div class="bar"><i style="width:52px;background:var(--stone)"></i><span>differs · earthier</span></div>
+          </div>
+          <a class="ulink" style="margin-top:18px" href="#" onclick="return false">see all 6 →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- D · NIGHT MAP -->
+  <section class="block">
+    <div class="cap"><span><b>04</b> — Scent map</span><span>the sillage · night section</span></div>
+    <div class="screen night">
+      <div class="appbar">
+        <div class="l"><div class="mark sm">F</div><span class="appname">The Discovery Engine</span></div>
+        <nav><span>WARDROBE</span><span>EXPLORE</span><b>SCENT MAP</b><span>SEARCH</span></nav>
+      </div>
+      <div class="mapbody">
+        <div class="maphead">
+          <h2 class="map-title">your wardrobe,<br/><em>in space.</em></h2>
+          <p class="map-sub">empty space is not empty.<br/>it's where you haven't smelled yet.</p>
+        </div>
+        <div class="mapgrid">
+          <svg class="map" viewBox="0 0 900 380" preserveAspectRatio="none" aria-hidden="true">
+            <g stroke="rgba(243,239,231,.10)" stroke-width="1">
+              <line x1="0" y1="76" x2="900" y2="76"/><line x1="0" y1="152" x2="900" y2="152"/>
+              <line x1="0" y1="228" x2="900" y2="228"/><line x1="0" y1="304" x2="900" y2="304"/>
+              <line x1="180" y1="0" x2="180" y2="380"/><line x1="360" y1="0" x2="360" y2="380"/>
+              <line x1="540" y1="0" x2="540" y2="380"/><line x1="720" y1="0" x2="720" y2="380"/>
+            </g>
+            <g stroke="rgba(243,239,231,.26)" stroke-width="1">
+              <line x1="0" y1="190" x2="900" y2="190"/><line x1="450" y1="0" x2="450" y2="380"/>
+            </g>
+            <g class="maplabels">
+              <text x="8" y="184">CLEAN</text>
+              <text x="892" y="184" text-anchor="end">SENSUAL</text>
+              <text x="448" y="12" text-anchor="middle">WARM</text>
+              <text x="448" y="374" text-anchor="middle">FRESH</text>
+            </g>
+            <g class="quad">
+              <text x="466" y="40">warm · clean</text>
+              <text x="434" y="40" text-anchor="end">warm · sensual</text>
+              <text x="466" y="352">fresh · clean</text>
+              <text x="434" y="352" text-anchor="end">fresh · sensual</text>
+            </g>
+            <g>
+              <circle cx="560" cy="96" r="6" fill="#7D6A56" stroke="#F3EFE7" stroke-width="1.2"/>
+              <circle cx="652" cy="150" r="5" fill="#766A70" stroke="#F3EFE7" stroke-width="1.2"/>
+              <circle cx="720" cy="228" r="5.5" fill="#C9BD8F" stroke="#F3EFE7" stroke-width="1.2"/>
+              <circle cx="300" cy="300" r="5" fill="#6C6E5D" stroke="#F3EFE7" stroke-width="1.2"/>
+              <circle cx="240" cy="238" r="6.5" fill="#D5BFA8" stroke="#F3EFE7" stroke-width="1.2"/>
+              <circle cx="392" cy="330" r="5" fill="#6C6E5D" stroke="#F3EFE7" stroke-width="1.2"/>
+              <circle cx="616" cy="292" r="5" fill="#E9D9CD" stroke="#F3EFE7" stroke-width="1.2"/>
+              <circle cx="478" cy="196" r="6" fill="#C0B6A4" stroke="#F3EFE7" stroke-width="1.2"/>
+              <circle cx="702" cy="74" r="4.5" fill="#D5BFA8" stroke="#F3EFE7" stroke-width="1.2"/>
+              <circle cx="168" cy="120" r="5" fill="#6C6E5D" stroke="#F3EFE7" stroke-width="1.2"/>
+              <circle cx="336" cy="150" r="4.5" fill="#766A70" stroke="#F3EFE7" stroke-width="1.2"/>
+              <circle cx="820" cy="320" r="5.5" fill="#7D6A56" stroke="#F3EFE7" stroke-width="1.2"/>
+            </g>
+            <g>
+              <rect x="530" y="62" width="96" height="22" fill="#F3EFE7"/>
+              <text x="538" y="77" fill="#1C1813" font-size="9" letter-spacing="2">SANTAL 33</text>
+            </g>
+            <circle cx="560" cy="96" r="9" fill="none" stroke="#F3EFE7" stroke-width="1"/>
+          </svg>
+          <div class="legend">
+            <span class="t">the pigments</span>
+            <span class="fam"><i style="background:var(--spices)"></i>Spices</span>
+            <span class="fam"><i style="background:var(--gourmand)"></i>Gourmand</span>
+            <span class="fam"><i style="background:var(--whiteflower)"></i>White Flowers</span>
+            <span class="fam"><i style="background:var(--animalic)"></i>Animalic</span>
+            <span class="fam"><i style="background:var(--woods)"></i><b>Woods</b></span>
+            <span class="fam"><i style="background:var(--fresh)"></i>Fresh</span>
+            <span class="fam"><i style="background:var(--citrus)"></i>Citrus</span>
+            <div class="maplink"><a class="ulink" href="#" onclick="return false">open full map →</a></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="deckfoot">
+    <span class="fine">Placeholders: grayscale botanical stills (image blocks). All small text uses the AA-audited tokens — ink, stone <span style="font-family:ui-monospace,monospace">#6B6353</span>, stone-night <span style="font-family:ui-monospace,monospace">#867E72</span>; every pigment graphic carries an ink (or paper, on night) ring. Focus rings, the wheel's radiogroup and reduced-motion specs live in <span style="font-family:ui-monospace,monospace">docs/design-direction.md</span>.</span>
+    <span>Screen Deck v0.2 · the four moments</span>
+  </footer>
+
+</div>
+</body>
+</html>

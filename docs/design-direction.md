@@ -10,7 +10,7 @@
 | Chrome Hearts (a little) | The jewelry — a gothic whisper | Blackletter monogram, 1px metallic silver line, gunmetal micro-details. Single doses only: the mark, the wheel hub, a divider. |
 | Co-Star | The voice — deadpan editorial | Notes defined like dictionary entries, underlined links, grayscale-eerie imagery, copy-first screens. We keep the bone default — Co-Star's full-black energy goes into the night section only. |
 
-Interactive companion: `docs/ui-moodboard.html` (open in a browser).
+Interactive companions: `docs/ui-moodboard.html` (style tile) and `docs/ui-screens.html` (screen deck v0.2 — onboarding bloom, explore wheel, perfume detail, night scent map).
 
 ---
 
