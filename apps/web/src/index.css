@@ -114,7 +114,12 @@
   }
 }
 
-/* keyboard target inside the svg wheel — stroke, not outline */
+/* keyboard target inside the svg wheel — stroke, not outline (a box around the
+   group would frame the wedge itself, which reads as a stray callout) */
+.wheel-wedge:focus,
+.wheel-wedge:focus-visible {
+  outline: none;
+}
 .wheel-wedge:focus-visible path {
   stroke: var(--ink);
   stroke-width: 3;
