@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { NOTE_ACCORD_MAP, accordsForNotes } from '../src/accords'
+import { NOTE_ACCORD_MAP, accordsForNotes, accordStrengths } from '../src/accords'
 import { normalizeNote } from '../src/normalize'
 
 describe('NOTE_ACCORD_MAP', () => {
@@ -54,5 +54,26 @@ describe('accordsForNotes', () => {
     // lavender -> fougere feed the engine's FAMILY_BY_ACCORD
     expect(accordsForNotes(['Lavender'])).toContain('fougere')
     expect(accordsForNotes(['Oud'])).toContain('woody')
+  })
+})
+
+describe('accordStrengths', () => {
+  it('returns max weight per accord, first-seen order', () => {
+    expect(accordStrengths(['Vanilla', 'Bergamot'])).toEqual([
+      { accord: 'gourmand', strength: 0.85 },
+      { accord: 'sweet', strength: 0.9 },
+      { accord: 'citrus', strength: 0.9 },
+      { accord: 'fresh', strength: 0.3 },
+    ])
+  })
+
+  it('many notes hitting the same accord keep the strongest weight', () => {
+    // rose (0.2 powdery) + heliotrope (0.7 powdery) + iris (0.7 powdery) -> 0.7
+    const s = accordStrengths(['Rose', 'Heliotrope', 'Iris']).find((a) => a.accord === 'powdery')
+    expect(s?.strength).toBe(0.7)
+  })
+
+  it('unknown notes contribute nothing', () => {
+    expect(accordStrengths(['Something Entirely Made Up'])).toEqual([])
   })
 })

@@ -172,14 +172,24 @@ export const NOTE_ACCORD_MAP: Readonly<Record<string, readonly NoteAccord[]>> = 
  * accords at 1.0). Order is stable (first-seen in the input).
  */
 export function accordsForNotes(notes: readonly string[]): string[] {
-  const seen = new Set<string>()
-  const out: string[] = []
+  return accordStrengths(notes).map((a) => a.accord)
+}
+
+/**
+ * Distinct accords with their STRENGTH = the max weight seen across the input
+ * notes (per plan's NOTE_ACCORD_MAP semantics: a note that IS an accord scores
+ * its map weight; many notes hitting the same accord keep the strongest). Used
+ * by the ingest pipeline to populate `fragrance_accords.strength`.
+ */
+export function accordStrengths(notes: readonly string[]): ReadonlyArray<{ accord: string; strength: number }> {
+  const best = new Map<string, number>()
   for (const raw of notes) {
     const matches = NOTE_ACCORD_MAP[normalizeNote(raw) ?? raw]
     if (!matches) continue
-    for (const { accord } of matches) {
-      if (!seen.has(accord)) { seen.add(accord); out.push(accord) }
+    for (const { accord, weight } of matches) {
+      best.set(accord, Math.max(best.get(accord) ?? 0, weight))
     }
   }
-  return out
+  return [...best.entries()]
+    .map(([accord, strength]) => ({ accord, strength }))
 }
