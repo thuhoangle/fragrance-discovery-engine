@@ -5,6 +5,9 @@ import { TanStackRouterVite } from '@tanstack/router-vite-plugin'
 
 export default defineConfig({
   plugins: [TanStackRouterVite(), react(), tailwindcss()],
+  // Slice ④: read VITE_SUPABASE_* from the monorepo-root .env (dev). Only
+  // VITE_-prefixed vars reach the client; SUPABASE_SERVICE_KEY stays server-side.
+  envDir: '../..',
   resolve: {
     alias: { '@': new URL('./src', import.meta.url).pathname },
   },

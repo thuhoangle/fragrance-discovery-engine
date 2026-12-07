@@ -3,6 +3,7 @@ import { STARTER } from '@/data'
 import { Bloom } from '@/components/bloom'
 import { Rating, type RatingValue } from '@/components/rating'
 import { QuietLink } from '@/components/quiet-link'
+import { SignInCard } from '@/components/sign-in-card'
 import { Still } from '@/components/still'
 import { cn } from '@/lib/utils'
 
@@ -74,7 +75,15 @@ export function OnboardingScreen({ onFinish }: { onFinish: () => void }) {
         </div>
       </div>
       <aside className="flex flex-col items-center border-t border-border pt-8 lg:border-l lg:border-t-0 lg:pl-9 lg:pt-10">
-        <p className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
+        <div className="w-full max-w-[300px]">
+          <p className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
+            your scent identity
+          </p>
+          <div className="mt-3">
+            <SignInCard />
+          </div>
+        </div>
+        <p className="mt-8 text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
           your bloom · {String(rated).padStart(2, '0')} / 08
         </p>
         <div className={rated === 0 ? 'mt-6 opacity-40' : 'mt-6'}>

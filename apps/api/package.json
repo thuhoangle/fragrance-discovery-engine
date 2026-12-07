@@ -12,12 +12,13 @@
   "dependencies": {
     "@fde/domain": "workspace:*",
     "@hono/node-server": "^2.1.11",
+    "@supabase/supabase-js": "2.120.0",
     "hono": "^4.13.23"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
-    "tsx": "^4.23.15",
     "tsup": "^9.0.0",
+    "tsx": "^4.23.15",
     "typescript": "^5.9.0"
   }
 }

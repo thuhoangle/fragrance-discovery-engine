@@ -3,14 +3,15 @@
  * the Hono API (`/api/similarity`), which ranks inside `@fde/domain` — so the
  * query path is domain → API → fetch → UI, not a local copy of the math.
  *
- * Auth stub (slice ②): the API only accepts one bearer token until real
- * Supabase JWT verification lands in slice ③. Must match apps/api STUB_TOKEN.
+ * Auth (slice ④): the API verifies the caller's real Supabase JWT server-side,
+ * so the SPA attaches its session access token — no stub token. Unauthenticated
+ * requests get 401, and the detail screen surfaces that honestly.
  */
 import { useQuery } from '@tanstack/react-query'
 import type { FamilyId } from '@/data'
+import { currentAccessToken } from '@/lib/auth'
 
 const API_BASE = '/api'
-export const API_STUB_TOKEN = 'dev-stub-token'
 
 export interface SimilarComponents {
   accords: number
@@ -42,9 +43,10 @@ export interface SimilarApi {
 }
 
 export async function fetchSimilar(base: string): Promise<SimilarApi> {
-  const res = await fetch(`${API_BASE}/similarity?base=${encodeURIComponent(base)}`, {
-    headers: { Authorization: `Bearer ${API_STUB_TOKEN}` },
-  })
+  const token = await currentAccessToken()
+  const headers: Record<string, string> = {}
+  if (token) headers.Authorization = `Bearer ${token}`
+  const res = await fetch(`${API_BASE}/similarity?base=${encodeURIComponent(base)}`, { headers })
   if (!res.ok) {
     const body = await res.json().catch(() => ({}))
     const message = (body as { error?: string }).error ?? `HTTP ${res.status}`
