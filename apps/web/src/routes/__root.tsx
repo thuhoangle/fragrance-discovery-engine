@@ -1,0 +1,74 @@
+import { createRootRoute, Link, Outlet } from '@tanstack/react-router'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { queryClient } from '@/lib/query'
+
+const NAV = [
+  { to: '/', label: 'Explore' },
+  { to: '/wardrobe', label: 'Wardrobe' },
+  { to: '/map', label: 'The map' },
+  { to: '/onboarding', label: 'Onboarding' },
+] as const
+
+function BrandMark() {
+  return (
+    <div className="flex items-center gap-4">
+      <div className="grid h-11 w-11 place-items-center border border-silver font-mark text-2xl">
+        F
+      </div>
+      <div>
+        <p className="text-[13px] font-medium tracking-[0.32em] uppercase">
+          Fragrance&nbsp;Discovery
+        </p>
+        <p className="mt-1 text-[10px] tracking-[0.22em] text-muted-foreground uppercase">
+          m0 · routing slice
+        </p>
+      </div>
+    </div>
+  )
+}
+
+function ShellNav() {
+  return (
+    <nav className="flex flex-wrap items-center gap-6">
+      {NAV.map((item) => (
+        <Link
+          key={item.to}
+          to={item.to}
+          activeOptions={{ exact: item.to === '/' }}
+          activeProps={{ className: 'text-ink' }}
+          inactiveProps={{ className: 'text-stone hover:text-ink' }}
+          className="text-[11px] font-medium uppercase tracking-[0.24em] transition-colors"
+        >
+          {item.label}
+        </Link>
+      ))}
+    </nav>
+  )
+}
+
+export const Route = createRootRoute({
+  component: RootComponent,
+})
+
+function RootComponent() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <div className="flex min-h-dvh flex-col">
+        <header className="border-b border-border">
+          <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-6 px-6 py-6 sm:px-10">
+            <BrandMark />
+            <ShellNav />
+          </div>
+        </header>
+        <main className="mx-auto w-full max-w-5xl flex-1 px-6 sm:px-10">
+          <Outlet />
+        </main>
+        <footer className="mx-auto w-full max-w-5xl px-6 pb-12 sm:px-10">
+          <p className="border-t border-border pt-8 text-[11px] tracking-[0.22em] text-muted-foreground uppercase">
+            tokens from docs/design-direction.md v0.1 — placeholder routes, data đến slice ②
+          </p>
+        </footer>
+      </div>
+    </QueryClientProvider>
+  )
+}
