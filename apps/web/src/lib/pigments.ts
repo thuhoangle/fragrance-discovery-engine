@@ -1,30 +1,35 @@
-import type { PigmentFamily } from '@/lib/stub-data'
+import type { PigmentFamily } from '@fde/domain'
 
 /**
- * Static class maps for the seven note-family pigments.
+ * Static class maps for the ten note-family pigments, keyed by the domain's
+ * `PigmentFamily` union so a new family in `vocab.ts` fails the typecheck here.
  * Tailwind only compiles class names it can see as literals — a dynamic
- * `bg-pig-${family}` would silently generate nothing. Keep the mapping here
- * so every route shares one source of truth.
+ * `bg-pig-${family}` would silently generate nothing.
  */
 
-/** Fill class per family (deep three host paper text, light four host ink). */
 export const FAMILY_PIGMENT_BG: Record<PigmentFamily, string> = {
-  spices: 'bg-pig-spices',
-  gourmand: 'bg-pig-gourmand',
-  whiteflower: 'bg-pig-whiteflower',
-  animalic: 'bg-pig-animalic',
-  woods: 'bg-pig-woods',
-  fresh: 'bg-pig-fresh',
   citrus: 'bg-pig-citrus',
+  fruity: 'bg-pig-fruity',
+  fresh: 'bg-pig-fresh',
+  whiteflower: 'bg-pig-whiteflower',
+  spices: 'bg-pig-spices',
+  woods: 'bg-pig-woods',
+  leather: 'bg-pig-leather',
+  amber: 'bg-pig-amber',
+  gourmand: 'bg-pig-gourmand',
+  animalic: 'bg-pig-animalic',
 }
 
-/** Text class on top of the family fill (AA-darkened three vs light four). */
-export const FAMILY_PIGMENT_TEXT: Record<PigmentFamily, string> = {
-  spices: 'text-paper',
-  gourmand: 'text-ink',
-  whiteflower: 'text-ink',
-  animalic: 'text-ink',
-  woods: 'text-paper',
-  fresh: 'text-paper',
+/** Text on the fill: the four deep pigments host paper, the light six host ink. */
+export const FAMILY_PIGMENT_TEXT: Record<PigmentFamily, 'text-paper' | 'text-ink'> = {
   citrus: 'text-ink',
+  fruity: 'text-ink',
+  fresh: 'text-paper',
+  whiteflower: 'text-ink',
+  spices: 'text-paper',
+  woods: 'text-paper',
+  leather: 'text-paper',
+  amber: 'text-ink',
+  gourmand: 'text-ink',
+  animalic: 'text-ink',
 }

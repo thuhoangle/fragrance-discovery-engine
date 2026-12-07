@@ -1,3 +1,4 @@
+import { FAMILIES as PIGMENT_FAMILIES, type PigmentFamily } from '@fde/domain'
 import { type ReactNode, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -6,16 +7,20 @@ import { Input } from '@/components/ui/input'
 import { Separator } from '@/components/ui/separator'
 import { FamilyWheel } from '@/components/family-wheel'
 import type { FamilyId } from '@/data'
+import { FAMILY_PIGMENT_BG, FAMILY_PIGMENT_TEXT } from '@/lib/pigments'
 
-const PIGMENTS = [
-  { name: 'Spices', hex: '#766A70', deep: true },
-  { name: 'Gourmand', hex: '#D5BFA8', deep: false },
-  { name: 'White Flowers', hex: '#E9D9CD', deep: false },
-  { name: 'Animalic', hex: '#C0B6A4', deep: false },
-  { name: 'Woods', hex: '#7D6A56', deep: true },
-  { name: 'Fresh', hex: '#6C6E5D', deep: true },
-  { name: 'Citrus', hex: '#C9BD8F', deep: false },
-] as const
+const PIGMENT_HEX: Record<PigmentFamily, string> = {
+  citrus: '#C9BD8F',
+  fruity: '#CC9FA6',
+  fresh: '#6C6E5D',
+  whiteflower: '#E9D9CD',
+  spices: '#766A70',
+  woods: '#7D6A56',
+  leather: '#684E48',
+  amber: '#C49A5E',
+  gourmand: '#D5BFA8',
+  animalic: '#C0B6A4',
+}
 
 function Section({ no, title, children }: { no: string; title: string; children: ReactNode }) {
   return (
@@ -40,7 +45,7 @@ export function SystemTile() {
           A wardrobe that <em className="text-stone">learns</em> what you reach for.
         </p>
         <p className="mt-6 max-w-[60ch] text-[15px] text-muted-foreground">
-          Ink on warm bone. All chromatic life comes from the data — seven note-family pigments,
+          Ink on warm bone. All chromatic life comes from the data — ten note-family pigments,
           one per family. No shadows, no gradients, hairlines and wide-tracked caps.
           <span className="font-mark mt-8 block text-3xl text-ink">F</span>
         </p>
@@ -66,25 +71,28 @@ export function SystemTile() {
         <p className="mt-10 text-[11px] tracking-[0.3em] text-muted-foreground uppercase">
           note-family pigments — one per family
         </p>
-        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
-          {PIGMENTS.map((p) => (
-            <div key={p.name} className="flex flex-col gap-2">
-              <div
-                className={`grid h-20 place-items-center border ${p.deep ? 'border-transparent' : 'border-border'}`}
-                style={{ background: p.hex }}
-              >
-                <span className={`text-[9px] tracking-[0.16em] uppercase ${p.deep ? 'text-paper' : 'text-ink'}`}>
-                  {p.name}
-                </span>
+        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-5">
+          {PIGMENT_FAMILIES.map((f) => {
+            const deep = FAMILY_PIGMENT_TEXT[f.id] === 'text-paper'
+            const edge = deep ? 'border-transparent' : 'border-border'
+            const swatch = `grid h-20 place-items-center border ${FAMILY_PIGMENT_BG[f.id]} ${edge}`
+            const label = `text-[9px] tracking-[0.16em] uppercase ${FAMILY_PIGMENT_TEXT[f.id]}`
+            return (
+              <div key={f.id} className="flex flex-col gap-2">
+                <div className={swatch}>
+                  <span className={label}>
+                    {f.label}
+                  </span>
+                </div>
+                <p className="font-mono text-[11px] text-muted-foreground">{PIGMENT_HEX[f.id]}</p>
               </div>
-              <p className="font-mono text-[11px] text-muted-foreground">{p.hex}</p>
-            </div>
-          ))}
+            )
+          })}
         </div>
         <p className="mt-5 max-w-[62ch] text-sm text-muted-foreground">
-          Three pigments are AA-darkened (paper text on fills — wedges, night map dots); the light
-          four host ink text. Every pigment graphic on bone pairs the fill with a 1px ring — the
-          fills alone are only 1.2–1.8:1.
+          Four pigments are AA-darkened (paper text on fills — wedges, night map dots); the light
+          six host ink text. Every pigment graphic on bone pairs the fill with a 1px ring — the
+          fills alone are only 1.2–2.3:1.
         </p>
       </Section>
 

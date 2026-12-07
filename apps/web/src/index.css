@@ -3,7 +3,7 @@
 /*
  * Fragrance Discovery Engine — theme
  * Source of truth: docs/design-direction.md v0.1 (bone default, one night section,
- * seven note-family pigments, hairlines over shadows, radius ≤ 4px, no pure black).
+ * ten note-family pigments, hairlines over shadows, radius ≤ 4px, no pure black).
  * Hex values are canonical; the design doc's HSL triples were translated for reference.
  */
 
@@ -43,6 +43,9 @@
   --color-pig-woods: var(--pig-woods);
   --color-pig-fresh: var(--pig-fresh);
   --color-pig-citrus: var(--pig-citrus);
+  --color-pig-fruity: var(--pig-fruity);
+  --color-pig-leather: var(--pig-leather);
+  --color-pig-amber: var(--pig-amber);
 
   --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
   --font-display: 'Cormorant Garamond', ui-serif, Georgia, serif;
@@ -85,8 +88,8 @@
   --night: #151210;
   --silver: #b9b8b5;
 
-  /* seven note-family pigments — one hue per family; the three dark are
-     AA-calibrated to host paper text on fills, the light four host ink text */
+  /* ten note-family pigments — one hue per family; the four dark are
+     AA-calibrated to host paper text on fills, the light six host ink text */
   --pig-spices: #766a70;
   --pig-gourmand: #d5bfa8;
   --pig-whiteflower: #e9d9cd;
@@ -94,6 +97,9 @@
   --pig-woods: #7d6a56;
   --pig-fresh: #6c6e5d;
   --pig-citrus: #c9bd8f;
+  --pig-fruity: #cc9fa6;
+  --pig-leather: #684e48;
+  --pig-amber: #c49a5e;
 }
 
 @layer base {
