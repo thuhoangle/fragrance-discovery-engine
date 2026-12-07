@@ -8,4 +8,9 @@ export default defineConfig({
   resolve: {
     alias: { '@': new URL('./src', import.meta.url).pathname },
   },
+  server: {
+    // Slice ②: proxy API calls to the local Hono dev server (`pnpm api`).
+    // On Vercel the same-origin /api is served by the function directly.
+    proxy: { '/api': 'http://localhost:8787' },
+  },
 })

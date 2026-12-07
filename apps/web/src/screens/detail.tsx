@@ -4,11 +4,16 @@ import { NotePyramid } from '@/components/note-pyramid'
 import { QuietLink } from '@/components/quiet-link'
 import { SimilarPanel } from '@/components/similar-panel'
 import { Still } from '@/components/still'
+import { toSimilarRows, useSimilar, whyForTopMatch } from '@/lib/api'
 
-export function DetailScreen() {
+export function DetailScreen({ perfumeId = 'sycomore' }: { perfumeId?: string }) {
   const [added, setAdded] = useState(false)
   const [logged, setLogged] = useState(false)
   const [showNotes, setShowNotes] = useState(false)
+
+  // Slice ②: the Similar panel now ranks through the Hono API (which runs the
+  // math in @fde/domain) instead of the hardcoded stub rows in data.ts.
+  const similar = useSimilar(perfumeId)
 
   return (
     <div className="py-8">
@@ -54,7 +59,20 @@ export function DetailScreen() {
             no perfume vocabulary needed.
           </p>
         </div>
-        <SimilarPanel rows={SYCOMORE.similar} why={SYCOMORE.why} />
+        <div className="flex min-w-0">
+          {similar.isError ? (
+            <div className="flex h-full flex-col justify-center gap-1 pt-6 text-xs italic text-muted-foreground">
+              <p className="text-[10px] uppercase tracking-[0.24em]">
+                similar unavailable
+              </p>
+              <p>{String(similar.error)}</p>
+            </div>
+          ) : (
+            <div className="min-w-0 flex-1">
+              <SimilarPanel rows={similar.data ? toSimilarRows(similar.data.rows) : []} why={similar.data ? whyForTopMatch(similar.data.rows) : []} />
+            </div>
+          )}
+        </div>
       </div>
     </div>
   )

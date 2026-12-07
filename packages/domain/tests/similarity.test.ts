@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { cosine, FAMILY_MISMATCH, similarity } from '../src/similarity'
+import { cosine, FAMILY_MISMATCH, sharedGround, similarity } from '../src/similarity'
 import type { FeatureVector } from '../src/types'
 
 const v = (over: Partial<FeatureVector> = {}): FeatureVector => ({
@@ -73,5 +73,25 @@ describe('similarity components', () => {
     const far = v({ dims: [1, 1] })
     expect(similarity(a, close).components.dims).toBeGreaterThan(similarity(a, far).components.dims)
     expect(similarity(a, a).components.dims).toBe(1)
+  })
+})
+
+describe('sharedGround', () => {
+  const a = v({ accords: { woody: 1, smoky: 1 }, notes: { vetiver: 1, cedar: 1, amber: 1 } })
+
+  it('returns accords and notes present on both sides', () => {
+    const b = v({ accords: { woody: 1, citrus: 1 }, notes: { vetiver: 1, bergamot: 1 } })
+    expect(sharedGround(a, b).accords).toEqual(['woody'])
+    expect(sharedGround(a, b).notes).toEqual(['vetiver'])
+  })
+
+  it('contributes nothing when the other side is empty (unknown)', () => {
+    expect(sharedGround(a, v()).accords).toEqual([])
+    expect(sharedGround(a, v()).notes).toEqual([])
+  })
+
+  it('is symmetric', () => {
+    const b = v({ accords: { woody: 1 }, notes: { amber: 1 } })
+    expect(sharedGround(a, b)).toEqual(sharedGround(b, a))
   })
 })

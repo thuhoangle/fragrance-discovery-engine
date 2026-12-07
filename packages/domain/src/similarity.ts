@@ -87,3 +87,19 @@ export function similarity(
   const penalty = Math.min(a.completeness, b.completeness)
   return { score: raw * penalty, raw, penalty, components }
 }
+
+/**
+ * The shared traits two feature vectors have in common, as plain tokens — the
+ * groundwork for UI "why they match" chips. Derived purely from weights present
+ * on both sides (an `unknown` empty side contributes nothing).
+ */
+export function sharedGround(
+  a: FeatureVector,
+  b: FeatureVector,
+): { accords: string[]; notes: string[] } {
+  const bAccords = new Set(Object.keys(b.accords))
+  const accords = Object.keys(a.accords).filter((k) => bAccords.has(k))
+  const bNotes = new Set(Object.keys(b.notes))
+  const notes = Object.keys(a.notes).filter((n) => bNotes.has(n))
+  return { accords, notes }
+}
