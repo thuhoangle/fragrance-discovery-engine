@@ -123,7 +123,7 @@ describe('getCorpus — paged load with the caller token', () => {
   })
 
   it('reads past one page and retries after a failed load', async () => {
-    await expect(getCorpus('jwt')).rejects.toThrow('fragrances page at 0: boom')
+    await expect(getCorpus('jwt')).rejects.toThrow('supabase read failed at fragrances page 0')
 
     const many = Array.from({ length: 501 }, (_, i) => ({ ...sibling, slug: `p-${i}` }))
     pages.push({ rows: many, count: 501 })

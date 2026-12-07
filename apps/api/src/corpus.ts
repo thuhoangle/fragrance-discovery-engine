@@ -147,7 +147,11 @@ async function fetchRows(accessToken: string): Promise<FragranceRow[]> {
       .eq('status', 'active')
       .order('slug')
       .range(from, from + PAGE_SIZE - 1)
-    if (error) throw new Error(`fragrances page at ${from}: ${error.message}`)
+    if (error) {
+      // Raw PostgREST text can describe the schema: log it here, keep it out of the 503 body.
+      console.error(`fragrances page at ${from}: ${error.message}`)
+      throw new Error(`supabase read failed at fragrances page ${from}`)
+    }
     expected ??= count
     const page = (data ?? []) as unknown as FragranceRow[]
     rows.push(...page)
