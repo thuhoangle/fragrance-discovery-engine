@@ -7,6 +7,7 @@
     "api": "pnpm --filter api dev",
     "build": "pnpm --filter web build && pnpm --filter api build",
     "test": "pnpm --filter @fde/domain test",
-    "typecheck": "pnpm -r typecheck"
+    "typecheck": "pnpm -r typecheck",
+    "db:rls-test": "pnpm --filter api exec tsx ../scripts/rls-two-user-test.mts"
   }
 }
