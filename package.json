@@ -10,7 +10,8 @@
     "test:web": "pnpm --filter web test",
     "e2e": "playwright test",
     "typecheck": "pnpm -r typecheck",
-    "db:rls-test": "pnpm --filter api exec tsx ../scripts/rls-two-user-test.mts"
+    "db:rls-test": "pnpm --filter api exec tsx ../scripts/rls-two-user-test.mts",
+    "harvest:scento": "node scripts/scento-harvest.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2"
