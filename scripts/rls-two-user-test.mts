@@ -143,7 +143,15 @@ async function main() {
     headers: authHeaders(anon),
     body: JSON.stringify({ email: EMAIL_STRANGER, password: PASSWORD }),
   })
-  check('stranger signup is rejected', signupRes.status >= 400 && signupRes.status < 500, `HTTP ${signupRes.status}`)
+  // Cloud returns 500 (hook raised) or 4xx; either way the signup must not
+  // succeed. The stronger proof is that they cannot then sign in at all.
+  check('stranger signup is rejected', signupRes.status >= 400, `HTTP ${signupRes.status}`)
+  const strangerSignIn = await fetch(`${base}/auth/v1/token?grant_type=password`, {
+    method: 'POST',
+    headers: authHeaders(anon),
+    body: JSON.stringify({ email: EMAIL_STRANGER, password: PASSWORD }),
+  })
+  check('stranger cannot sign in afterwards', strangerSignIn.status >= 400, `HTTP ${strangerSignIn.status}`)
 
   // --- 2. positive path: A writes and reads her own row --------------------
   console.log('\n2. ownership + isolation:')
@@ -203,13 +211,19 @@ async function main() {
   )
   check('B cannot delete A’s rows (0 deleted)', Array.isArray(del) && del.length === 0, `deleted ${JSON.stringify(del).slice(0, 80)}`)
 
-  // --- 4. anon lock: reference tables need a session ------------------------
+  // --- 4. anon lock: reference tables return ZERO rows without a session ----
+  // Supabase auto-grants table-level SELECT to anon for new public tables, so
+  // the anon request is 200 — but RLS still filters every row out. An empty
+  // body IS the lock; a row would be the leak.
   console.log('\n3. anon lock:')
-  const anonRef = await fetch(`${base}/rest/v1/fragrances?select=id&limit=1`, { headers: { apikey: anon } })
+  const anonRef = await fetch(`${base}/rest/v1/fragrances?select=id&limit=5`, {
+    headers: { apikey: anon },
+  })
+  const anonBody = await anonRef.json().catch(() => [])
   check(
-    'anon cannot read reference data',
-    anonRef.status === 403 || anonRef.status === 401 || anonRef.status === 400,
-    `HTTP ${anonRef.status}`,
+    'anon sees zero reference rows',
+    Array.isArray(anonBody) && anonBody.length === 0,
+    `HTTP ${anonRef.status}, rows ${JSON.stringify(anonBody).slice(0, 80)}`,
   )
 
   console.log(failures === 0 ? '\nALL RLS CHECKS PASSED\n' : `\n${failures} CHECK(S) FAILED\n`)
