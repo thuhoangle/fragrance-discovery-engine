@@ -14,7 +14,8 @@
     "auth:link": "node scripts/auth-link.mts",
     "harvest:scento": "node scripts/scento-harvest.mjs",
     "catalog:scento": "node scripts/scento-catalog.mjs",
-    "ingest:scento": "tsx scripts/ingest-scento.ts"
+    "ingest:scento": "tsx scripts/ingest-scento.ts",
+    "corpus:merge-copies": "tsx scripts/merge-copies.mts"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2",

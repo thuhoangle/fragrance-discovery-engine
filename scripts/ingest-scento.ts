@@ -15,6 +15,7 @@ import { readFileSync, existsSync } from 'node:fs'
 import { FAMILY_BY_ID, pigmentFor, type PigmentFamily } from '../packages/domain/src/vocab.ts'
 import { dedupeNotes, normalizeNote } from '../packages/domain/src/normalize.ts'
 import { accordStrengths } from '../packages/domain/src/accords.ts'
+import { findCopies } from '../packages/domain/src/copies.ts'
 
 type Position = 'top' | 'middle' | 'base' | 'unspecified'
 
@@ -102,6 +103,13 @@ async function main() {
   const links: { slug: string; note: string; position: Position }[] = []
   const accordNames = new Set<string>()
   const perfumeAccords: { slug: string; acc: ReadonlyArray<{ accord: string; strength: number }> }[] = []
+  // Scento serves a flanker slug the parent's portrait; those rows are stored as `merged`.
+  const mergedInto = findCopies(rows.map((r) => ({
+    slug: r.slug,
+    name: r.name,
+    house: r.house,
+    notes: positionedNotes(r).map((n) => ({ name: n.note, position: n.position })),
+  })))
 
   for (const r of rows) {
     const pigment: PigmentFamily | undefined = pigmentFor(r.family)
@@ -120,6 +128,7 @@ async function main() {
       house: r.house,
       concentration: conc,
       family: pigment ? FAMILY_BY_ID[pigment].label : null,
+      mergedInto: mergedInto.get(r.slug) ?? null,
       extra: {
         source_page: r.scento_page,
         cite: 'Scento Perfume API, scento.com',
@@ -147,6 +156,7 @@ async function main() {
 
   console.log(`mode: ${WRITE ? 'WRITE (upsert to Supabase)' : 'DRY RUN'}`)
   console.log(`perfumes: ${fragrances.length}  (duplicate slugs: ${dupSlugs})`)
+  console.log(`portrait copies marked merged: ${mergedInto.size}  -> active: ${fragrances.length - mergedInto.size}`)
   console.log(`families (pigments): ${familyNames.size} -> ${[...familyNames].join(', ')}`)
   console.log(`brands: ${brands.size}`)
   console.log(`canonical notes: ${noteCanon.size}  (+${aliases.length} aliases: ${aliases.map((a) => `${a.alias}->${a.canonical}`).join(', ') || 'none'})`)
@@ -205,9 +215,9 @@ async function main() {
     brand_id: f.house ? brandId.get(f.house) ?? null : null,
     concentration: f.concentration,
     primary_family_id: f.family ? familyId.get(f.family) ?? null : null,
-    status: 'active',
+    status: f.mergedInto ? 'merged' : 'active',
     first_source_id: sourceId,
-    extra: f.extra,
+    extra: f.mergedInto ? { ...f.extra, merged_into: f.mergedInto } : f.extra,
   })), 'slug')
 
   const fragId = new Map((await getAll('fragrances', 'id,slug')).map((f) => [f.slug as string, f.id]))
