@@ -12,6 +12,7 @@
     "typecheck": "pnpm -r typecheck",
     "db:rls-test": "pnpm --filter api exec tsx ../scripts/rls-two-user-test.mts",
     "harvest:scento": "node scripts/scento-harvest.mjs",
+    "catalog:scento": "node scripts/scento-catalog.mjs",
     "ingest:scento": "tsx scripts/ingest-scento.ts"
   },
   "devDependencies": {

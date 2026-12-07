@@ -28,6 +28,7 @@ const CONCENTRATION: Record<string, string> = {
   extrait: 'extrait',
   'eau de cologne': 'cologne',
   cologne: 'cologne',
+  elixir: 'elixir',
 }
 
 interface Raw {
