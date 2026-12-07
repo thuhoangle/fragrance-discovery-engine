@@ -27,7 +27,7 @@ Interactive companions: `docs/ui-moodboard.html` (style tile) and `docs/ui-scree
 | Silver | `#B9B8B5` | The whisper — monogram frame, state hairlines, wheel hub. **Never gold.** |
 
 **Note-family pigments** (one muted hue per family; selected states deepen the hue, never swap it):
-`Spices #766A70 · Gourmand #D5BFA8 · White Flowers #E9D9CD · Animalic #C0B6A4 · Woods #7D6A56 · Fresh #6C6E5D · Citrus #C9BD8F` — the three dark hues are deepened to WCAG AA (≥4.5:1) so they can host paper text on wheel wedges; the light four host ink text. As graphics on bone, pigment fills are 1.2–1.8:1 alone — every dot and stateable graphic pairs the fill with a 1px ink ring.
+`Spices #766A70 · Gourmand #D5BFA8 · White Flowers #E9D9CD · Animalic #C0B6A4 · Woods #7D6A56 · Fresh #6C6E5D · Citrus #C9BD8F`, plus the three M1 families `Fruity #CC9FA6 · Leather #684E48 · Amber #C49A5E` — the four dark hues (spices, woods, fresh, leather) are deepened to WCAG AA (≥4.5:1) so they can host paper text on wheel wedges; the light six host ink text. As graphics on bone, pigment fills are 1.2–1.8:1 alone — every dot and stateable graphic pairs the fill with a 1px ink ring.
 
 Chalky by design: values sit comfortably on bone and on night alike. Full saturation is banned — niche is dusty.
 
