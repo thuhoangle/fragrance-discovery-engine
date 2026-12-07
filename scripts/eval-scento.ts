@@ -1,8 +1,13 @@
 #!/usr/bin/env node
 /**
- * M1-d: validate the @fde/domain similarity engine's ranking against Scento's
+ * M1-e: validate the @fde/domain similarity engine's ranking against Scento's
  * own "neighbours" (similar-scent) data, over the real curated 53-perfume
- * corpus (data/scento/seed.jsonl).
+ * corpus (data/scento/seed.jsonl) — in TWO passes:
+ *
+ *   baseline  accords = []                    (notes + family only — M1-d result)
+ *   accords   accords derived from notes via  (notes + family + derived accords; the
+ *             NOTE_ACCORD_MAP in domain          accords(0.4) + dims(0.15) components
+ *                                               activate instead of staying neutral)
  *
  *   ./apps/api/node_modules/.bin/tsx scripts/eval-scento.ts
  *   (domain's internal imports are extensionless, so plain `node --experimental-strip-types`
@@ -13,12 +18,12 @@
  * hypotheses, we do not tune.
  *
  * HONEST LIMITATION (by design, not a bug): Scento's harvested data carries no
- * accords (only notes + a display family). Because `Perfume.accords` is left
- * EMPTY here, the accords (0.4) and dims (0.15) components collapse to the
- * neutral 0.5 for every pair, so the eval measures NOTES + FAMILY
- * discrimination only. The family component (0.15) is made non-trivial by
- * post-setting each vector's family from `pigmentFor(row.family)` (vocab.ts),
- * because buildFeatures derives family purely from accords.
+ * accords (only notes + a display family). The baseline pass therefore collapses
+ * the accords (0.4) and dims (0.15) components to neutral 0.5, measuring NOTES +
+ * FAMILY only. The accords pass derives accords from the cured note->accord map
+ * so those components activate. The family component (0.15) is post-set from
+ * `pigmentFor(row.family)` (vocab.ts), because buildFeatures derives family
+ * purely from accords.
  *
  * Note canonicalization: note names are ALWAYS run through `normalizeNote` and
  * stored as canonical keys (e.g. 'rose' not 'Turkish Rose') so the notes
@@ -34,7 +39,8 @@ import type { Perfume } from '../packages/domain/src/types.ts'
 import { buildFeatures } from '../packages/domain/src/features.ts'
 import { rankSimilar } from '../packages/domain/src/rank.ts'
 import { pigmentFor } from '../packages/domain/src/vocab.ts'
-import { dedupeNotes, normalizeNote } from '../packages/domain/src/normalize.ts'
+import { normalizeNote } from '../packages/domain/src/normalize.ts'
+import { accordsForNotes } from '../packages/domain/src/accords.ts'
 
 interface Neighbour {
   slug: string | null
@@ -53,7 +59,7 @@ interface Raw {
   neighbours: Neighbour[]
 }
 
-/** Like dedupeNotes but stores canonical keys (so `notes` keys = engine keys). */
+/** Canonical (!) note keys, deduped — the engine's note-key space. */
 function canonNotes(raw: string[]): string[] {
   const out: string[] = []
   const seen = new Set<string>()
@@ -64,7 +70,7 @@ function canonNotes(raw: string[]): string[] {
   return out
 }
 
-function loadPerfumes(rows: Raw[]): Perfume[] {
+function loadPerfumes(rows: Raw[], deriveAccords: boolean): Perfume[] {
   return rows.map((r): Perfume => {
     let notes: Perfume['notes']
     if (r.pyramid) {
@@ -77,11 +83,14 @@ function loadPerfumes(rows: Raw[]): Perfume[] {
       // flat list: no position info -> put (canonicalized) notes in 'middle'
       notes = { top: [], middle: canonNotes(r.notes ?? []), base: [] }
     }
-    return { id: r.slug, brand: r.house ?? '', name: r.name, notes, accords: [] }
+    const accords = deriveAccords
+      ? accordsForNotes([...notes.top, ...notes.middle, ...notes.base])
+      : []
+    return { id: r.slug, brand: r.house ?? '', name: r.name, notes, accords }
   })
 }
 
-function noteSetNoAccordSet(notes: Perfume['notes']): Set<string> {
+function noteSet(notes: Perfume['notes']): Set<string> {
   return new Set([...notes.top, ...notes.middle, ...notes.base])
 }
 
@@ -104,18 +113,20 @@ function mean(xs: number[]): number | null {
   return xs.reduce((s, x) => s + x, 0) / xs.length
 }
 
-function main() {
-  const rows: Raw[] = readFileSync('data/scento/seed.jsonl', 'utf8')
-    .trim().split('\n').map((l) => JSON.parse(l))
+function median(xs: number[]): number | null {
+  if (!xs.length) return null
+  const s = [...xs].sort((a, b) => a - b)
+  return s[Math.floor(s.length / 2)]
+}
 
-  const perfumes = loadPerfumes(rows)
+/** One eval pass. Returns aggregates. */
+function runPass(rows: Raw[], deriveAccords: boolean) {
+  const perfumes = loadPerfumes(rows, deriveAccords)
   const dataset = buildFeatures(perfumes)
 
-  // Post-set family from the Scento display family (accords-empty so buildFeatures left it unset).
   let unmapped = 0
   perfumes.forEach((p, i) => {
-    const row = rows[i]
-    const pigment = pigmentFor(row.family)
+    const pigment = pigmentFor(rows[i].family)
     if (pigment) dataset.vectors[i].family = pigment
     else unmapped++
   })
@@ -125,7 +136,6 @@ function main() {
   for (const p of perfumes) {
     const k = normalizeNote(p.name)
     if (p.brand) {
-      // prefer (house-prefixed) when unique; fall back to bare-name later
       const hk = `${normalizeNote(p.brand)} ${k}`
       if (!byName.has(hk)) byName.set(hk, p.id)
     }
@@ -139,118 +149,115 @@ function main() {
       const name = normalizeNote(nb.name)
       if (nb.house) {
         const hk = `${normalizeNote(nb.house)} ${name}`
-        if (byName.has(hk) && rows.length) return byName.get(hk)!
+        if (byName.has(hk)) return byName.get(hk)!
       }
       if (byName.has(name)) return byName.get(name)!
     }
     return null
   }
 
-  const lines: string[] = []
   const top1Jacs: number[] = []
   const top5Jacs: number[] = []
-  const rankInfo: { anchor: string; ranks: number[] }[] = []
+  const ranks: number[] = []
   let zeroOverlapNonEmpty = 0
 
   for (const anchor of perfumes) {
     const row = rows[perfumes.indexOf(anchor)]
     const ranked = rankSimilar(anchor.id, perfumes, undefined, dataset)
-    const myNotes = noteSetNoAccordSet(anchor.notes)
 
-    // a) within-corpus neighbours
-    const inc: { id: string; rank: number }[] = []
+    // a) within-corpus neighbours -> their ranks in our ranking
     for (const nb of row.neighbours) {
       const id = resolve(nb)
       if (!id) continue
       const rank = ranked.findIndex((r) => r.perfume.id === id) + 1
-      if (rank > 0) inc.push({ id, rank })
+      if (rank > 0) ranks.push(rank)
     }
-    const ranks = inc.map((x) => x.rank)
-    if (inc.length) rankInfo.push({ anchor: anchor.id, ranks })
 
-    // b) our top-1 vs their top-1 (use neighbour's `shared` note-set)
-    let top1J: number | null = null
-    let zeroFlag: string | null = null
+    // b) our top-1 vs their top-1, note-overlap Jaccard
     const nb1 = row.neighbours[0]
     if (nb1) {
       const n1 = neighbourNoteSet(nb1)
       if (n1.size > 0) {
-        const t1 = ranked[0]
-        top1J = jaccard(noteSetNoAccordSet(t1.perfume.notes), n1)
-        if (top1J === 0) { zeroOverlapNonEmpty++; zeroFlag = `(${t1.perfume.name} vs ${nb1.name})` }
+        const j = jaccard(noteSet(ranked[0].perfume.notes), n1)
+        top1Jacs.push(j)
+        if (j === 0) zeroOverlapNonEmpty++
       }
     }
-    if (top1J !== null) top1Jacs.push(top1J)
 
     // c) our top-5 vs their top-5 neighbours, mean best overlap
-    const theirTop5 = row.neighbours.slice(0, 5)
-    const theirSets = theirTop5.map(neighbourNoteSet).filter((s) => s.size > 0)
+    const theirSets = row.neighbours.slice(0, 5).map(neighbourNoteSet).filter((s) => s.size > 0)
     const ourTop5 = ranked.slice(0, 5)
-    let top5J: number | null = null
     if (theirSets.length && ourTop5.length) {
       const bests = ourTop5.map((r) =>
-        Math.max(...theirSets.map((s) => jaccard(noteSetNoAccordSet(r.perfume.notes), s))),
+        Math.max(...theirSets.map((s) => jaccard(noteSet(r.perfume.notes), s))),
       )
-      top5J = mean(bests)
-      if (top5J !== null) top5Jacs.push(top5J)
+      const m = mean(bests)
+      if (m !== null) top5Jacs.push(m)
     }
-
-    lines.push(
-      `${anchor.id.padEnd(42)} K=${String(inc.length)}  ` +
-      `incRanks=${ranks.length ? '[' + ranks.join(',') + ']' : '-'.padEnd(10)}  ` +
-      `J1=${top1J === null ? '-' : top1J.toFixed(3)}  ` +
-      `J5=${top5J === null ? '-' : top5J.toFixed(3)}` +
-      (zeroFlag ? `  ZERO-overlap ${zeroFlag}` : ''),
-    )
   }
 
-  // ---- report ----
-  console.log(`corpus: ${perfumes.length} perfumes (${rows.filter((r) => r.pyramid).length} with pyramid, ${rows.filter((r) => !r.pyramid).length} flat->middle)`)
-  console.log(`unmapped Scento families (no pigment): ${unmapped}`)
-  console.log('')
-  console.log('anchor'.padEnd(42), 'K  inCorpusRanks      J top1/top5 (vs Scento shared-note sets)')
-  console.log('-'.repeat(110))
-  for (const l of lines) console.log(l)
-  console.log('')
-
-  // aggregate
-  const anchorsWithK = rankInfo.filter((r) => r.ranks.length > 0)
-  const allRanks = rankInfo.flatMap((r) => r.ranks)
-  const inTop10 = allRanks.filter((rk) => rk <= 10).length
-  const meanRank = mean(allRanks)
-  const medRank = allRanks.length ? [...allRanks].sort((a, b) => a - b)[Math.floor(allRanks.length / 2)] : null
-  const mTop1 = mean(top1Jacs)
-  const mTop5 = mean(top5Jacs)
-
-  console.log('=== AGGREGATE ===')
-  console.log(`total anchors:                 ${perfumes.length}`)
-  console.log(`anchors with in-corpus nb (K>0): ${anchorsWithK.length}`)
-  console.log(`  total in-corpus rank hits:  ${allRanks.length}`)
-  console.log(`  mean rank of in-corpus nb:  ${meanRank === null ? 'n/a' : meanRank.toFixed(2)}`)
-  console.log(`  median rank:                ${medRank === null ? 'n/a' : medRank}`)
-  console.log(`  % in our top-10:            ${allRanks.length ? ((inTop10 / allRanks.length) * 100).toFixed(0) : 'n/a'}% (${inTop10}/${allRanks.length})`)
-  console.log(`mean top-1 Jaccard (vs Scento top-1 shared-notes): ${mTop1 === null ? 'n/a' : mTop1.toFixed(3)}  (n=${top1Jacs.length})`)
-  console.log(`mean top-5 best-overlap Jaccard:                  ${mTop5 === null ? 'n/a' : mTop5.toFixed(3)}  (n=${top5Jacs.length})`)
-  const noShared = perfumes.length - top1Jacs.length
-  console.log(`anchors with no non-empty top-1 nb (skipped): ${noShared}`)
-  console.log(`DANGER: our top-1 shares ZERO notes with non-empty nb ${zeroOverlapNonEmpty}`)
-
-  // case studies
-  console.log('')
-  console.log('=== CASE STUDIES (extremes) ===')
-  const byJ = top1Jacs.map((j, i) => ({ j, anchor: perfumes[i].id })).sort((a, b) => a.j - b.j)
-  for (const x of byJ.slice(0, 3)) console.log(`WORST J1 ${x.j.toFixed(3)}  ${x.anchor}`)
-  for (const x of byJ.slice(-3).reverse()) console.log(`BEST J1  ${x.j.toFixed(3)}  ${x.anchor}`)
-  const famous = ['santal-33-le-labo', 'baccarat-rouge-540-maison-francis-kurkdjian', 'aventus-creed']
-  for (const f of famous) {
-    const p = byId.get(f)
-    if (!p) continue
-    const row = rows[perfumes.indexOf(p)]
-    const top1 = rankSimilar(f, perfumes, undefined, dataset)[0]
-    const nb1 = row.neighbours[0]
-    const j = nb1 ? jaccard(noteSetNoAccordSet(top1.perfume.notes), neighbourNoteSet(nb1)) : null
-    console.log(`famous ${f}: our-top1=${top1.perfume.name}, Scento-top1=${nb1?.name ?? '-'}, J1=${j === null ? '-' : j.toFixed(3)}`)
+  // per-anchor top-10 hit rate for anchors that HAVE in-corpus neighbours
+  const hitRates: number[] = []
+  for (const anchor of perfumes) {
+    const row = rows[perfumes.indexOf(anchor)]
+    const ranked = rankSimilar(anchor.id, perfumes, undefined, dataset)
+    const inc: number[] = []
+    for (const nb of row.neighbours) {
+      const id = resolve(nb)
+      if (!id) continue
+      const rank = ranked.findIndex((r) => r.perfume.id === id) + 1
+      if (rank > 0) inc.push(rank)
+    }
+    if (inc.length) hitRates.push(inc.filter((rk) => rk <= 10).length / inc.length)
   }
+
+  const pctTop10 = ranks.length ? (ranks.filter((rk) => rk <= 10).length / ranks.length) * 100 : null
+
+  return {
+    anchorsWithK: hitRates.length,
+    rankHits: ranks.length,
+    meanRank: mean(ranks),
+    medianRank: median(ranks),
+    pctTop10,
+    top10HitRate: mean(hitRates),
+    meanTop1: mean(top1Jacs),
+    meanTop5: mean(top5Jacs),
+    zeroOverlap: zeroOverlapNonEmpty,
+    meanAccords: mean(perfumes.map((p) => p.accords.length)),
+    unmapped,
+  }
+}
+
+function fmt(x: number | null, digits = 3): string {
+  return x === null ? 'n/a' : x.toFixed(digits)
+}
+
+function main() {
+  const rows: Raw[] = readFileSync('data/scento/seed.jsonl', 'utf8')
+    .trim().split('\n').map((l) => JSON.parse(l))
+
+  const base = runPass(rows, false)
+  const acc = runPass(rows, true)
+
+  console.log(`corpus: ${rows.length} perfumes (${rows.filter((r) => r.pyramid).length} pyramid, ${rows.filter((r) => !r.pyramid).length} flat->middle)`)
+  console.log('')
+  console.log('metric (vs Scento neighbours)'.padEnd(30), 'baseline', ' accords')
+  console.log('-'.repeat(62))
+  const row = (label: string, b: number | null, a: number | null, f = fmt) =>
+    console.log(`  ${label.padEnd(28)} ${f(b).padStart(9)}  ${f(a).padStart(9)}`)
+  row('anchors with in-corpus nb', base.anchorsWithK, acc.anchorsWithK, (x) => String(x ?? ''))
+  row('in-corpus rank hits', base.rankHits, acc.rankHits, (x) => String(x ?? ''))
+  row('mean rank', base.meanRank, acc.meanRank)
+  row('median rank', base.medianRank, acc.medianRank, (x) => String(x ?? ''))
+  row('% in our top-10', base.pctTop10, acc.pctTop10, (x) => `${x.toFixed(0)}%`)
+  row('per-anchor top-10 hit rate', base.top10HitRate, acc.top10HitRate)
+  row('mean top-1 Jaccard', base.meanTop1, acc.meanTop1)
+  row('mean top-5 best Jaccard', base.meanTop5, acc.meanTop5)
+  row('ZERO-overlap top-1 anchors', base.zeroOverlap, acc.zeroOverlap, (x) => String(x ?? ''))
+  row('mean accords per perfume', base.meanAccords, acc.meanAccords, (x) => x.toFixed(1))
+  console.log('')
+  console.log('baseline = M1-d result (notes+family only). accords = derived note->accord map active.')
+  console.log('LEGEND: higher % top-10 / median rank 1 = better; lower ZERO-overlap = fewer misses.')
 }
 
 main()
