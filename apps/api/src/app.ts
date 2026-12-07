@@ -1,8 +1,8 @@
 // Hono app — routes shared by local dev and the Vercel handler.
-// Slice ②: health + a domain-exercising similarity route behind the auth
-// stub. No LLM, embeddings, or real auth yet (those arrive with ③/④ and the
-// API responsibilities in docs/plan.md: "only what must not run in the
-// browser"). The similarity route computes entirely in `@fde/domain`.
+// Slice ② built health + a domain-exercising similarity route; the auth guard
+// verifies a real Supabase JWT since slice ④ (see auth.ts). The similarity
+// route computes entirely in `@fde/domain`, so only what must not run in the
+// browser ever reaches the server (per docs/plan.md).
 
 import { Hono } from 'hono'
 import { authGuard, type ApiEnv } from './auth'
@@ -19,10 +19,11 @@ app.get('/api/health', (c) =>
 )
 
 /**
- * Similarity, ranked best-first. Guards behind the auth stub (slice ②/③),
- * returns each neighbor's family accord + a "why they match" chip list derived
- * from the domain's shared traits it highlights — so the SPA maps straight to its
- * Similar panel instead of re-deriving math it never did.
+ * Similarity, ranked best-first. Guards behind the real Supabase JWT
+ * verification (slice ④ authGuard), returns each neighbor's family accord + a
+ * "why they match" chip list derived from the domain's shared traits it
+ * highlights — so the SPA maps straight to its Similar panel instead of
+ * re-deriving math it never did.
  */
 app.get('/api/similarity', authGuard, (c) => {
   const base = c.req.query('base') ?? 'sycomore'
