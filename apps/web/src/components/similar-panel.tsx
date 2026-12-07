@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from '@tanstack/react-router'
 import { FAMILY_HEX, type SimilarRow } from '@/data'
 import { QuietLink } from '@/components/quiet-link'
 
@@ -19,14 +20,20 @@ export function SimilarPanel({ rows, why }: SimilarPanelProps) {
         <span>{rows.length} matches</span>
       </div>
       {visible.map((row) => (
-        <div key={row.name} className="border-b border-border py-3">
+        <div key={row.slug} className="border-b border-border py-3">
           <div className="flex items-center gap-3">
             <i
               aria-hidden="true"
               className="size-[11px] shrink-0 rounded-full ring-1 ring-ink/30"
               style={{ background: FAMILY_HEX[row.family] }}
             />
-            <span className="flex-1 font-display text-lg leading-tight">{row.name}</span>
+            <Link
+              to="/perfume/$slug"
+              params={{ slug: row.slug }}
+              className="flex-1 font-display text-lg leading-tight hover:text-stone"
+            >
+              {row.name}
+            </Link>
             <span className="text-[10px] text-muted-foreground">
               {showNumbers ? `${row.score}/100` : row.closeness}
             </span>

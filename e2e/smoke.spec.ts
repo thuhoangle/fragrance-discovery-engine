@@ -16,7 +16,7 @@ test.describe('app shell', () => {
 
 test.describe('routes render', () => {
   test('each route paints a level-1 heading', async ({ page }) => {
-    const routes = ['/', '/onboarding', '/wardrobe', '/map', '/system', '/perfume/sycomore']
+    const routes = ['/', '/onboarding', '/wardrobe', '/map', '/system', '/perfume/aventus-creed']
     for (const route of routes) {
       await page.goto(route)
       await expect(page).toHaveURL(new RegExp(`${route}/?$`))
@@ -42,5 +42,22 @@ test.describe('onboarding', () => {
     await expect(page.getByText(/onboarding · \d\d \/ 08 rated/)).toBeVisible()
     await expect(page.getByText('your scent identity')).toBeVisible()
     await expect(page.getByText('your bloom')).toBeVisible()
+  })
+})
+
+test.describe('perfume detail', () => {
+  test('opens by slug and says so honestly when the API cannot answer', async ({ page }) => {
+    await page.goto('/perfume/aventus-creed')
+    await expect(page).toHaveURL(/\/perfume\/aventus-creed$/)
+    // CI runs without the API or a session, so the screen must land on its error state.
+    await expect(page.getByRole('heading', { level: 1, name: 'perfume unavailable' })).toBeVisible({
+      timeout: 15_000,
+    })
+  })
+
+  test('wardrobe links open the perfume by slug', async ({ page }) => {
+    await page.goto('/wardrobe')
+    await page.getByRole('link', { name: 'Tam Dao' }).click()
+    await expect(page).toHaveURL(/\/perfume\/tam-dao-diptyque$/)
   })
 })

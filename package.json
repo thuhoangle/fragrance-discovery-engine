@@ -6,11 +6,12 @@
     "dev": "pnpm --filter web dev",
     "api": "pnpm --filter api dev",
     "build": "pnpm --filter web build && pnpm --filter api build",
-    "test": "pnpm --filter @fde/domain test && pnpm --filter web test",
+    "test": "pnpm --filter @fde/domain test && pnpm --filter api test && pnpm --filter web test",
     "test:web": "pnpm --filter web test",
     "e2e": "playwright test",
     "typecheck": "pnpm -r typecheck",
     "db:rls-test": "pnpm --filter api exec tsx ../scripts/rls-two-user-test.mts",
+    "auth:link": "node scripts/auth-link.mts",
     "harvest:scento": "node scripts/scento-harvest.mjs",
     "catalog:scento": "node scripts/scento-catalog.mjs",
     "ingest:scento": "tsx scripts/ingest-scento.ts"

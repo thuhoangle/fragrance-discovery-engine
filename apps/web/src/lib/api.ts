@@ -1,14 +1,11 @@
 /**
- * Web ↔ API bridge for slice ②. The SPA's real data now travels over HTTP to
- * the Hono API (`/api/similarity`), which ranks inside `@fde/domain` — so the
- * query path is domain → API → fetch → UI, not a local copy of the math.
- *
- * Auth (slice ④): the API verifies the caller's real Supabase JWT server-side,
- * so the SPA attaches its session access token — no stub token. Unauthenticated
- * requests get 401, and the detail screen surfaces that honestly.
+ * Web ↔ API bridge. Perfume data comes from the Hono API, which reads the
+ * Supabase corpus and ranks inside `@fde/domain`. The public perfume id is the
+ * slug. Every call carries the caller's Supabase JWT; without one the API
+ * answers 401 and the screens say so.
  */
 import { useQuery } from '@tanstack/react-query'
-import type { FamilyId } from '@/data'
+import type { FamilyId, PyramidTier, SimilarRow } from '@/data'
 import { currentAccessToken } from '@/lib/auth'
 
 const API_BASE = '/api'
@@ -21,12 +18,12 @@ export interface SimilarComponents {
 }
 
 export interface SimilarApiRow {
-  id: string
+  slug: string
   name: string
   brand: string
   concentration?: string
   releaseYear?: number
-  /** domain pseudo-family accord, e.g. 'woody' — not a web FamilyId */
+  /** product pigment id, e.g. 'woods' or 'amber' */
   family?: string
   score: number
   raw: number
@@ -42,48 +39,75 @@ export interface SimilarApi {
   rows: SimilarApiRow[]
 }
 
-export async function fetchSimilar(base: string): Promise<SimilarApi> {
+export type NotePosition = 'top' | 'middle' | 'base' | 'unspecified'
+
+export interface PerfumeApi {
+  slug: string
+  name: string
+  brand: string
+  concentration: string | null
+  releaseYear: number | null
+  family: string | null
+  notes: Record<NotePosition, string[]>
+  accords: { name: string; strength: number | null }[]
+}
+
+async function getJson<T>(path: string): Promise<T> {
   const token = await currentAccessToken()
   const headers: Record<string, string> = {}
   if (token) headers.Authorization = `Bearer ${token}`
-  const res = await fetch(`${API_BASE}/similarity?base=${encodeURIComponent(base)}`, { headers })
+  const res = await fetch(`${API_BASE}${path}`, { headers })
   if (!res.ok) {
     const body = await res.json().catch(() => ({}))
-    const message = (body as { error?: string }).error ?? `HTTP ${res.status}`
-    throw new Error(message)
+    const { error, detail } = body as { error?: string; detail?: string }
+    const message = error ?? `HTTP ${res.status}`
+    throw new Error(detail ? `${message}: ${detail}` : message)
   }
-  return res.json()
+  return res.json() as Promise<T>
 }
 
-/** React Query hook bound to the live API — the "similar" query key. */
-export function useSimilar(base: string) {
+export function fetchSimilar(slug: string): Promise<SimilarApi> {
+  return getJson(`/similarity?base=${encodeURIComponent(slug)}`)
+}
+
+export function fetchPerfume(slug: string): Promise<PerfumeApi> {
+  return getJson(`/perfumes/${encodeURIComponent(slug)}`)
+}
+
+export function useSimilar(slug: string) {
   return useQuery({
-    queryKey: ['similar', base],
-    queryFn: () => fetchSimilar(base),
-    enabled: !!base,
+    queryKey: ['similar', slug],
+    queryFn: () => fetchSimilar(slug),
+    enabled: !!slug,
   })
 }
 
-const DOMAIN_FAMILY_TO_WEB: Record<string, FamilyId> = {
-  woody: 'woods',
-  citrus: 'citrus',
-  fresh: 'fresh',
-  green: 'fresh',
-  aquatic: 'fresh',
-  fougere: 'fresh',
-  floral: 'whiteflower',
-  powdery: 'whiteflower',
-  chypre: 'woods',
-  oriental: 'gourmand',
-  gourmand: 'gourmand',
-  smoky: 'spices',
-  spicy: 'spices',
-  animal: 'animalic',
+export function usePerfume(slug: string) {
+  return useQuery({
+    queryKey: ['perfume', slug],
+    queryFn: () => fetchPerfume(slug),
+    enabled: !!slug,
+  })
 }
 
-/** Map a domain accord/family token to a web FamilyId for the panel's dot color. */
-export function webFamily(token?: string): FamilyId {
-  return token ? (DOMAIN_FAMILY_TO_WEB[token] ?? 'woods') : 'woods'
+// The web palette has 7 hues; the domain has 10 pigments. Fruity, leather and
+// amber borrow the nearest hue until the pigment tokens cover them.
+const PIGMENT_TO_WEB: Record<string, FamilyId> = {
+  citrus: 'citrus',
+  fruity: 'citrus',
+  fresh: 'fresh',
+  whiteflower: 'whiteflower',
+  spices: 'spices',
+  woods: 'woods',
+  leather: 'spices',
+  amber: 'gourmand',
+  gourmand: 'gourmand',
+  animalic: 'animalic',
+}
+
+/** Map a domain pigment id to a web FamilyId for the panel's dot colour. */
+export function webFamily(pigment?: string | null): FamilyId {
+  return (pigment && PIGMENT_TO_WEB[pigment]) || 'woods'
 }
 
 function closeness(score: number): string {
@@ -92,20 +116,47 @@ function closeness(score: number): string {
   return 'related'
 }
 
-/** Map an API neighbor row to the SimilarPanel's shape (score as a 0–100 bar). */
-export function toSimilarRows(rows: SimilarApiRow[]) {
+/** Map an API neighbour row to the SimilarPanel's shape (score as a 0–100 bar). */
+export function toSimilarRows(rows: SimilarApiRow[]): SimilarRow[] {
   return rows.map((row) => ({
+    slug: row.slug,
     name: row.name,
     brand: row.brand,
     closeness: closeness(row.raw),
-    score: Math.round(row.raw * 100),
+    score: Math.min(100, Math.round(row.raw * 100)),
     family: webFamily(row.family),
   }))
 }
 
-/** "Why they match" — the closest neighbor's shared traits from the domain. */
+/** "Why they match" — the closest neighbour's shared traits from the domain. */
 export function whyForTopMatch(rows: SimilarApiRow[]): string[] {
   if (rows.length === 0) return []
   const why = rows[0]?.why ?? []
   return why.length > 0 ? why : ['ranked by the domain engine']
+}
+
+const TIER_LABEL: Record<Exclude<NotePosition, 'unspecified'>, string> = {
+  top: 'first 15 min',
+  middle: 'a few hours',
+  base: 'until it fades',
+}
+
+/**
+ * The pyramid shows the lead note of each layer; the rest go to "more notes".
+ * A flat list (only `unspecified`) has no layers to show, so it is all "more".
+ */
+export function toPyramid(notes: Record<NotePosition, string[]>): {
+  tiers: PyramidTier[]
+  more: string[]
+} {
+  const tiers: PyramidTier[] = []
+  const more: string[] = []
+  const layers = ['top', 'middle', 'base'] as const
+  layers.forEach((pos, i) => {
+    const [lead, ...rest] = notes[pos]
+    if (lead) tiers.push({ pos: TIER_LABEL[pos], name: lead, tone: (i + 1) as PyramidTier['tone'] })
+    more.push(...rest)
+  })
+  more.push(...notes.unspecified)
+  return { tiers, more }
 }

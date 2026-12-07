@@ -20,7 +20,7 @@ export interface AuthUser {
 }
 
 /** Hono context variables shared by the app. */
-export type ApiEnv = { Variables: { user?: AuthUser } }
+export type ApiEnv = { Variables: { user?: AuthUser; accessToken?: string } }
 
 const url = process.env.SUPABASE_URL
 const anonKey = process.env.SUPABASE_ANON_KEY
@@ -55,5 +55,6 @@ export const authGuard = createMiddleware<ApiEnv>(async (c, next) => {
     displayName: (data.user.user_metadata?.display_name as string | undefined) ?? null,
     role: meta?.role ?? 'member',
   })
+  c.set('accessToken', token)
   await next()
 })
