@@ -4,7 +4,9 @@
   "packageManager": "pnpm@10.24.0",
   "scripts": {
     "dev": "pnpm --filter web dev",
-    "build": "pnpm --filter web build",
+    "api": "pnpm --filter api dev",
+    "build": "pnpm --filter web build && pnpm --filter api build",
+    "test": "pnpm --filter @fde/domain test",
     "typecheck": "pnpm -r typecheck"
   }
 }
