@@ -38,6 +38,26 @@ export function normalizeNote(raw: string): string {
   return rootNote(NOTE_ALIASES[t] ?? t)
 }
 
+/**
+ * Dedupe a perfume's notes, keeping the FIRST display form and ordering.
+ * Dedupe happens on the canonical key (`normalizeNote`), so a within-perfume
+ * repeat ("Oud, Oud") collapses, and so does a provenance variant of the same
+ * material ("Rose" + "Turkish Rose"). Token-based keys only — never substring
+ * matching, which would merge Rosemary into Rose or Pineapple into Apple.
+ */
+export function dedupeNotes(notes: readonly string[]): string[] {
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const n of notes) {
+    const key = normalizeNote(n)
+    if (key && !seen.has(key)) {
+      seen.add(key)
+      out.push(n)
+    }
+  }
+  return out
+}
+
 const NOTE_SUFFIXES = ['absolute', 'absolu', 'extract', 'essence', 'accord', 'essential', 'oil']
 const NOTE_PREFIXES = new Set([
   'florentine', 'turkish', 'damask', 'damascena', 'bulgarian', 'egyptian', 'moroccan',
