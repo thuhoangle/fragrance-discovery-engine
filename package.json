@@ -6,8 +6,13 @@
     "dev": "pnpm --filter web dev",
     "api": "pnpm --filter api dev",
     "build": "pnpm --filter web build && pnpm --filter api build",
-    "test": "pnpm --filter @fde/domain test",
+    "test": "pnpm --filter @fde/domain test && pnpm --filter web test",
+    "test:web": "pnpm --filter web test",
+    "e2e": "playwright test",
     "typecheck": "pnpm -r typecheck",
     "db:rls-test": "pnpm --filter api exec tsx ../scripts/rls-two-user-test.mts"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2"
   }
 }
