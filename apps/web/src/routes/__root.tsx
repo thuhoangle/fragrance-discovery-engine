@@ -4,9 +4,10 @@ import { queryClient } from '@/lib/query'
 
 const NAV = [
   { to: '/', label: 'Explore' },
+  { to: '/onboarding', label: 'Onboarding' },
   { to: '/wardrobe', label: 'Wardrobe' },
   { to: '/map', label: 'The map' },
-  { to: '/onboarding', label: 'Onboarding' },
+  { to: '/system', label: 'System' },
 ] as const
 
 function BrandMark() {
@@ -20,7 +21,7 @@ function BrandMark() {
           Fragrance&nbsp;Discovery
         </p>
         <p className="mt-1 text-[10px] tracking-[0.22em] text-muted-foreground uppercase">
-          m0 · routing slice
+          m0 · screens + router
         </p>
       </div>
     </div>
@@ -65,7 +66,7 @@ function RootComponent() {
         </main>
         <footer className="mx-auto w-full max-w-5xl px-6 pb-12 sm:px-10">
           <p className="border-t border-border pt-8 text-[11px] tracking-[0.22em] text-muted-foreground uppercase">
-            tokens from docs/design-direction.md v0.1 — placeholder routes, data đến slice ②
+            tokens from docs/design-direction.md v0.1 — screens nối router, data đến slice ②
           </p>
         </footer>
       </div>
