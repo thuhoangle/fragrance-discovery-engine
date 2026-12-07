@@ -1,37 +1,42 @@
 # Deploying to Vercel
 
-Two-part deploy because this is a monorepo: the static SPA (`apps/web`) and the
-Hono API (`apps/api`) are separate surfaces. The SPA config is ready here; the
-API function hookup needs your Vercel account (below).
+One Vercel project serves both the static SPA (`apps/web`) and the Hono API
+(`apps/api`) from the same origin, so the browser's same-origin `/api` calls
+need no CORS.
 
-## 1. Static SPA (ready — `vercel.json`)
+## How it's wired
 
-`vercel.json` points Vercel at the Vite build (`apps/web/dist`) with SPA
-rewrites. To deploy:
+- `vercel.json` builds the API then the SPA, serves `apps/web/dist` as the
+  static site, and rewrites every `/api/*` request to the `/api/index` Vercel
+  Function (rule order matters — the API rule comes before the SPA fallback).
+- `api/index.mjs` is the single catch-all Function: it re-exports the handler
+  compiled by `apps/api` (tsup → `dist/index.js`), which owns routing by full
+  path. Every HTTP verb is exported so Vercel forwards all methods to Hono,
+  and Hono answers 404/405 itself.
+
+## Deploy (first time — needs your Vercel account)
 
 ```bash
-npx vercel link --yes               # connects the repo to a Vercel project
+npx vercel link --yes
 npx vercel env add VITE_SUPABASE_URL production
 npx vercel env add VITE_SUPABASE_ANON_KEY production
+npx vercel env add SUPABASE_URL production
+npx vercel env add SUPABASE_ANON_KEY production
 npx vercel --prod
 ```
 
-Only `VITE_*` vars reach the browser — complete the `VITE_SUPABASE_URL` and
-`VITE_SUPABASE_ANON_KEY` pair from the dashboard (Authentication → URL
-Configuration / API keys) or the root `.env`.
+`VITE_*` vars reach the browser (SPA); `SUPABASE_URL`/`SUPABASE_ANON_KEY`
+(without the `VITE_` prefix) stay server-side for the API's JWT verification.
+Only the anon key ever goes to the client; the service role is not used here.
 
-## 2. Hono API (needs your account + the Vercel adapter)
+## Validate after deploy
 
-The API currently bundles to a bare ESM/Node target via `tsup`; Vercel runs
-serverless functions, so Serverless functions need the Hono → Vercel adapter.
-This is the part that must be validated with a real Vercel account:
+```bash
+curl -s https://<project>.vercel.app/api/health        # {"ok":true,...}
+curl -s -o /dev/null -w '%{http_code}\n' https://<project>.vercel.app/api/similarity?base=sycomore  # 401 (no JWT)
+```
 
-1. Add `@hono/vercel` and export the `handle(app)` function from a Vercel
-   Function path (e.g. `apps/api/src/handler.ts` consumed by `api/index.ts`)
-   as the adapter's entrypoint.
-2. Set server env on the project: `SUPABASE_URL`, `SUPABASE_ANON_KEY`.
-3. The SPA proxies `/api` to same-origin in production (no Vite proxy on
-   Vercel), so the rewrite in `vercel.json` explicitly excludes `/api/*`.
-
-Done as a follow-up PR after slice-④ PR B merges; the CI `build` job uploads
-`apps/api/dist` so this is the only remaining deploy gap.
+Prod URL for the SPA is your Vercel domain; add it to Supabase's
+`additional_redirect_urls` (Dashboard → Authentication → URL Configuration) so
+the magic-link redirect returns to the deployed app, and set the matching
+`VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` in the project env.
