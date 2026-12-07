@@ -11,7 +11,8 @@
     "e2e": "playwright test",
     "typecheck": "pnpm -r typecheck",
     "db:rls-test": "pnpm --filter api exec tsx ../scripts/rls-two-user-test.mts",
-    "harvest:scento": "node scripts/scento-harvest.mjs"
+    "harvest:scento": "node scripts/scento-harvest.mjs",
+    "ingest:scento": "node --experimental-strip-types scripts/ingest-scento.ts"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2"
