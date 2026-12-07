@@ -7,10 +7,9 @@ import { Button } from '@/components/ui/button'
 import { QuietLink } from '@/components/quiet-link'
 
 /**
- * Email sign-in. One Supabase email carries both a magic link and a one-time
- * code (the templates in supabase/templates include `{{ .Token }}`), so the
- * user can tap the link or type the code here. The invite allowlist gates who
- * can exist at all. States: not-configured → email form → link-or-code →
+ * Magic-link sign-in. Supabase email OTP is the identity fabric (slice ③'s
+ * invite allowlist gates who can exist at all); this card is the only identity
+ * surface in the SPA. States: not-configured → form → "check your email" →
  * signed-in (email + role + sign out).
  */
 export function SignInCard() {
@@ -73,10 +72,6 @@ export function SignInCard() {
     setEmail('')
   }
 
-  if (sentTo) {
-    return <CodeForm email={sentTo} onRestart={() => setSentTo(null)} />
-  }
-
   // form (idle → sending → sent)
   return (
     <form className="flex flex-col items-start gap-3" onSubmit={(e) => { e.preventDefault(); void submit() }}>
@@ -93,8 +88,13 @@ export function SignInCard() {
         className="max-w-[260px]"
       />
       <Button type="submit" disabled={sending || !email.trim()} variant="outline" size="sm">
-        {sending ? 'sending …' : 'email me a link or code →'}
+        {sending ? 'sending …' : 'send magic link →'}
       </Button>
+      {sentTo && (
+        <p className="text-[11px] leading-relaxed text-muted-foreground">
+          check {sentTo} — the link arrives in a minute.
+        </p>
+      )}
       {error && (
         <p role="alert" className="text-[11px] leading-relaxed text-destructive">
           {error}
@@ -103,53 +103,6 @@ export function SignInCard() {
       <p className="text-[11px] leading-relaxed text-muted-foreground">
         invite only — if your email isn't in the list, you'll be turned away before an account exists.
       </p>
-    </form>
-  )
-}
-
-/** Second step: the mail is out; sign in by its link or by typing its code. */
-function CodeForm({ email, onRestart }: { email: string; onRestart: () => void }) {
-  const [code, setCode] = useState('')
-  const [verifying, setVerifying] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const token = code.replace(/\s+/g, '')
-
-  const verify = async () => {
-    if (!supabase || !token) return
-    setVerifying(true)
-    setError(null)
-    // On success onAuthStateChange swaps the whole card to the signed-in state.
-    const { error: err } = await supabase.auth.verifyOtp({ email, token, type: 'email' })
-    setVerifying(false)
-    if (err) setError(err.message)
-  }
-
-  return (
-    <form className="flex flex-col items-start gap-3" onSubmit={(e) => { e.preventDefault(); void verify() }}>
-      <p className="text-[11px] leading-relaxed text-muted-foreground">
-        check {email} — tap the link, or type the code from the same email.
-      </p>
-      <label htmlFor="otp-code" className="sr-only">
-        code from the email
-      </label>
-      <Input
-        id="otp-code"
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        placeholder="123456"
-        value={code}
-        onChange={(e) => setCode(e.target.value)}
-        className="max-w-[160px] tracking-[0.3em]"
-      />
-      <Button type="submit" disabled={verifying || !token} variant="outline" size="sm">
-        {verifying ? 'checking …' : 'sign in with code →'}
-      </Button>
-      {error && (
-        <p role="alert" className="text-[11px] leading-relaxed text-destructive">
-          {error}
-        </p>
-      )}
-      <QuietLink onClick={onRestart}>use another email →</QuietLink>
     </form>
   )
 }
