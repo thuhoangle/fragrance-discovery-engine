@@ -26,13 +26,13 @@ export interface StubPerfume {
 
 export const STUB_PERFUMES: StubPerfume[] = [
   { id: 'eau-duelle', name: 'Eau Duelle', house: 'Diptyque', family: 'spices', notes: ['vanilla', 'juniper', 'saffron'] },
-  { id: 'aventus', name: 'Aventus', house: 'Creed', family: 'fresh', notes: ['pineapple', 'birch', 'musk'] },
-  { id: 'luna-rossa-carbon', name: 'Luna Rossa Carbon', house: 'Prada', family: 'fresh', notes: ['bergamot', 'lavender', 'mineral'] },
-  { id: 'sauvage', name: 'Sauvage', house: 'Dior', family: 'fresh', notes: ['calabrian bergamot', 'ambroxan', 'pepper'] },
-  { id: 'oud-wood', name: 'Oud Wood', house: 'Tom Ford', family: 'woods', notes: ['oud', 'sandalwood', 'cardamom'] },
-  { id: 'tam-dao', name: 'Tam Dao', house: 'Diptyque', family: 'woods', notes: ['sandalwood', 'cedar', 'coriander'] },
-  { id: 'gypsy-water', name: 'Gypsy Water', house: 'Byredo', family: 'woods', notes: ['juniper', 'pine', 'sand'] },
-  { id: 'neroli-portofino', name: 'Neroli Portofino', house: 'Tom Ford', family: 'citrus', notes: ['neroli', 'bergamot', 'amber'] },
-  { id: 'baccarat-rouge-540', name: 'Baccarat Rouge 540', house: 'Maison Francis Kurkdjian', family: 'gourmand', notes: ['saffron', 'cedar', 'amberwood'] },
-  { id: 'not-a-perfume', name: 'Not A Perfume', house: 'Juliette Has a Gun', family: 'animalic', notes: ['cetalox'] },
+  { id: 'aventus-creed', name: 'Aventus', house: 'Creed', family: 'fresh', notes: ['pineapple', 'birch', 'musk'] },
+  { id: 'luna-rossa-carbon-prada', name: 'Luna Rossa Carbon', house: 'Prada', family: 'fresh', notes: ['bergamot', 'lavender', 'mineral'] },
+  { id: 'sauvage-dior', name: 'Sauvage', house: 'Dior', family: 'fresh', notes: ['calabrian bergamot', 'ambroxan', 'pepper'] },
+  { id: 'oud-wood-tom-ford', name: 'Oud Wood', house: 'Tom Ford', family: 'woods', notes: ['oud', 'sandalwood', 'cardamom'] },
+  { id: 'tam-dao-diptyque', name: 'Tam Dao', house: 'Diptyque', family: 'woods', notes: ['sandalwood', 'cedar', 'coriander'] },
+  { id: 'gypsy-water-byredo', name: 'Gypsy Water', house: 'Byredo', family: 'woods', notes: ['juniper', 'pine', 'sand'] },
+  { id: 'neroli-portofino-tom-ford', name: 'Neroli Portofino', house: 'Tom Ford', family: 'citrus', notes: ['neroli', 'bergamot', 'amber'] },
+  { id: 'baccarat-rouge-540-maison-francis-kurkdjian', name: 'Baccarat Rouge 540', house: 'Maison Francis Kurkdjian', family: 'gourmand', notes: ['saffron', 'cedar', 'amberwood'] },
+  { id: 'not-a-perfume-juliette-has-a-gun', name: 'Not A Perfume', house: 'Juliette Has a Gun', family: 'animalic', notes: ['cetalox'] },
 ] as const

@@ -1,48 +1,68 @@
-// Hono app — routes shared by local dev and the Vercel handler.
-// Slice ② built health + a domain-exercising similarity route; the auth guard
-// verifies a real Supabase JWT since slice ④ (see auth.ts). The similarity
-// route computes entirely in `@fde/domain`, so only what must not run in the
-// browser ever reaches the server (per docs/plan.md).
+// Hono app — routes shared by local dev and the Vercel handler. Every perfume
+// route reads the Supabase corpus (corpus.ts) and ranks inside `@fde/domain`.
+// The public perfume id is its slug; the uuid never leaves the database.
 
 import { Hono } from 'hono'
+import { createMiddleware } from 'hono/factory'
+import { rankSimilar, sharedGround } from '@fde/domain'
 import { authGuard, type ApiEnv } from './auth'
-import { buildFeatures, rankSimilar, sharedGround, SEED } from '@fde/domain'
+import { getCorpus, type Corpus } from './corpus'
 
-export const app = new Hono<ApiEnv>()
+type AppEnv = { Variables: ApiEnv['Variables'] & { corpus: Corpus } }
 
-// Feature dataset is deterministic per-seed; build once, index vectors by id.
-const dataset = buildFeatures(SEED)
-const vectorById = new Map(dataset.vectors.map((v) => [v.perfume.id, v]))
+export const app = new Hono<AppEnv>()
 
-app.get('/api/health', (c) =>
-  c.json({ ok: true, service: 'fragrance-discovery', slice: 'm0-②' }),
-)
+const NEIGHBOUR_LIMIT = 10
+
+/** Loads the corpus with the caller's token; 503 with the cause if the load fails. */
+const withCorpus = createMiddleware<AppEnv>(async (c, next) => {
+  const token = c.get('accessToken')
+  if (!token) return c.json({ error: 'unauthorized' }, 401)
+  try {
+    c.set('corpus', await getCorpus(token))
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err)
+    console.error(`corpus load failed: ${detail}`)
+    return c.json(
+      { error: 'corpus unavailable', detail, hint: 'the API could not read fragrances from Supabase' },
+      503,
+    )
+  }
+  await next()
+})
+
+app.get('/api/health', (c) => c.json({ ok: true, service: 'fragrance-discovery', slice: 'm1' }))
+
+app.get('/api/perfumes/:slug', authGuard, withCorpus, (c) => {
+  const slug = c.req.param('slug')
+  const detail = c.get('corpus').detailBySlug.get(slug)
+  if (!detail) return c.json({ error: 'unknown fragrance', slug }, 404)
+  return c.json(detail)
+})
 
 /**
- * Similarity, ranked best-first. Guards behind the real Supabase JWT
- * verification (slice ④ authGuard), returns each neighbor's family accord + a
- * "why they match" chip list derived from the domain's shared traits it
- * highlights — so the SPA maps straight to its Similar panel instead of
- * re-deriving math it never did.
+ * Neighbours of `base` (a slug), best first, each with its family pigment and
+ * "why they match" chips from the domain's shared traits.
  */
-app.get('/api/similarity', authGuard, (c) => {
-  const base = c.req.query('base') ?? 'sycomore'
-  const baseVec = vectorById.get(base)
-  if (!baseVec) {
-    return c.json({ base, error: 'unknown fragrance', available: SEED.map((p) => p.id) }, 404)
-  }
+app.get('/api/similarity', authGuard, withCorpus, (c) => {
+  const base = c.req.query('base')
+  if (!base) return c.json({ error: 'missing ?base=<slug>' }, 400)
+  const corpus = c.get('corpus')
+  const baseVec = corpus.vectorBySlug.get(base)
+  if (!baseVec) return c.json({ error: 'unknown fragrance', base }, 404)
 
-  const rows = rankSimilar(base, SEED)
-    .slice(0, 10)
+  const rows = rankSimilar(base, corpus.dataset.perfumes, undefined, corpus.dataset)
+    .slice(0, NEIGHBOUR_LIMIT)
     .map(({ perfume, result }) => {
-      const cand = vectorById.get(perfume.id)
+      const cand = corpus.vectorBySlug.get(perfume.id)
       const shared = cand ? sharedGround(baseVec, cand) : { accords: [], notes: [] }
+      // Notes first: derived accords are broad, so shared notes say more.
       const why = [
-        ...shared.accords.map((a) => `both ${a}`),
         ...shared.notes.map((n) => `${n} in both`),
+        ...shared.accords.map((a) => `both ${a}`),
       ].slice(0, 4)
       return {
-        id: perfume.id,
+        slug: perfume.id,
         name: perfume.name,
         brand: perfume.brand,
         concentration: perfume.concentration,
@@ -56,13 +76,7 @@ app.get('/api/similarity', authGuard, (c) => {
       }
     })
 
-  return c.json({
-    base,
-    baseName: baseVec.perfume.name,
-    count: rows.length,
-    rows,
-  })
+  return c.json({ base, baseName: baseVec.perfume.name, count: rows.length, rows })
 })
 
-// Routes beyond built-in types annotated for the Hono context
 export type ApiApp = typeof app

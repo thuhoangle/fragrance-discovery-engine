@@ -10,10 +10,10 @@ export const Route = createFileRoute('/wardrobe')({
 
 const WARDROBE_STATES = [
   { id: 'eau-duelle', state: 'owned' },
-  { id: 'tam-dao', state: 'owned' },
-  { id: 'gypsy-water', state: 'sample' },
-  { id: 'sauvage', state: 'tried' },
-  { id: 'neroli-portofino', state: 'wishlist' },
+  { id: 'tam-dao-diptyque', state: 'owned' },
+  { id: 'gypsy-water-byredo', state: 'sample' },
+  { id: 'sauvage-dior', state: 'tried' },
+  { id: 'neroli-portofino-tom-ford', state: 'wishlist' },
 ] as const
 
 const STATE_BADGE: Record<string, 'default' | 'secondary' | 'outline'> = {
@@ -49,8 +49,8 @@ function WardrobePage() {
                   </p>
                   <h3 className="font-display mt-1 text-2xl font-medium tracking-tight">
                     <Link
-                      to="/perfume/$id"
-                      params={{ id: perfume.id }}
+                      to="/perfume/$slug"
+                      params={{ slug: perfume.id }}
                       className="underline decoration-border underline-offset-4 transition-colors hover:text-stone"
                     >
                       {perfume.name}

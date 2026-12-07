@@ -14,7 +14,7 @@ import { Route as MapRouteImport } from './routes/map'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as SystemRouteImport } from './routes/system'
 import { Route as WardrobeRouteImport } from './routes/wardrobe'
-import { Route as PerfumeIdRouteImport } from './routes/perfume.$id'
+import { Route as PerfumeSlugRouteImport } from './routes/perfume.$slug'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -41,9 +41,9 @@ const WardrobeRoute = WardrobeRouteImport.update({
   path: '/wardrobe',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PerfumeIdRoute = PerfumeIdRouteImport.update({
-  id: '/perfume/$id',
-  path: '/perfume/$id',
+const PerfumeSlugRoute = PerfumeSlugRouteImport.update({
+  id: '/perfume/$slug',
+  path: '/perfume/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -53,7 +53,7 @@ export interface FileRoutesByFullPath {
   '/onboarding': typeof OnboardingRoute
   '/system': typeof SystemRoute
   '/wardrobe': typeof WardrobeRoute
-  '/perfume/$id': typeof PerfumeIdRoute
+  '/perfume/$slug': typeof PerfumeSlugRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -61,7 +61,7 @@ export interface FileRoutesByTo {
   '/onboarding': typeof OnboardingRoute
   '/system': typeof SystemRoute
   '/wardrobe': typeof WardrobeRoute
-  '/perfume/$id': typeof PerfumeIdRoute
+  '/perfume/$slug': typeof PerfumeSlugRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -70,14 +70,14 @@ export interface FileRoutesById {
   '/onboarding': typeof OnboardingRoute
   '/system': typeof SystemRoute
   '/wardrobe': typeof WardrobeRoute
-  '/perfume/$id': typeof PerfumeIdRoute
+  '/perfume/$slug': typeof PerfumeSlugRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/map' | '/onboarding' | '/system' | '/wardrobe' | '/perfume/$id'
+    '/' | '/map' | '/onboarding' | '/system' | '/wardrobe' | '/perfume/$slug'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/map' | '/onboarding' | '/system' | '/wardrobe' | '/perfume/$id'
+  to: '/' | '/map' | '/onboarding' | '/system' | '/wardrobe' | '/perfume/$slug'
   id:
     | '__root__'
     | '/'
@@ -85,7 +85,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/system'
     | '/wardrobe'
-    | '/perfume/$id'
+    | '/perfume/$slug'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -94,7 +94,7 @@ export interface RootRouteChildren {
   OnboardingRoute: typeof OnboardingRoute
   SystemRoute: typeof SystemRoute
   WardrobeRoute: typeof WardrobeRoute
-  PerfumeIdRoute: typeof PerfumeIdRoute
+  PerfumeSlugRoute: typeof PerfumeSlugRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -134,11 +134,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WardrobeRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/perfume/$id': {
-      id: '/perfume/$id'
-      path: '/perfume/$id'
-      fullPath: '/perfume/$id'
-      preLoaderRoute: typeof PerfumeIdRouteImport
+    '/perfume/$slug': {
+      id: '/perfume/$slug'
+      path: '/perfume/$slug'
+      fullPath: '/perfume/$slug'
+      preLoaderRoute: typeof PerfumeSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -150,7 +150,7 @@ const rootRouteChildren: RootRouteChildren = {
   OnboardingRoute: OnboardingRoute,
   SystemRoute: SystemRoute,
   WardrobeRoute: WardrobeRoute,
-  PerfumeIdRoute: PerfumeIdRoute,
+  PerfumeSlugRoute: PerfumeSlugRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

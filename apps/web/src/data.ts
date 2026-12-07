@@ -150,41 +150,10 @@ export interface PyramidTier {
 }
 
 export interface SimilarRow {
+  slug: string
   name: string
   brand: string
   closeness: string
   score: number
   family: FamilyId
-}
-
-export const SYCOMORE = {
-  name: 'Sycomore',
-  brand: 'Chanel',
-  year: 2008,
-  concentration: 'Eau de Parfum',
-  tiers: [
-    { pos: 'first 15 min', name: 'Juniper', tone: 1 },
-    { pos: 'a few hours', name: 'Cypress', tone: 2 },
-    { pos: 'until it fades', name: 'Vetiver', tone: 3 },
-  ] as PyramidTier[],
-  moreNotes: [
-    'Sandalwood',
-    'Tobacco',
-    'Aldehydes',
-    'Citrus peel',
-    'Moss',
-    'Incense',
-    'Orris',
-    'Cedar',
-    'Amber',
-  ],
-  similar: [
-    { name: 'Encre Noire', brand: 'Lalique', closeness: 'very close', score: 71, family: 'woods' },
-    { name: 'Vétiver Extraordinaire', brand: 'Frédéric Malle', closeness: 'close', score: 66, family: 'woods' },
-    { name: "Terre d'Hermès", brand: 'Hermès', closeness: 'related', score: 58, family: 'citrus' },
-    { name: 'Grey Vetiver', brand: 'Tom Ford', closeness: 'related', score: 55, family: 'fresh' },
-    { name: 'Santal 33', brand: 'Le Labo', closeness: 'related', score: 49, family: 'woods' },
-    { name: 'Original Vetiver', brand: 'Creed', closeness: 'related', score: 46, family: 'fresh' },
-  ] as SimilarRow[],
-  why: ['both smoky', 'both woody', 'vetiver in both'],
 }
