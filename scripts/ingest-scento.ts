@@ -4,8 +4,8 @@
  * reference tables (M1). Uses the REAL domain vocab + note normalization, so the
  * DB gets exactly the canonical taxonomy and canonical notes the engine uses.
  *
- *   node --experimental-strip-types scripts/ingest-scento.ts            # dry run
- *   node --experimental-strip-types scripts/ingest-scento.ts --write    # upsert
+ *   pnpm ingest:scento                             # dry run
+ *   pnpm ingest:scento --write                    # upsert
  *
  * --write needs SUPABASE_URL + SUPABASE_SERVICE_KEY in the root .env (service
  * role: reference tables are read-only for normal users). Everything is
@@ -14,6 +14,7 @@
 import { readFileSync, existsSync } from 'node:fs'
 import { FAMILY_BY_ID, pigmentFor, type PigmentFamily } from '../packages/domain/src/vocab.ts'
 import { dedupeNotes, normalizeNote } from '../packages/domain/src/normalize.ts'
+import { accordStrengths } from '../packages/domain/src/accords.ts'
 
 type Position = 'top' | 'middle' | 'base' | 'unspecified'
 
@@ -98,6 +99,8 @@ async function main() {
   const unmappedFamily: string[] = []
   const fragrances = []
   const links: { slug: string; note: string; position: Position }[] = []
+  const accordNames = new Set<string>()
+  const perfumeAccords: { slug: string; acc: ReadonlyArray<{ accord: string; strength: number }> }[] = []
 
   for (const r of rows) {
     const pigment: PigmentFamily | undefined = pigmentFor(r.family)
@@ -126,6 +129,13 @@ async function main() {
       },
     })
     for (const n of notes) links.push({ slug: r.slug, note: canonOf(n.note), position: n.position })
+
+    // derived accords (M1-f): from ALL of the perfume's canonical notes, max-weight per accord
+    const allLayer = [...(r.pyramid?.top ?? []), ...(r.pyramid?.heart ?? []), ...(r.pyramid?.base ?? [])]
+    const src = allLayer.length ? allLayer : (r.notes ?? [])
+    const acc = accordStrengths(src)
+    for (const a of acc) accordNames.add(a.accord)
+    perfumeAccords.push({ slug: r.slug, acc })
   }
 
   // ---- report ----
@@ -140,6 +150,7 @@ async function main() {
   console.log(`brands: ${brands.size}`)
   console.log(`canonical notes: ${noteCanon.size}  (+${aliases.length} aliases: ${aliases.map((a) => `${a.alias}->${a.canonical}`).join(', ') || 'none'})`)
   console.log(`fragrance_notes links: ${links.length}  ${JSON.stringify(posCount)}`)
+  console.log(`accords: ${accordNames.size} distinct -> ${perfumeAccords.reduce((n, p) => n + p.acc.length, 0)} fragrance_accords rows (method=derived_from_notes)`)
   console.log(`concentration null: ${fragrances.filter((f) => !f.concentration).length}  unknown: ${[...unknownConc].join(', ') || 'none'}`)
   if (unmappedFamily.length) console.log(`UNMAPPED families:`, unmappedFamily)
   if (dupSlugs) throw new Error('duplicate slugs — abort')
@@ -176,6 +187,7 @@ async function main() {
   await post('families', [...familyNames].map((name) => ({ name })), 'name')
   await post('brands', [...brands].map((name) => ({ name })), 'name')
   await post('notes', [...noteCanon.values()].map((e) => ({ name: e.display })), 'name')
+  await post('accords', [...accordNames].sort().map((name) => ({ name })), 'name')
 
   const familyId = new Map((await getAll('families')).map((f) => [f.name, f.id]))
   const brandId = new Map((await getAll('brands')).map((b) => [b.name, b.id]))
@@ -205,6 +217,21 @@ async function main() {
     source_id: sourceId,
     confidence: 0.8,
   })))
+
+  const accordId = new Map((await getAll('accords')).map((a) => [a.name, a.id]))
+  const faRows = perfumeAccords.flatMap((p) => {
+    const fid = fragId.get(p.slug)
+    return p.acc.map((a) => ({
+      fragrance_id: fid,
+      accord_id: accordId.get(a.accord),
+      strength: a.strength,
+      method: 'derived_from_notes',
+      source_id: sourceId,
+    }))
+  })
+  if (faRows.length) {
+    await post('fragrance_accords', faRows, 'fragrance_id,accord_id,source_id')
+  }
 
   console.log('\nWRITE done.')
 }
