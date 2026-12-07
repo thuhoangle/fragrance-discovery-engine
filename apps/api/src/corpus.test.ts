@@ -105,9 +105,10 @@ describe('toCorpus — DB rows to domain features', () => {
     })
   })
 
-  it('maps an unknown family label to null', () => {
+  it('maps an unknown family label to null and scores it as unknown', () => {
     const odd = toCorpus([row({ ...sibling, slug: 'odd', families: { name: 'Nope' } })])
     expect(odd.detailBySlug.get('odd')?.family).toBeNull()
+    expect(odd.vectorBySlug.get('odd')?.family).toBeUndefined()
   })
 })
 

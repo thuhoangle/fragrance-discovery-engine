@@ -109,10 +109,10 @@ export function toCorpus(rows: FragranceRow[]): Corpus {
   }
 
   const dataset = buildFeatures(details.map(toPerfume))
-  // buildFeatures guesses family from accords; the curated DB family wins, as in the eval.
+  // buildFeatures guesses an accord token ('woody'), a different id space from the DB
+  // pigments ('woods'). Use only the DB family; none scores as neutral, not a mismatch.
   dataset.vectors.forEach((vector, i) => {
-    const family = details[i]?.family
-    if (family) vector.family = family
+    vector.family = details[i]?.family ?? undefined
   })
 
   return {

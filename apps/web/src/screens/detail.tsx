@@ -14,12 +14,13 @@ import {
 
 export function DetailScreen({ slug }: { slug: string }) {
   const perfume = usePerfume(slug)
+  const similar = useSimilar(slug)
 
   return (
     <div className="py-8">
       <Still variant="detail" height={240} />
       {perfume.data ? (
-        <PerfumeBody perfume={perfume.data} />
+        <PerfumeBody perfume={perfume.data} similar={similar} />
       ) : (
         <div className="mt-6">
           <h1 className="font-display text-5xl font-medium leading-none">
@@ -40,11 +41,16 @@ function byline(perfume: PerfumeApi): string {
     .join(' · ')
 }
 
-function PerfumeBody({ perfume }: { perfume: PerfumeApi }) {
+function PerfumeBody({
+  perfume,
+  similar,
+}: {
+  perfume: PerfumeApi
+  similar: ReturnType<typeof useSimilar>
+}) {
   const [added, setAdded] = useState(false)
   const [logged, setLogged] = useState(false)
   const [showNotes, setShowNotes] = useState(false)
-  const similar = useSimilar(perfume.slug)
   const { tiers, more } = toPyramid(perfume.notes)
   const leadAccords = perfume.accords.slice(0, 3).map((a) => a.name)
 
