@@ -19,7 +19,7 @@ Last updated: 2026-12-07 (Hermes)
 
 ## Current thread
 
-- **UI audit (in review):** branch `thuhoangle/explore-wheel-audit` — Explore family wheel rebuilt as a fanned paper disc (annular slices + paper gaps + hub, selection = radial slide instead of an ink outline), serif labels at 0.78R, 14px note glosses, and the stray `[role=radio]` focus rectangle removed. Evidence in `docs/evidence/explore-wheel/`. Static deck `docs/ui-screens.html` still shows the old wheel.
+- **UI audit (PR open):** https://github.com/thuhoangle/fragrance-discovery-engine/pull/19 — branch `thuhoangle/explore-wheel-audit` — Explore family wheel rebuilt as a fanned paper disc (annular slices + paper gaps + hub, selection = radial slide instead of an ink outline), serif labels at 0.78R, 14px note glosses, and the stray `[role=radio]` focus rectangle removed. Evidence in `docs/evidence/explore-wheel/`. Static deck `docs/ui-screens.html` still shows the old wheel.
 - **PR #1 (merged):** `spike/review-fixes` → `master` — review-driven spike fixes (variant filter, scent-line dedupe, note roots, resolver soft tokens). https://github.com/thuhoangle/fragrance-discovery-engine/pull/1
 - **PR #4 (open):** M0 slice ① routing + data layer — `thuhoangle/m0-routing` → `master`. https://github.com/thuhoangle/fragrance-discovery-engine/pull/4
 - **Next up:** M1-c done in code — run `pnpm ingest:scento --write` against the live Supabase project (reference tables), then run the engine `@fde/domain` on the real 53-perfume data and validate against Scento `/neighbours`.
