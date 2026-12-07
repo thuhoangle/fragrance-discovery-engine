@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { FAMILY_HEX, type SimilarRow } from '@/data'
+import type { SimilarRow } from '@/data'
 import { QuietLink } from '@/components/quiet-link'
+import { FAMILY_PIGMENT_BG } from '@/lib/pigments'
 
 interface SimilarPanelProps {
   rows: SimilarRow[]
@@ -24,8 +25,9 @@ export function SimilarPanel({ rows, why }: SimilarPanelProps) {
           <div className="flex items-center gap-3">
             <i
               aria-hidden="true"
-              className="size-[11px] shrink-0 rounded-full ring-1 ring-ink/30"
-              style={{ background: FAMILY_HEX[row.family] }}
+              className={`size-[11px] shrink-0 rounded-full ring-1 ring-ink/30 ${
+                row.family ? FAMILY_PIGMENT_BG[row.family] : 'bg-transparent'
+              }`}
             />
             <Link
               to="/perfume/$slug"
