@@ -4,7 +4,9 @@
  * own "neighbours" (similar-scent) data, over the real curated 53-perfume
  * corpus (data/scento/seed.jsonl).
  *
- *   node --experimental-strip-types scripts/eval-scento.ts
+ *   ./apps/api/node_modules/.bin/tsx scripts/eval-scento.ts
+ *   (domain's internal imports are extensionless, so plain `node --experimental-strip-types`
+ *   cannot resolve them — run through tsx, available in the api package)
  *
  * This is a MEASUREMENT harness, not an optimization pass. It never touches
  * similarity.ts / features.ts math or weights — if numbers are weak we report
@@ -15,7 +17,7 @@
  * EMPTY here, the accords (0.4) and dims (0.15) components collapse to the
  * neutral 0.5 for every pair, so the eval measures NOTES + FAMILY
  * discrimination only. The family component (0.15) is made non-trivial by
- * post-setting each vector's family from `pigmentFor(row.family)` (vac.ts),
+ * post-setting each vector's family from `pigmentFor(row.family)` (vocab.ts),
  * because buildFeatures derives family purely from accords.
  *
  * Note canonicalization: note names are ALWAYS run through `normalizeNote` and
