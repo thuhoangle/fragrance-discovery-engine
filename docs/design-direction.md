@@ -81,7 +81,7 @@ Rules that make it hold:
 
 - **Focus:** `:focus-visible` only, 2px ink ring with 3px offset (paper ring inside night sections). Verify the ring against every adjacent color; preserve system colors in forced-colors mode.
 - **Keyboard:** the family wheel is a `radiogroup` with roving tabindex — ←/→ moves selection, Home/End jump to the ends, the label announces "Woods, selected". The note list is a polite `aria-live` region. All controls are native elements; no `div onClick`.
-- **Color never alone:** wheel selection = pointer + label weight + caption text; map dots = ink ring + label on hover/focus; explanation bars = width + percentage text; silver state lines always paired with an ink change.
+- **Color never alone:** wheel selection = rim tick + the slice slid out of the disc + label weight + caption text; map dots = ink ring + label on hover/focus; explanation bars = width + percentage text; silver state lines always paired with an ink change.
 - **Motion:** everything sits inside `@media (prefers-reduced-motion: no-preference)` — under reduced motion, opacity crossfades only, the wheel loop and bloom drift are disabled, no autoplay.
 - **Size & zoom:** 24×24px minimum targets (44 on touch), extended with pseudo-elements that never overlap; fluid `clamp()` type; reflows at 320px without horizontal scroll; 200% zoom loses no content.
 - **Names & structure:** one `<h1>`; skip-link as the first focusable element; decorative botanical imagery `alt=""`; icon buttons labeled by action ("Search", not "magnifying glass"); inputs bound to real `<label>`s (a placeholder is never a label).
@@ -103,7 +103,7 @@ The target user likes perfume; they are not a perfumer. Every screen must work f
 ## Signature moments (mapped to the product plan)
 
 1. **Onboarding → taste bloom** (journey 1): rating each starter perfume drips its pigment into a shared bloom; the first "taste map" is a flower your ratings painted.
-2. **The family wheel** (journey 4): semicircular wheel of the seven pigments, slow rotation, turn → the note list fills. The Diptyque Scent Lab generative idea, made calm. Selection is never color alone: pointer + label weight + caption text, keyboard-operable as a radiogroup.
+2. **The family wheel** (journey 4): semicircular wheel of the seven pigments, slow rotation, turn → the note list fills. The Diptyque Scent Lab generative idea, made calm. Selection is never color alone: a rim tick on the selected slice, the slice slid out of the disc, label weight and caption text — keyboard-operable as a radiogroup.
 3. **The bloom** (Diptyque ref): top/heart/base blend as three nesting pigment circles — the "made visible" payoff.
 4. **Scent map** (journey 4): night section; wardrobe as floating points on fresh↔warm / clean↔sensual axes; hover a point for its pigments. The Saltcraft "one immersive world" distilled to a single screen. Every dot wears a 1px ink ring (pigment fills are 1.2–1.8:1 on bone alone); identity comes from ring + label.
 5. **Similar panel** (journey 3): explanations as structured bars/chips (shares 62% iris · differs warmer +0.3), never prose — per the plan's deterministic-explanation rule. Note pages render as lexicon entries (term, role, deadpan definition) — the Co-Star voice on top of the deterministic data.

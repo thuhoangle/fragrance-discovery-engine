@@ -114,10 +114,23 @@
   }
 }
 
-/* keyboard target inside the svg wheel — stroke, not outline */
-.wheel-wedge:focus-visible path {
+/* keyboard target inside the svg wheel — stroke, not outline (a box around the
+   group would frame the wedge itself, which reads as a stray callout) */
+.wheel-wedge:focus,
+.wheel-wedge:focus-visible {
+  outline: none;
+}
+/* the fill wedge only — the rim path already carries its own hairline */
+.wheel-wedge:focus-visible > path:first-of-type {
   stroke: var(--ink);
   stroke-width: 3;
+}
+/* browsers without :focus-visible get the box back rather than no indicator */
+@supports not selector(:focus-visible) {
+  .wheel-wedge:focus {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
+  }
 }
 
 /* the bloom breathes only for users who allow motion — opacity, not transform,

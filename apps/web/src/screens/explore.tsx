@@ -43,7 +43,7 @@ export function ExploreScreen({ onOpenPerfume }: { onOpenPerfume: () => void }) 
                   {note.role}
                 </span>
               </span>
-              <span className="max-w-[150px] text-right font-display text-xs italic text-muted-foreground">
+              <span className="max-w-[170px] text-right font-display text-sm italic leading-snug text-muted-foreground">
                 {note.def}
               </span>
             </div>
