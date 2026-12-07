@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { webFamily, toPyramid, toSimilarRows, whyForTopMatch } from './api'
+import { pigmentOf, toPyramid, toSimilarRows, whyForTopMatch } from './api'
 import type { SimilarApiRow } from './api'
 
 const row = (over: Partial<SimilarApiRow>): SimilarApiRow => ({
@@ -17,21 +17,20 @@ const row = (over: Partial<SimilarApiRow>): SimilarApiRow => ({
   ...over,
 })
 
-describe('webFamily — domain pigment → web wheel colour', () => {
-  it('keeps the seven pigments the web palette has', () => {
-    for (const id of ['citrus', 'fresh', 'whiteflower', 'spices', 'woods', 'gourmand', 'animalic']) {
-      expect(webFamily(id)).toBe(id)
+describe('pigmentOf — API family → domain pigment', () => {
+  it('keeps all ten domain pigments, fruity, leather and amber included', () => {
+    for (const id of [
+      'citrus', 'fruity', 'fresh', 'whiteflower', 'spices',
+      'woods', 'leather', 'amber', 'gourmand', 'animalic',
+    ]) {
+      expect(pigmentOf(id)).toBe(id)
     }
   })
-  it('borrows the nearest hue for fruity, leather and amber', () => {
-    expect(webFamily('fruity')).toBe('citrus')
-    expect(webFamily('leather')).toBe('spices')
-    expect(webFamily('amber')).toBe('gourmand')
-  })
-  it('defaults missing / unknown families to woods', () => {
-    expect(webFamily(undefined)).toBe('woods')
-    expect(webFamily(null)).toBe('woods')
-    expect(webFamily('mystery')).toBe('woods')
+  it('returns null for missing, unknown or prototype-key families', () => {
+    expect(pigmentOf(undefined)).toBeNull()
+    expect(pigmentOf(null)).toBeNull()
+    expect(pigmentOf('mystery')).toBeNull()
+    expect(pigmentOf('constructor')).toBeNull()
   })
 })
 
@@ -48,9 +47,10 @@ describe('toSimilarRows — API neighbour → panel row', () => {
       { slug: 'encre-noire-lalique', closeness: 'related', score: 22 },
     ])
   })
-  it('carries the mapped wheel family so the dot keeps its colour', () => {
+  it('carries the domain pigment through so the dot gets its own colour', () => {
     expect(toSimilarRows([row({})])[0]?.family).toBe('woods')
-    expect(toSimilarRows([row({ family: 'amber' })])[0]?.family).toBe('gourmand')
+    expect(toSimilarRows([row({ family: 'amber' })])[0]?.family).toBe('amber')
+    expect(toSimilarRows([row({ family: 'mystery' })])[0]?.family).toBeNull()
   })
   it('caps the bar at 100', () => {
     expect(toSimilarRows([row({ raw: 1 })])[0]?.score).toBe(100)

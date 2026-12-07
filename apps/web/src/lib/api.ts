@@ -4,8 +4,9 @@
  * slug. Every call carries the caller's Supabase JWT; without one the API
  * answers 401 and the screens say so.
  */
+import { FAMILY_BY_ID, type PigmentFamily } from '@fde/domain'
 import { useQuery } from '@tanstack/react-query'
-import type { FamilyId, PyramidTier, SimilarRow } from '@/data'
+import type { PyramidTier, SimilarRow } from '@/data'
 import { currentAccessToken } from '@/lib/auth'
 
 const API_BASE = '/api'
@@ -92,22 +93,9 @@ export function usePerfume(slug: string) {
 
 // The web palette has 7 hues; the domain has 10 pigments. Fruity, leather and
 // amber borrow the nearest hue until the pigment tokens cover them.
-const PIGMENT_TO_WEB: Record<string, FamilyId> = {
-  citrus: 'citrus',
-  fruity: 'citrus',
-  fresh: 'fresh',
-  whiteflower: 'whiteflower',
-  spices: 'spices',
-  woods: 'woods',
-  leather: 'spices',
-  amber: 'gourmand',
-  gourmand: 'gourmand',
-  animalic: 'animalic',
-}
-
-/** Map a domain pigment id to a web FamilyId for the panel's dot colour. */
-export function webFamily(pigment?: string | null): FamilyId {
-  return (pigment && PIGMENT_TO_WEB[pigment]) || 'woods'
+/** A domain pigment id from the API, or null when the corpus row has no known family. */
+export function pigmentOf(family?: string | null): PigmentFamily | null {
+  return family && Object.hasOwn(FAMILY_BY_ID, family) ? (family as PigmentFamily) : null
 }
 
 function closeness(score: number): string {
@@ -124,7 +112,7 @@ export function toSimilarRows(rows: SimilarApiRow[]): SimilarRow[] {
     brand: row.brand,
     closeness: closeness(row.raw),
     score: Math.min(100, Math.round(row.raw * 100)),
-    family: webFamily(row.family),
+    family: pigmentOf(row.family),
   }))
 }
 
