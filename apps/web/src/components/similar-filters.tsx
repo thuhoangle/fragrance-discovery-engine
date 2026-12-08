@@ -1,5 +1,10 @@
 import { useId, useState } from 'react'
-import type { FacetCount, PerfumeFilter } from '@fde/domain'
+import {
+  MAX_FILTER_LENGTH,
+  type FacetCount,
+  type FilterUpdate,
+  type PerfumeFilter,
+} from '@fde/domain'
 import { QuietLink } from '@/components/quiet-link'
 import { useFacets } from '@/lib/api'
 import { useSession } from '@/lib/auth'
@@ -11,7 +16,7 @@ const CONTROL =
 
 interface SimilarFiltersProps {
   filter: PerfumeFilter
-  onChange: (next: PerfumeFilter) => void
+  onChange: (update: FilterUpdate) => void
 }
 
 function FacetSelect({
@@ -32,7 +37,7 @@ function FacetSelect({
       {label}
       <select className={CONTROL} value={value ?? ''} onChange={(e) => onChange(e.target.value)}>
         <option value="">any</option>
-        {/* Keep a URL value the corpus no longer holds selectable, so the control shows the truth. */}
+        {/* A URL value the corpus no longer holds stays selectable, so the control is truthful. */}
         {value && !options.some((o) => o.value === value) && <option value={value}>{value}</option>}
         {options.map((o) => (
           <option key={o.value} value={o.value}>
@@ -44,7 +49,7 @@ function FacetSelect({
   )
 }
 
-/** Narrow the Similar list by family, accord, note or concentration; similarity reranks the rest. */
+/** Narrow the Similar list by family, accord, note or concentration; similarity reranks it. */
 export function SimilarFilters({ filter, onChange }: SimilarFiltersProps) {
   const { session } = useSession()
   const chips = filterChips(filter)
@@ -52,7 +57,8 @@ export function SimilarFilters({ filter, onChange }: SimilarFiltersProps) {
   const facets = useFacets(session?.user.id ?? null, open)
   const [noteDraft, setNoteDraft] = useState(filter.note ?? '')
   const noteListId = useId()
-  const set = (key: FilterKey, value: string) => onChange(setFilterField(filter, key, value))
+  const set = (key: FilterKey, value: string) =>
+    onChange((current) => setFilterField(current, key, value))
   const commitNote = () => {
     if (noteDraft.trim() !== (filter.note ?? '')) set('note', noteDraft)
   }
@@ -81,7 +87,7 @@ export function SimilarFilters({ filter, onChange }: SimilarFiltersProps) {
           <QuietLink
             onClick={() => {
               setNoteDraft('')
-              onChange({})
+              onChange(() => ({}))
             }}
           >
             clear
@@ -128,6 +134,7 @@ export function SimilarFilters({ filter, onChange }: SimilarFiltersProps) {
               list={noteListId}
               value={noteDraft}
               placeholder="e.g. vanilla"
+              maxLength={MAX_FILTER_LENGTH}
               onChange={(e) => setNoteDraft(e.target.value)}
               onBlur={commitNote}
               enterKeyHint="search"

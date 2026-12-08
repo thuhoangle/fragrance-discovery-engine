@@ -98,11 +98,13 @@ type SimilarRowApi = SimilarApi['rows'][number]
 /** A stand-in for the domain filter, over what a row carries (shared and added traits). */
 function rowMatches(row: SimilarRowApi, filter: PerfumeFilter): boolean {
   const { shares, differs } = row.explanation
-  const accords = [...shares.accords, ...differs.adds.filter((t) => t.kind === 'accord').map((t) => t.name)]
+  const added = differs.adds.filter((t) => t.kind === 'accord').map((t) => t.name)
+  const accords = [...shares.accords, ...added]
+  const concentration = filter.concentration?.toLowerCase()
   const notes = shares.notes.map((n) => n.name)
   return (
     (!filter.family || row.family === filter.family) &&
-    (!filter.concentration || row.concentration?.toLowerCase() === filter.concentration.toLowerCase()) &&
+    (!concentration || row.concentration?.toLowerCase() === concentration) &&
     (!filter.accord || accords.includes(filter.accord)) &&
     (!filter.note || notes.includes(filter.note.trim().toLowerCase()))
   )

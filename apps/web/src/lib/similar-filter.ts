@@ -8,7 +8,11 @@ export interface FilterChip {
 }
 
 /** A copy of `filter` with `key` set, or removed when the value is blank. */
-export function setFilterField(filter: PerfumeFilter, key: FilterKey, value: string): PerfumeFilter {
+export function setFilterField(
+  filter: PerfumeFilter,
+  key: FilterKey,
+  value: string,
+): PerfumeFilter {
   const next: PerfumeFilter = { ...filter }
   const trimmed = value.trim()
   if (trimmed) next[key] = trimmed
@@ -35,5 +39,6 @@ export function matchSummary(filterSet: boolean, candidates: number, shown: numb
   if (!filterSet) return null
   if (candidates === 0) return 'nothing in the catalogue matches these filters'
   const noun = candidates === 1 ? 'perfume matches' : 'perfumes match'
-  return candidates > shown ? `${candidates} ${noun} · top ${shown} shown` : `${candidates} ${noun}`
+  const counted = `${candidates} ${noun}`
+  return candidates > shown ? `${counted} · top ${shown} shown` : counted
 }

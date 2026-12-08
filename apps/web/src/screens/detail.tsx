@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import type { PerfumeFilter } from '@fde/domain'
+import type { FilterUpdate, PerfumeFilter } from '@fde/domain'
 import { NotePyramid } from '@/components/note-pyramid'
 import { QuietLink } from '@/components/quiet-link'
 import { RatingControl } from '@/components/rating-control'
 import { SignInCard } from '@/components/sign-in-card'
+import { SimilarFilters } from '@/components/similar-filters'
 import { SimilarPanel } from '@/components/similar-panel'
 import { Still } from '@/components/still'
 import { WardrobeControl } from '@/components/wardrobe-control'
@@ -22,7 +23,7 @@ import { recoverFromUnauthorized, useSession } from '@/lib/auth'
 interface DetailScreenProps {
   slug: string
   filter: PerfumeFilter
-  onFilterChange: (next: PerfumeFilter) => void
+  onFilterChange: (update: FilterUpdate) => void
 }
 
 export function DetailScreen({ slug, filter, onFilterChange }: DetailScreenProps) {
@@ -108,7 +109,7 @@ function PerfumeBody({
   perfume: PerfumeApi
   similar: ReturnType<typeof useSimilar>
   filter: PerfumeFilter
-  onFilterChange: (next: PerfumeFilter) => void
+  onFilterChange: (update: FilterUpdate) => void
 }) {
   const [showNotes, setShowNotes] = useState(false)
   const { tiers, more } = toPyramid(perfume.notes)
@@ -162,7 +163,9 @@ function PerfumeBody({
         </div>
         <div className="flex min-w-0">
           {similar.isError ? (
-            <div className="flex h-full flex-col justify-center gap-1 pt-6 text-xs italic text-muted-foreground">
+            <div className="flex h-full min-w-0 flex-1 flex-col justify-center gap-1 pt-6 text-xs italic text-muted-foreground">
+              {/* Keep the filter controls: the filter in the URL may be what failed. */}
+              <SimilarFilters filter={filter} onChange={onFilterChange} />
               <p className="text-[10px] uppercase tracking-[0.24em]">similar unavailable</p>
               <p>{String(similar.error)}</p>
             </div>

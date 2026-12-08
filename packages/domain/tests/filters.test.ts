@@ -13,14 +13,25 @@ const perfume = (id: string, over: Partial<Perfume> = {}): Perfume => ({
   ...over,
 })
 
+const woody = (middle: string, accords: string[], concentration: string) => ({
+  notes: { top: [], middle: [middle], base: ['vanilla'] },
+  accords,
+  concentration,
+})
+
 const corpus: Perfume[] = [
-  perfume('base', { notes: { top: [], middle: ['birch'], base: ['vanilla'] }, accords: ['woody', 'smoky'], concentration: 'EDP' }),
-  perfume('woody-edp', { notes: { top: [], middle: ['birch'], base: ['vanilla'] }, accords: ['woody', 'smoky'], concentration: 'EDP' }),
-  perfume('woody-edt', { notes: { top: [], middle: ['cedar'], base: ['vanilla'] }, accords: ['woody'], concentration: 'EDT' }),
+  perfume('base', woody('birch', ['woody', 'smoky'], 'EDP')),
+  perfume('woody-edp', woody('birch', ['woody', 'smoky'], 'EDP')),
+  perfume('woody-edt', woody('cedar', ['woody'], 'EDT')),
   perfume('citrus', { notes: { top: ['lemon'], middle: [], base: [] }, accords: ['citrus'] }),
 ]
 const dataset = buildFeatures(corpus)
-const families: Record<string, string> = { base: 'woods', 'woody-edp': 'woods', 'woody-edt': 'woods', citrus: 'citrus' }
+const families: Record<string, string> = {
+  base: 'woods',
+  'woody-edp': 'woods',
+  'woody-edt': 'woods',
+  citrus: 'citrus',
+}
 for (const v of dataset.vectors) v.family = families[v.perfume.id]
 
 const ids = (keep: (v: FeatureVector) => boolean) =>
@@ -48,9 +59,15 @@ describe('filterPredicate', () => {
   })
 
   it('reranks the filtered set by similarity and never returns the base', () => {
-    const rows = rankSimilar('base', corpus, undefined, dataset, filterPredicate({ family: 'woods' }))
+    const keep = filterPredicate({ family: 'woods' })
+    const rows = rankSimilar('base', corpus, undefined, dataset, keep)
     expect(rows.map((r) => r.perfume.id)).toEqual(['woody-edp', 'woody-edt'])
     expect(rows[0]!.result.score).toBeGreaterThan(rows[1]!.result.score)
+  })
+
+  it('a prototype key is not an accord or a note', () => {
+    expect(ids(filterPredicate({ accord: 'constructor' }))).toEqual([])
+    expect(ids(filterPredicate({ note: 'toString' }))).toEqual([])
   })
 
   it('a perfume with no concentration never matches a concentration filter', () => {

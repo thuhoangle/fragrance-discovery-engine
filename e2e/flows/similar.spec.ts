@@ -16,10 +16,12 @@ test('similar panel explains each neighbour with shares, differences and data no
     'fruity accord',
     'woody accord',
   ])
-  await expect(shares.getByText('shared notes 36% · shared accords 26% of the match')).toBeVisible()
+  const summary = 'shared notes 36% · shared accords 26% of the match'
+  await expect(shares.getByText(summary)).toBeVisible()
   const differs = page.getByRole('region', { name: 'Differs' })
   await expect(differs.getByRole('img', { name: 'fresh to warm: warmer +0.30' })).toBeVisible()
-  await expect(differs.getByRole('listitem')).toContainText(['adds leather accord', 'lacks oakmoss'])
+  const diffs = ['adds leather accord', 'lacks oakmoss']
+  await expect(differs.getByRole('listitem')).toContainText(diffs)
   await expect(page.getByRole('region', { name: 'Data note' })).toHaveCount(0)
 
   await page.getByRole('button', { name: 'why Explorer matches' }).click()
@@ -28,14 +30,18 @@ test('similar panel explains each neighbour with shares, differences and data no
     'true',
   )
   await expect(page.getByText('Why they match — Explorer')).toBeVisible()
-  await expect(differs.getByRole('img', { name: 'clean to sensual: cleaner −0.25' })).toBeVisible()
+  const cleaner = differs.getByRole('img', { name: 'clean to sensual: cleaner −0.25' })
+  await expect(cleaner).toBeVisible()
   await expect(page.getByRole('region', { name: 'Data note' })).toHaveText(
     /Explorer: only 3 notes listed/,
   )
   expect(backend.writes()).toEqual([])
 })
 
-test('filters narrow the similar list, live in the URL and clear again', async ({ page, backend }) => {
+test('filters narrow the similar list, live in the URL and clear again', async ({
+  page,
+  backend,
+}) => {
   await backend.signIn(page)
   await page.goto(`/perfume/${AVENTUS.api.slug}`)
   const names = page.getByRole('link', { name: /Club de Nuit Intense Man|Explorer/ })
@@ -71,4 +77,24 @@ test('a filtered link opens with the filter applied, and an empty result says so
   await expect(page.getByText('no neighbours to compare yet.')).toBeVisible()
   await page.getByRole('button', { name: 'remove family: Citrus' }).click()
   await expect(page.getByRole('link', { name: 'Explorer' })).toBeVisible()
+})
+
+test('a failing filtered request keeps the filter controls so it can be undone', async ({
+  page,
+  backend,
+}) => {
+  backend.fail('GET', 'api/similarity')
+  await backend.signIn(page)
+  await page.goto(`/perfume/${AVENTUS.api.slug}?accord=leather`)
+  await expect(page.getByText('similar unavailable')).toBeVisible()
+  await page.getByRole('button', { name: 'remove accord: leather' }).click()
+  await expect(page).not.toHaveURL(/accord=/)
+})
+
+test('an over-long filter value in the URL is dropped, not sent', async ({ page, backend }) => {
+  await backend.signIn(page)
+  await page.goto(`/perfume/${AVENTUS.api.slug}?note=${'a'.repeat(61)}`)
+  await expect(page.getByRole('link', { name: 'Explorer' })).toBeVisible()
+  const calls = backend.requests.filter((r) => r.target === 'api/similarity')
+  expect(calls.every((r) => !r.params.has('note'))).toBe(true)
 })

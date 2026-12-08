@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { isEmptyFilter, type PerfumeFilter } from '@fde/domain'
+import { isEmptyFilter, type FilterUpdate, type PerfumeFilter } from '@fde/domain'
 import type { SimilarRow } from '@/data'
 import { MatchWhy } from '@/components/match-why'
 import { QuietLink } from '@/components/quiet-link'
@@ -13,7 +13,7 @@ interface SimilarPanelProps {
   rows: SimilarRow[]
   baseName: string
   filter: PerfumeFilter
-  onFilterChange: (next: PerfumeFilter) => void
+  onFilterChange: (update: FilterUpdate) => void
   /** perfumes that passed the filter, or null before the first answer */
   candidates: number | null
   /** a newer list (e.g. for a changed filter) is on its way */
@@ -33,8 +33,12 @@ export function SimilarPanel({
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null)
   const visible = expanded ? rows : rows.slice(0, 4)
   const selected = rows.find((r) => r.slug === selectedSlug) ?? rows[0]
-  const summary =
-    candidates === null ? null : matchSummary(!isEmptyFilter(filter), candidates, rows.length)
+  // While a new filter's answer is on its way, the old count would describe the wrong filter.
+  const summary = refreshing
+    ? 'updating…'
+    : candidates === null
+      ? null
+      : matchSummary(!isEmptyFilter(filter), candidates, rows.length)
 
   return (
     <div className="flex flex-col border-t border-border pt-6 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">

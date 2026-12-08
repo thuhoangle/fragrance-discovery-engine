@@ -1,6 +1,4 @@
-import { FILTER_KEYS, type PerfumeFilter } from '@fde/domain'
-
-export const MAX_FILTER_LENGTH = 60
+import { FILTER_KEYS, MAX_FILTER_LENGTH, type PerfumeFilter } from '@fde/domain'
 
 export type FilterParse = { ok: true; filter: PerfumeFilter } | { ok: false; error: string }
 

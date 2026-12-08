@@ -18,6 +18,12 @@ export interface PerfumeFilter {
 
 export const FILTER_KEYS = ['family', 'accord', 'note', 'concentration'] as const
 
+/** Longer values are not a family, accord, note or concentration name. */
+export const MAX_FILTER_LENGTH = 60
+
+/** What a filter change does to the current filter; a function, so quick edits compose. */
+export type FilterUpdate = (current: PerfumeFilter) => PerfumeFilter
+
 export interface FacetCount {
   value: string
   count: number
@@ -40,8 +46,8 @@ export function filterPredicate(filter: PerfumeFilter): (v: FeatureVector) => bo
   const concentration = filter.concentration?.toLowerCase()
   return (v) =>
     (!filter.family || v.family === filter.family) &&
-    (!filter.accord || filter.accord in v.accords) &&
-    (!note || note in v.notes) &&
+    (!filter.accord || Object.hasOwn(v.accords, filter.accord)) &&
+    (!note || Object.hasOwn(v.notes, note)) &&
     (!concentration || v.perfume.concentration?.toLowerCase() === concentration)
 }
 

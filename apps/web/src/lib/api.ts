@@ -134,7 +134,7 @@ export function fetchPerfumes(slugs: readonly string[]): Promise<PerfumesApi> {
   return getJson(`/perfumes?slugs=${slugs.map(encodeURIComponent).join(',')}`)
 }
 
-/** The API needs a session: the query waits for one, and the user id in the key refetches on sign-in. */
+/** The API needs a session: the query waits for one; the user id in the key refetches on sign-in. */
 export function useSimilar(slug: string, userId: string | null, filter: PerfumeFilter = {}) {
   return useQuery({
     queryKey: ['similar', slug, userId, similarityQuery(slug, filter)],
