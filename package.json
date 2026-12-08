@@ -16,7 +16,8 @@
     "harvest:scento": "node scripts/scento-harvest.mjs",
     "catalog:scento": "node scripts/scento-catalog.mjs",
     "ingest:scento": "tsx scripts/ingest-scento.ts",
-    "corpus:merge-copies": "tsx scripts/merge-copies.mts"
+    "corpus:merge-copies": "tsx scripts/merge-copies.mts",
+    "eval:agreement": "pnpm --filter api exec tsx ../../scripts/eval-agreement.mts"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2",

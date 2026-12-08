@@ -4,8 +4,15 @@
  * slug. Every call carries the caller's Supabase JWT; without one the API
  * answers 401 and the screens say so.
  */
-import { FAMILY_BY_ID, type MatchExplanation, type PigmentFamily } from '@fde/domain'
-import { useQuery } from '@tanstack/react-query'
+import {
+  FAMILY_BY_ID,
+  FILTER_KEYS,
+  type Facets,
+  type MatchExplanation,
+  type PerfumeFilter,
+  type PigmentFamily,
+} from '@fde/domain'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import type { PyramidTier, SimilarRow } from '@/data'
 import { currentAccessToken } from '@/lib/auth'
 
@@ -36,6 +43,10 @@ export interface SimilarApiRow {
 export interface SimilarApi {
   base: string
   baseName: string
+  /** the filter the API applied, as parsed */
+  filter: PerfumeFilter
+  /** how many perfumes passed the filter (the base excluded) */
+  candidates: number
   count: number
   rows: SimilarApiRow[]
 }
@@ -97,8 +108,22 @@ async function getJson<T>(path: string): Promise<T> {
   return res.json() as Promise<T>
 }
 
-export function fetchSimilar(slug: string): Promise<SimilarApi> {
-  return getJson(`/similarity?base=${encodeURIComponent(slug)}`)
+/** `?base=<slug>` plus the set filter fields, in a stable order. */
+export function similarityQuery(slug: string, filter: PerfumeFilter = {}): string {
+  const params = new URLSearchParams({ base: slug })
+  for (const key of FILTER_KEYS) {
+    const value = filter[key]
+    if (value) params.set(key, value)
+  }
+  return params.toString()
+}
+
+export function fetchSimilar(slug: string, filter: PerfumeFilter = {}): Promise<SimilarApi> {
+  return getJson(`/similarity?${similarityQuery(slug, filter)}`)
+}
+
+export function fetchFacets(): Promise<Facets> {
+  return getJson('/similarity/facets')
 }
 
 export function fetchPerfume(slug: string): Promise<PerfumeApi> {
@@ -130,12 +155,25 @@ export function fetchMap(): Promise<MapApi> {
   return getJson('/map')
 }
 
-/** The API needs a session: the query waits for one, and the user id in the key refetches on sign-in. */
-export function useSimilar(slug: string, userId: string | null) {
+/** The API needs a session: the query waits for one; the user id in the key refetches on sign-in. */
+export function useSimilar(slug: string, userId: string | null, filter: PerfumeFilter = {}) {
   return useQuery({
-    queryKey: ['similar', slug, userId],
-    queryFn: () => fetchSimilar(slug),
+    queryKey: ['similar', slug, userId, similarityQuery(slug, filter)],
+    queryFn: () => fetchSimilar(slug, filter),
     enabled: !!slug && userId !== null,
+    retry: (count, error) => !isUnauthorized(error) && count < 1,
+    // A filter change keeps the last list on screen until the new one lands.
+    placeholderData: keepPreviousData,
+  })
+}
+
+/** Filter options for the Similar panel; the corpus changes rarely, so cache it for the session. */
+export function useFacets(userId: string | null, enabled: boolean) {
+  return useQuery({
+    queryKey: ['similarity-facets', userId],
+    queryFn: fetchFacets,
+    enabled: enabled && userId !== null,
+    staleTime: Number.POSITIVE_INFINITY,
     retry: (count, error) => !isUnauthorized(error) && count < 1,
   })
 }
@@ -160,14 +198,17 @@ function closeness(score: number): string {
   return 'related'
 }
 
-/** Map an API neighbour row to the SimilarPanel's shape (score as a 0–100 bar). */
+/**
+ * Map an API neighbour row to the SimilarPanel's shape. The bar and the word use the
+ * final score, the value the list is sorted by, so bars never step up down the list.
+ */
 export function toSimilarRows(rows: SimilarApiRow[]): SimilarRow[] {
   return rows.map((row) => ({
     slug: row.slug,
     name: row.name,
     brand: row.brand,
-    closeness: closeness(row.raw),
-    score: Math.min(100, Math.round(row.raw * 100)),
+    closeness: closeness(row.score),
+    score: Math.min(100, Math.round(row.score * 100)),
     family: pigmentOf(row.family),
     explanation: row.explanation,
   }))
