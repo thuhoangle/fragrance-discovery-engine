@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import type { FilterUpdate, PerfumeFilter } from '@fde/domain'
 import { NotePyramid } from '@/components/note-pyramid'
 import { QuietLink } from '@/components/quiet-link'
 import { RatingControl } from '@/components/rating-control'
 import { SignInCard } from '@/components/sign-in-card'
+import { SimilarFilters } from '@/components/similar-filters'
 import { SimilarPanel } from '@/components/similar-panel'
 import { Still } from '@/components/still'
 import { WardrobeControl } from '@/components/wardrobe-control'
@@ -18,11 +20,17 @@ import {
 } from '@/lib/api'
 import { recoverFromUnauthorized, useSession } from '@/lib/auth'
 
-export function DetailScreen({ slug }: { slug: string }) {
+interface DetailScreenProps {
+  slug: string
+  filter: PerfumeFilter
+  onFilterChange: (update: FilterUpdate) => void
+}
+
+export function DetailScreen({ slug, filter, onFilterChange }: DetailScreenProps) {
   const { session, loading } = useSession()
   const userId = session?.user.id ?? null
   const perfume = usePerfume(slug, userId)
-  const similar = useSimilar(slug, userId)
+  const similar = useSimilar(slug, userId, filter)
   const signedOut = !loading && userId === null
   const unauthorized = isUnauthorized(perfume.error)
   // errorUpdatedAt changes on every failed fetch, so a second 401 runs the recovery again.
@@ -32,7 +40,12 @@ export function DetailScreen({ slug }: { slug: string }) {
     <div className="py-8">
       <Still variant="detail" height={240} />
       {perfume.data ? (
-        <PerfumeBody perfume={perfume.data} similar={similar} />
+        <PerfumeBody
+          perfume={perfume.data}
+          similar={similar}
+          filter={filter}
+          onFilterChange={onFilterChange}
+        />
       ) : signedOut ? (
         <SignInPrompt />
       ) : (
@@ -90,9 +103,13 @@ function byline(perfume: PerfumeApi): string {
 function PerfumeBody({
   perfume,
   similar,
+  filter,
+  onFilterChange,
 }: {
   perfume: PerfumeApi
   similar: ReturnType<typeof useSimilar>
+  filter: PerfumeFilter
+  onFilterChange: (update: FilterUpdate) => void
 }) {
   const [showNotes, setShowNotes] = useState(false)
   const { tiers, more } = toPyramid(perfume.notes)
@@ -146,7 +163,9 @@ function PerfumeBody({
         </div>
         <div className="flex min-w-0">
           {similar.isError ? (
-            <div className="flex h-full flex-col justify-center gap-1 pt-6 text-xs italic text-muted-foreground">
+            <div className="flex h-full min-w-0 flex-1 flex-col justify-center gap-1 pt-6 text-xs italic text-muted-foreground">
+              {/* Keep the filter controls: the filter in the URL may be what failed. */}
+              <SimilarFilters filter={filter} onChange={onFilterChange} />
               <p className="text-[10px] uppercase tracking-[0.24em]">similar unavailable</p>
               <p>{String(similar.error)}</p>
             </div>
@@ -155,6 +174,10 @@ function PerfumeBody({
               <SimilarPanel
                 rows={similar.data ? toSimilarRows(similar.data.rows) : []}
                 baseName={perfume.name}
+                filter={filter}
+                onFilterChange={onFilterChange}
+                candidates={similar.data?.candidates ?? null}
+                refreshing={similar.isPlaceholderData}
               />
             </div>
           )}

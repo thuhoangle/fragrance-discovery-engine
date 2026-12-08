@@ -4,8 +4,10 @@ import type { AuthState } from '@/lib/auth'
 import type { RatingRow } from '@/lib/ratings'
 import type { WardrobeRow } from '@/lib/wardrobe'
 import type { WearLogRow } from '@/lib/wear-log-draft'
-import { CORPUS, perfumesFor, similarFor, type CorpusPerfume } from './fixtures'
+import { CORPUS, FACETS, perfumesFor, similarFor, type CorpusPerfume } from './fixtures'
 import { FAKE_SUPABASE_URL } from './env'
+
+const FILTER_PARAMS = ['family', 'accord', 'note', 'concentration'] as const
 
 type Tables = Database['public']['Tables']
 type WardrobeDbRow = Tables['wardrobe_items']['Row']
@@ -206,8 +208,15 @@ export class MockBackend {
 
   private api(req: RecordedRequest, path: string): Reply {
     if (req.method !== 'GET') return NOT_FOUND
+    if (path === 'similarity/facets') return { status: 200, body: FACETS }
     if (path === 'similarity') {
-      return { status: 200, body: similarFor(req.params.get('base') ?? '') }
+      const filter = Object.fromEntries(
+        FILTER_PARAMS.flatMap((key) => {
+          const value = req.params.get(key)
+          return value ? [[key, value]] : []
+        }),
+      )
+      return { status: 200, body: similarFor(req.params.get('base') ?? '', filter) }
     }
     if (path === 'perfumes') {
       const slugs = (req.params.get('slugs') ?? '').split(',').filter(Boolean)

@@ -26,7 +26,11 @@ test('an expired session (API 401) shows the sign-in prompt, not "unavailable"',
 }) => {
   await backend.signIn(page)
   await page.route('**/api/perfumes/**', (route) =>
-    route.fulfill({ status: 401, contentType: 'application/json', body: '{"error":"unauthorized"}' }),
+    route.fulfill({
+      status: 401,
+      contentType: 'application/json',
+      body: '{"error":"unauthorized"}',
+    }),
   )
   await page.goto(`/perfume/${AVENTUS.api.slug}`)
   await expect(
