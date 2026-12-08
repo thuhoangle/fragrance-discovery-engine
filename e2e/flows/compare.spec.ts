@@ -47,3 +47,8 @@ test('a perfume that fails to load says so', async ({ page, backend }) => {
   await page.goto(`/compare?a=${SEA.slug}&b=${AMBER.slug}`)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('comparison unavailable')
 })
+
+test('the same perfume on both sides asks for a second one', async ({ page }) => {
+  await page.goto(`/compare?a=${SEA.slug}&b=${SEA.slug}`)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(`compare ${SEA.name} with…`)
+})

@@ -7,10 +7,10 @@ import {
   type WeightedAccord,
 } from '@fde/domain'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { pigmentOf, usePerfume, type PerfumeApi } from '@/lib/api'
 import { useSession } from '@/lib/auth'
-import { AXIS_WORDS, deltaWords, matchesQuery } from '@/lib/compare'
+import { AXIS_WORDS, deltaWords, foldForSearch, pickMatches } from '@/lib/compare'
 import { useScentMap } from '@/lib/scent-map'
 
 const LABEL = 'text-[9px] uppercase tracking-[0.24em] text-muted-foreground'
@@ -26,18 +26,18 @@ export function CompareScreen({ a, b }: { a: string | undefined; b: string | und
         <h1 className="mt-3 font-display text-4xl font-medium leading-none">
           sign in to compare perfumes.
         </h1>
-      ) : a && b ? (
-        <Comparison a={a} b={b} />
+      ) : a && b && a !== b ? (
+        <Comparison a={a} b={b} userId={session.user.id} />
       ) : (
-        <ChooseSide chosen={a ?? b} side={a ? 'b' : 'a'} />
+        <ChooseSide chosen={a ?? b} side={a ? 'b' : 'a'} userId={session.user.id} />
       )}
     </div>
   )
 }
 
-function Comparison({ a, b }: { a: string; b: string }) {
-  const pa = usePerfume(a)
-  const pb = usePerfume(b)
+function Comparison({ a, b, userId }: { a: string; b: string; userId: string }) {
+  const pa = usePerfume(a, userId)
+  const pb = usePerfume(b, userId)
   if (pa.data && pb.data) return <CompareBody a={pa.data} b={pb.data} />
   const error = pa.error ?? pb.error
   return (
@@ -238,16 +238,16 @@ function NoteSplitView({ a, b }: { a: PerfumeApi; b: PerfumeApi }) {
   const split = compareNotes(allNotes(a), allNotes(b))
   const shared = split.shared.map((n) => (n.name === n.nameInB ? n.name : `${n.name} / ${n.nameInB}`))
   const columns = [
-    { title: `only ${a.name}`, notes: split.onlyA },
-    { title: 'in both', notes: shared },
-    { title: `only ${b.name}`, notes: split.onlyB },
+    { side: 'a', title: `only ${a.name}`, notes: split.onlyA },
+    { side: 'both', title: 'in both', notes: shared },
+    { side: 'b', title: `only ${b.name}`, notes: split.onlyB },
   ]
   return (
     <section aria-labelledby="notes" className="mt-10">
       <h2 id="notes" className={LABEL}>notes</h2>
       <div className="mt-4 grid gap-6 sm:grid-cols-3">
         {columns.map((col) => (
-          <div key={col.title}>
+          <div key={col.side}>
             <h3 className="font-display text-base italic">{col.title}</h3>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
               {col.notes.length > 0 ? col.notes.join(' · ') : 'none'}
@@ -259,24 +259,35 @@ function NoteSplitView({ a, b }: { a: PerfumeApi; b: PerfumeApi }) {
   )
 }
 
-const PICKER_LIMIT = 8
-
 /** Pick the missing side from the corpus by name or brand. */
-function ChooseSide({ chosen, side }: { chosen: string | undefined; side: 'a' | 'b' }) {
+function ChooseSide({
+  chosen,
+  side,
+  userId,
+}: {
+  chosen: string | undefined
+  side: 'a' | 'b'
+  userId: string
+}) {
   const scent = useScentMap()
+  const chosenPerfume = usePerfume(chosen ?? '', userId).data
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
-  const chosenPoint = scent.map?.points.find((p) => p.slug === chosen)
-  const results = (scent.map?.points ?? [])
-    .filter((p) => p.slug !== chosen && query.trim() !== '' && matchesQuery(`${p.name} ${p.brand}`, query))
-    .slice(0, PICKER_LIMIT)
+  const candidates = useMemo(
+    () =>
+      (scent.map?.points ?? [])
+        .filter((p) => p.slug !== chosen)
+        .map((p) => ({ point: p, key: foldForSearch(`${p.name} ${p.brand}`) })),
+    [scent.map, chosen],
+  )
+  const results = pickMatches(candidates, query)
   const pick = (slug: string) =>
     void navigate({ to: '/compare', search: side === 'b' ? { a: chosen, b: slug } : { a: slug, b: chosen } })
 
   return (
     <div className="mt-3 max-w-xl">
       <h1 className="font-display text-4xl font-medium leading-tight">
-        {chosenPoint ? <>compare {chosenPoint.name} with…</> : 'pick two perfumes.'}
+        {chosenPerfume ? <>compare {chosenPerfume.name} with…</> : 'pick two perfumes.'}
       </h1>
       <label className={`mt-6 block ${LABEL}`} htmlFor="compare-search">
         find a perfume by name or house
@@ -295,7 +306,7 @@ function ChooseSide({ chosen, side }: { chosen: string | undefined; side: 'a' | 
         </p>
       )}
       <ul className="mt-3">
-        {results.map((p) => (
+        {results.map(({ point: p }) => (
           <li key={p.slug} className="border-b border-border">
             <button type="button" onClick={() => pick(p.slug)} className="flex w-full items-baseline gap-3 py-2 text-left hover:underline">
               <span className="font-display text-lg">{p.name}</span>

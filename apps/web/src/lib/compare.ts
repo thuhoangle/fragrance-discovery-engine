@@ -26,12 +26,23 @@ export function deltaWords(delta: AxisDelta, nameB: string): string {
   return `${nameB} is ${degree} ${delta.delta > 0 ? words.higher : words.lower}`
 }
 
-/** Case- and accent-insensitive "contains", for the perfume picker. */
-export function matchesQuery(text: string, query: string): boolean {
-  const fold = (s: string) =>
-    s
-      .normalize('NFD')
-      .replace(/\p{Diacritic}/gu, '')
-      .toLowerCase()
-  return fold(text).includes(fold(query.trim()))
+/** Lower-case with accents stripped, so "Écorce" matches "ecorce". */
+export function foldForSearch(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+}
+
+/** The first `limit` candidates whose folded key contains the query; none for a blank query. */
+export function pickMatches<T extends { key: string }>(candidates: readonly T[], query: string, limit = 8): T[] {
+  const needle = foldForSearch(query.trim())
+  if (needle === '') return []
+  const hits: T[] = []
+  for (const candidate of candidates) {
+    if (!candidate.key.includes(needle)) continue
+    hits.push(candidate)
+    if (hits.length === limit) break
+  }
+  return hits
 }

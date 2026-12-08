@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { deltaWords, matchesQuery } from './compare'
+import { deltaWords, foldForSearch, pickMatches } from './compare'
 
 const fw = (delta: number) => ({ axis: 'freshWarm' as const, a: 0, b: delta, delta })
 const cs = (delta: number) => ({ axis: 'cleanSensual' as const, a: 0, b: delta, delta })
@@ -19,14 +19,22 @@ describe('deltaWords', () => {
   })
 })
 
-describe('matchesQuery', () => {
+const candidates = (...names: string[]) => names.map((name) => ({ name, key: foldForSearch(name) }))
+
+describe('pickMatches', () => {
   it('ignores case, accents and surrounding space', () => {
-    expect(matchesQuery("Terre d'Hermès", ' hermes ')).toBe(true)
-    expect(matchesQuery('Chloé Eau de Parfum', 'CHLOE')).toBe(true)
-    expect(matchesQuery('Santal 33', 'tam dao')).toBe(false)
+    const list = candidates("Terre d'Hermès", 'Chloé Eau de Parfum', 'Santal 33')
+    expect(pickMatches(list, ' hermes ').map((c) => c.name)).toEqual(["Terre d'Hermès"])
+    expect(pickMatches(list, 'CHLOE').map((c) => c.name)).toEqual(['Chloé Eau de Parfum'])
+    expect(pickMatches(list, 'tam dao')).toEqual([])
   })
 
-  it('matches everything for an empty query', () => {
-    expect(matchesQuery('Santal 33', '  ')).toBe(true)
+  it('returns nothing for a blank query', () => {
+    expect(pickMatches(candidates('Santal 33'), '  ')).toEqual([])
+  })
+
+  it('stops at the limit, keeping list order', () => {
+    const list = candidates('Rose 1', 'Rose 2', 'Rose 3')
+    expect(pickMatches(list, 'rose', 2).map((c) => c.name)).toEqual(['Rose 1', 'Rose 2'])
   })
 })
