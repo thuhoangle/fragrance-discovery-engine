@@ -4,7 +4,7 @@
 
 import { Hono } from 'hono'
 import { createMiddleware } from 'hono/factory'
-import { rankSimilar, sharedGround } from '@fde/domain'
+import { explainMatch, rankSimilar } from '@fde/domain'
 import { authGuard, type ApiEnv } from './auth'
 import { getCorpus, type Corpus } from './corpus'
 import { parseSlugs, summariesFor } from './perfumes'
@@ -53,8 +53,9 @@ app.get('/api/perfumes/:slug', authGuard, withCorpus, (c) => {
 app.get('/api/map', authGuard, withCorpus, (c) => c.json(mapFor(c.get('corpus'))))
 
 /**
- * Neighbours of `base` (a slug), best first, each with its family pigment and
- * "why they match" chips from the domain's shared traits.
+ * Neighbours of `base` (a slug), best first, each with its family pigment and a
+ * structured explanation: shared traits and their share of the score, how the
+ * neighbour differs, and where either side's data is thin.
  */
 app.get('/api/similarity', authGuard, withCorpus, (c) => {
   const base = c.req.query('base')
@@ -65,27 +66,24 @@ app.get('/api/similarity', authGuard, withCorpus, (c) => {
 
   const rows = rankSimilar(base, corpus.dataset.perfumes, undefined, corpus.dataset)
     .slice(0, NEIGHBOUR_LIMIT)
-    .map(({ perfume, result }) => {
+    .flatMap(({ perfume, result }) => {
       const cand = corpus.vectorBySlug.get(perfume.id)
-      const shared = cand ? sharedGround(baseVec, cand) : { accords: [], notes: [] }
-      // Notes first: derived accords are broad, so shared notes say more.
-      const why = [
-        ...shared.notes.map((n) => `${n} in both`),
-        ...shared.accords.map((a) => `both ${a}`),
-      ].slice(0, 4)
-      return {
-        slug: perfume.id,
-        name: perfume.name,
-        brand: perfume.brand,
-        concentration: perfume.concentration,
-        releaseYear: perfume.releaseYear,
-        family: cand?.family,
-        score: result.score,
-        raw: result.raw,
-        penalty: result.penalty,
-        components: result.components,
-        why,
-      }
+      if (!cand) return []
+      return [
+        {
+          slug: perfume.id,
+          name: perfume.name,
+          brand: perfume.brand,
+          concentration: perfume.concentration,
+          releaseYear: perfume.releaseYear,
+          family: cand.family,
+          score: result.score,
+          raw: result.raw,
+          penalty: result.penalty,
+          components: result.components,
+          explanation: explainMatch(baseVec, cand),
+        },
+      ]
     })
 
   return c.json({ base, baseName: baseVec.perfume.name, count: rows.length, rows })

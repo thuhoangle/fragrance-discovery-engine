@@ -38,3 +38,16 @@ export async function currentAccessToken(): Promise<string | null> {
   const { data } = await supabase.auth.getSession()
   return data.session?.access_token ?? null
 }
+/**
+ * The API rejected our token. The first time, try a refresh (the token may have
+ * rotated mid-request); if the API rejects us again, drop the local session so
+ * the screen can offer a fresh sign-in.
+ */
+export async function recoverFromUnauthorized(alreadyRefreshed: boolean): Promise<void> {
+  if (!supabase) return
+  if (!alreadyRefreshed) {
+    const { error } = await supabase.auth.refreshSession()
+    if (!error) return
+  }
+  await supabase.auth.signOut({ scope: 'local' })
+}
