@@ -10,7 +10,7 @@
     "test:web": "pnpm --filter web test",
     "e2e": "playwright test",
     "typecheck": "pnpm -r typecheck",
-    "db:rls-test": "pnpm --filter api exec tsx ../scripts/rls-two-user-test.mts",
+    "db:rls-test": "pnpm --filter api exec tsx ../../scripts/rls-two-user-test.mts",
     "auth:link": "node scripts/auth-link.mts",
     "harvest:scento": "node scripts/scento-harvest.mjs",
     "catalog:scento": "node scripts/scento-catalog.mjs",

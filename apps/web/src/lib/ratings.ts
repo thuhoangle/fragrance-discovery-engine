@@ -7,7 +7,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSession } from '@/lib/auth'
 import { listStatus } from '@/lib/perfume-list'
-import { supabase } from '@/lib/supabase'
+import { fragranceIdForSlug, requireSupabase } from '@/lib/supabase'
 
 export type Verdict = 'love' | 'like' | 'meh' | 'dislike'
 
@@ -63,15 +63,8 @@ export function toUserRatings(rows: RatingRow[]): UserRating[] {
 
 const RATINGS_SELECT = 'fragrance_id,score,updated_at,fragrances(slug)'
 
-function client() {
-  if (!supabase) {
-    throw new Error('Supabase is not configured: set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY')
-  }
-  return supabase
-}
-
 async function fetchRatings(): Promise<UserRating[]> {
-  const { data, error } = await client()
+  const { data, error } = await requireSupabase()
     .from('ratings')
     .select(RATINGS_SELECT)
     .order('updated_at', { ascending: false })
@@ -80,26 +73,19 @@ async function fetchRatings(): Promise<UserRating[]> {
 }
 
 async function ratePerfume(input: { slug: string; verdict: Verdict }): Promise<void> {
-  const db = client()
-  const { data: perfume, error: lookupError } = await db
-    .from('fragrances')
-    .select('id')
-    .eq('slug', input.slug)
-    .maybeSingle()
-  if (lookupError) throw new Error(`finding ${input.slug} failed: ${lookupError.message}`)
-  if (!perfume) throw new Error(`no perfume with slug ${input.slug}`)
+  const fragranceId = await fragranceIdForSlug(input.slug)
   // The primary key is (user_id, fragrance_id); a trigger moves updated_at on update.
-  const { error } = await db
+  const { error } = await requireSupabase()
     .from('ratings')
     .upsert(
-      { fragrance_id: perfume.id, score: VERDICT_SCORES[input.verdict] },
+      { fragrance_id: fragranceId, score: VERDICT_SCORES[input.verdict] },
       { onConflict: 'user_id,fragrance_id' },
     )
   if (error) throw new Error(`rating ${input.slug} failed: ${error.message}`)
 }
 
 async function clearRating(fragranceId: string): Promise<void> {
-  const { data, error } = await client()
+  const { data, error } = await requireSupabase()
     .from('ratings')
     .delete()
     .eq('fragrance_id', fragranceId)
