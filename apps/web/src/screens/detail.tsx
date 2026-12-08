@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { NotePyramid } from '@/components/note-pyramid'
 import { QuietLink } from '@/components/quiet-link'
+import { RatingControl } from '@/components/rating-control'
 import { SimilarPanel } from '@/components/similar-panel'
 import { Still } from '@/components/still'
 import { WardrobeControl } from '@/components/wardrobe-control'
@@ -89,6 +90,9 @@ function PerfumeBody({
           )}
           <div className="mt-6">
             <WardrobeControl slug={perfume.slug} name={perfume.name} />
+          </div>
+          <div className="mt-6">
+            <RatingControl slug={perfume.slug} name={perfume.name} />
           </div>
           <div className="mt-6 flex flex-wrap justify-center gap-6">
             <QuietLink onClick={() => setLogged((v) => !v)} pressed={logged}>

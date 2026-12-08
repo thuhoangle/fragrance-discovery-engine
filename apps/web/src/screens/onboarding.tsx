@@ -5,6 +5,7 @@ import { QuietLink } from '@/components/quiet-link'
 import { SignInCard } from '@/components/sign-in-card'
 import { Still } from '@/components/still'
 import { usePerfumeList, type ListStatus, type PerfumeCard } from '@/lib/perfume-list'
+import { useRatingMutations, useRatings } from '@/lib/ratings'
 import { cn } from '@/lib/utils'
 
 /** Eight well-known scents, one per pigment family, all active in the corpus. */
@@ -23,17 +24,35 @@ const pad = (n: number) => String(n).padStart(2, '0')
 
 export function OnboardingScreen({ onFinish }: { onFinish: () => void }) {
   const starter = usePerfumeList(STARTER_SLUGS)
+  const saved = useRatings()
+  const mutations = useRatingMutations()
   const [index, setIndex] = useState(0)
-  const [ratings, setRatings] = useState<Record<string, RatingValue>>({})
+  // This visit's answers, shown before the refetch lands; saved ratings fill the rest.
+  const [answers, setAnswers] = useState<Record<string, RatingValue>>({})
   const perfumes = starter.perfumes
   const total = starter.status === 'ready' ? perfumes.length : STARTER_SLUGS.length
-  const rated = Object.values(ratings).filter((v) => v !== 'notyet').length
   const bloomFamily = perfumes[Math.max(0, index - 1)]?.family ?? null
 
+  const savedVerdict = (slug: string) => saved.bySlug.get(slug)?.verdict ?? null
+  // A skip saves nothing, so an earlier saved answer still shows through it.
+  const shown = (slug: string): RatingValue | null => {
+    const answer = answers[slug]
+    if (answer && answer !== 'notyet') return answer
+    return savedVerdict(slug) ?? answer ?? null
+  }
+  const rated = perfumes.filter((p) => {
+    const value = shown(p.slug)
+    return value !== null && value !== 'notyet'
+  }).length
+
   const rate = (slug: string, value: RatingValue) => {
-    setRatings((current) => ({ ...current, [slug]: value }))
+    setAnswers((current) => ({ ...current, [slug]: value }))
+    if (value !== 'notyet' && value !== savedVerdict(slug)) {
+      mutations.rate({ slug, verdict: value })
+    }
     setIndex((current) => current + 1)
   }
+  const problem = mutations.error ?? (saved.status === 'error' ? saved.error : null)
 
   if (starter.status === 'ready' && index >= perfumes.length) {
     return (
@@ -43,8 +62,9 @@ export function OnboardingScreen({ onFinish }: { onFinish: () => void }) {
         </div>
         <h1 className="mt-10 font-display text-4xl font-medium">your taste, forming.</h1>
         <p className="mt-3 text-[15px] text-muted-foreground">
-          {total} scents in. your first map is ready.
+          {rated} of {total} scents rated. your first map is ready.
         </p>
+        <SaveProblem error={problem} />
         <div className="mt-8">
           <QuietLink onClick={onFinish}>see your map →</QuietLink>
         </div>
@@ -73,11 +93,13 @@ export function OnboardingScreen({ onFinish }: { onFinish: () => void }) {
             </div>
             <div className="mt-4">
               <Rating
-                value={ratings[perfume.slug] ?? null}
+                value={shown(perfume.slug)}
                 onRate={(value) => rate(perfume.slug, value)}
                 label={perfume.name}
+                skippable
               />
             </div>
+            <SaveProblem error={problem} />
             <Tracker perfumes={perfumes} index={index} />
           </>
         ) : (
@@ -112,6 +134,15 @@ export function OnboardingScreen({ onFinish }: { onFinish: () => void }) {
         </p>
       </aside>
     </div>
+  )
+}
+
+function SaveProblem({ error }: { error: Error | null }) {
+  if (!error) return null
+  return (
+    <p role="alert" className="mt-3 text-xs italic text-muted-foreground">
+      {error.message}
+    </p>
   )
 }
 

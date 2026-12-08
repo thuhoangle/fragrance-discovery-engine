@@ -16,7 +16,9 @@
  *   2. isolation    — user A cannot SELECT / UPDATE / DELETE user B's rows, and
  *                     cannot insert or reassign a row so another user owns it
  *   3. stamping     — a row inserted without user_id is owned by its creator
- *   4. anon lock    — unauthenticated requests get no data from reference tables
+ *   4. ratings      — one rating per user × perfume via upsert; only the owner
+ *                     can read, change or clear it
+ *   5. anon lock    — unauthenticated requests get no data from reference tables
  *
  * Exit 0 = all green; 1 = any leak or gate failure. Throwaway data only
  * (emails, one fragrance), removed again at the end; rerunnable (unique suffixes).
@@ -260,11 +262,13 @@ async function main() {
     `A saw ${aAfter.length} rows`,
   )
 
+  await ratingChecks({ fragranceId, idA, idB, headersA: userHeaders(tokenA), headersB: userHeaders(tokenB) })
+
   // --- 4. anon lock: reference tables return ZERO rows without a session ----
   // Supabase auto-grants table-level SELECT to anon for new public tables, so
   // the anon request is 200 — but RLS still filters every row out. An empty
   // body IS the lock; a row would be the leak.
-  console.log('\n3. anon lock:')
+  console.log('\n4. anon lock:')
   const anonRef = await fetch(`${base}/rest/v1/fragrances?select=id&limit=5`, {
     headers: { apikey: anon },
   })
@@ -275,6 +279,110 @@ async function main() {
     `HTTP ${anonRef.status}, rows ${JSON.stringify(anonBody).slice(0, 80)}`,
   )
 
+}
+
+interface RatingRow {
+  user_id: string
+  fragrance_id: string
+  score: number
+  updated_at: string
+}
+
+/**
+ * Ratings: one row per (user, perfume), upserted on the primary key the way
+ * the SPA does it, and invisible / untouchable for anyone but the owner.
+ */
+async function ratingChecks(input: {
+  fragranceId: string
+  idA: string
+  idB: string
+  headersA: Record<string, string>
+  headersB: Record<string, string>
+}) {
+  const { fragranceId, idA, idB, headersA, headersB } = input
+  console.log('\n3. ratings:')
+  const ratings = `${base}/rest/v1/ratings`
+  const upsert = (headers: Record<string, string>, score: number, what: string) =>
+    fetch(`${ratings}?on_conflict=user_id,fragrance_id`, {
+      method: 'POST',
+      headers: { ...headers, Prefer: 'resolution=merge-duplicates,return=representation' },
+      body: JSON.stringify([{ fragrance_id: fragranceId, score }]),
+    }).then((res) => json<RatingRow[]>(res, what))
+  const readAs = (headers: Record<string, string>, what: string) =>
+    fetch(`${ratings}?select=user_id,fragrance_id,score,updated_at`, { headers }).then((res) =>
+      json<RatingRow[]>(res, what),
+    )
+
+  const [first] = await upsert(headersA, 2, 'A rates the fragrance')
+  check('A’s rating was stamped with A’s user id', first?.user_id === idA, `got ${first?.user_id}`)
+  const [second] = await upsert(headersA, 1, 'A changes her rating')
+  const aRatings = await readAs(headersA, 'A reads ratings')
+  check(
+    'a second upsert updates A’s one rating in place',
+    aRatings.length === 1 && aRatings[0]?.score === 1,
+    `A saw ${JSON.stringify(aRatings).slice(0, 120)}`,
+  )
+  check(
+    'the update moved updated_at',
+    !!first && !!second && second.updated_at > first.updated_at,
+    `${first?.updated_at} → ${second?.updated_at}`,
+  )
+
+  const bSees = await readAs(headersB, 'B reads ratings')
+  check('B cannot see A’s rating', bSees.length === 0, `B saw ${bSees.length} rows`)
+
+  const upd = await json<RatingRow[]>(
+    await fetch(`${ratings}?user_id=eq.${idA}`, {
+      method: 'PATCH',
+      headers: { ...headersB, Prefer: 'return=representation' },
+      body: JSON.stringify({ score: -2 }),
+    }),
+    'B tries to change A’s rating',
+  )
+  check('B cannot update A’s rating (0 affected)', upd.length === 0, `returned ${upd.length}`)
+
+  const del = await json<RatingRow[]>(
+    await fetch(`${ratings}?user_id=eq.${idA}`, {
+      method: 'DELETE',
+      headers: { ...headersB, Prefer: 'return=representation' },
+    }),
+    'B tries to delete A’s rating',
+  )
+  check('B cannot delete A’s rating (0 deleted)', del.length === 0, `deleted ${del.length}`)
+
+  const forged = await fetch(ratings, {
+    method: 'POST',
+    headers: { ...headersB, Prefer: 'return=minimal' },
+    body: JSON.stringify([{ fragrance_id: fragranceId, score: -2, user_id: idA }]),
+  })
+  check('B cannot insert a rating owned by A', forged.status >= 400, `HTTP ${forged.status}`)
+
+  const [bRow] = await upsert(headersB, -2, 'B rates the same fragrance')
+  check('B’s rating is its own row', bRow?.user_id === idB, `got ${bRow?.user_id}`)
+
+  const aAfter = await readAs(headersA, 'A re-reads ratings after B’s writes')
+  check(
+    'A’s rating is unchanged after B’s writes',
+    aAfter.length === 1 && aAfter[0]?.score === 1,
+    `A saw ${JSON.stringify(aAfter).slice(0, 120)}`,
+  )
+
+  // Needs the "rating delete own" policy (migration 20261209100000).
+  const cleared = await json<RatingRow[]>(
+    await fetch(`${ratings}?fragrance_id=eq.${fragranceId}`, {
+      method: 'DELETE',
+      headers: { ...headersA, Prefer: 'return=representation' },
+    }),
+    'A clears her rating',
+  )
+  const aGone = await readAs(headersA, 'A reads ratings after clearing')
+  check(
+    'A can clear her own rating, and only hers',
+    cleared.length === 1 && cleared[0]?.user_id === idA && aGone.length === 0,
+    `deleted ${cleared.length}, A still sees ${aGone.length}`,
+  )
+  const bStill = await readAs(headersB, 'B reads ratings after A cleared')
+  check('B’s rating survives A clearing hers', bStill.length === 1, `B saw ${bStill.length}`)
 }
 
 /** Remove this run's users (cascades their rows), fragrance and allowlist entries. */
