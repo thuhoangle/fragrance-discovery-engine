@@ -4,9 +4,10 @@
 
 import { Hono } from 'hono'
 import { createMiddleware } from 'hono/factory'
-import { explainMatch, rankSimilar } from '@fde/domain'
+import { explainMatch, facetsOf, filterPredicate, rankSimilar } from '@fde/domain'
 import { authGuard, type ApiEnv } from './auth'
 import { getCorpus, type Corpus } from './corpus'
+import { parseFilter } from './filters'
 import { parseSlugs, summariesFor } from './perfumes'
 import { mapFor } from './map'
 
@@ -52,10 +53,17 @@ app.get('/api/perfumes/:slug', authGuard, withCorpus, (c) => {
 /** Every placed perfume's fresh↔warm / clean↔sensual position, for the scent map. */
 app.get('/api/map', authGuard, withCorpus, (c) => c.json(mapFor(c.get('corpus'))))
 
+/** The values each similarity filter can take in the corpus, most common first. */
+app.get('/api/similarity/facets', authGuard, withCorpus, (c) =>
+  c.json(facetsOf(c.get('corpus').dataset.vectors)),
+)
+
 /**
  * Neighbours of `base` (a slug), best first, each with its family pigment and a
  * structured explanation: shared traits and their share of the score, how the
- * neighbour differs, and where either side's data is thin.
+ * neighbour differs, and where either side's data is thin. Optional
+ * `family`, `accord`, `note`, `concentration` narrow the candidates first;
+ * `candidates` counts what passed them.
  */
 app.get('/api/similarity', authGuard, withCorpus, (c) => {
   const base = c.req.query('base')
@@ -63,8 +71,17 @@ app.get('/api/similarity', authGuard, withCorpus, (c) => {
   const corpus = c.get('corpus')
   const baseVec = corpus.vectorBySlug.get(base)
   if (!baseVec) return c.json({ error: 'unknown fragrance', base }, 404)
+  const parsed = parseFilter(c.req.query())
+  if (!parsed.ok) return c.json({ error: parsed.error }, 400)
 
-  const rows = rankSimilar(base, corpus.dataset.perfumes, undefined, corpus.dataset)
+  const ranked = rankSimilar(
+    base,
+    corpus.dataset.perfumes,
+    undefined,
+    corpus.dataset,
+    filterPredicate(parsed.filter),
+  )
+  const rows = ranked
     .slice(0, NEIGHBOUR_LIMIT)
     .flatMap(({ perfume, result }) => {
       const cand = corpus.vectorBySlug.get(perfume.id)
@@ -86,7 +103,14 @@ app.get('/api/similarity', authGuard, withCorpus, (c) => {
       ]
     })
 
-  return c.json({ base, baseName: baseVec.perfume.name, count: rows.length, rows })
+  return c.json({
+    base,
+    baseName: baseVec.perfume.name,
+    filter: parsed.filter,
+    candidates: ranked.length,
+    count: rows.length,
+    rows,
+  })
 })
 
 export type ApiApp = typeof app

@@ -44,11 +44,11 @@ describe('pigmentOf — API family → domain pigment', () => {
 })
 
 describe('toSimilarRows — API neighbour → panel row', () => {
-  it('projects raw score to a 0–100 bar and a closeness bucket', () => {
+  it('projects the final score to a 0–100 bar and a closeness bucket', () => {
     const rows = toSimilarRows([
-      row({ raw: 0.82 }),
-      row({ slug: 'oud-wood-tom-ford', name: 'Oud Wood', raw: 0.5 }),
-      row({ slug: 'encre-noire-lalique', name: 'Encre Noire', raw: 0.22 }),
+      row({ score: 0.82 }),
+      row({ slug: 'oud-wood-tom-ford', name: 'Oud Wood', score: 0.5 }),
+      row({ slug: 'encre-noire-lalique', name: 'Encre Noire', score: 0.22 }),
     ])
     expect(rows).toMatchObject([
       { slug: 'santal-33-le-labo', closeness: 'very close', score: 82 },
@@ -65,9 +65,15 @@ describe('toSimilarRows — API neighbour → panel row', () => {
     const r = row({})
     expect(toSimilarRows([r])[0]?.explanation).toBe(r.explanation)
   })
+  it('uses the penalised score, not raw, so bars follow the rank order', () => {
+    expect(toSimilarRows([row({ raw: 0.9, score: 0.45 })])[0]).toMatchObject({
+      closeness: 'close',
+      score: 45,
+    })
+  })
   it('caps the bar at 100', () => {
-    expect(toSimilarRows([row({ raw: 1 })])[0]?.score).toBe(100)
-    expect(toSimilarRows([row({ raw: 1.2 })])[0]?.score).toBe(100)
+    expect(toSimilarRows([row({ score: 1 })])[0]?.score).toBe(100)
+    expect(toSimilarRows([row({ score: 1.2 })])[0]?.score).toBe(100)
   })
 })
 

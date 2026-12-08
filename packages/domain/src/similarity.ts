@@ -25,13 +25,29 @@ export const FAMILY_MISMATCH = 0.25
 export type ComponentName = keyof SimilarityWeights
 
 export interface SimilarityResult {
-  /** final score in [0,1], after the completeness penalty */
+  /** final score in [0,1]: raw × penalty */
   score: number
   /** weighted sum of components, before penalty */
   raw: number
-  /** min(a.completeness, b.completeness) */
+  /** min(a.completeness, b.completeness): the pair is as well described as its sparser side */
+  completeness: number
+  /** completenessPenalty(completeness), the multiplier applied to raw */
   penalty: number
   components: Record<ComponentName, number>
+}
+
+/**
+ * The least a pair keeps of its raw score when one side has no data at all.
+ * 0.5 (was an implicit 0, score = raw × completeness): Scento-neighbour mean rank
+ * 40.2 → 27.0 and top-10 57% → 61%, golden-set label agreement 0.787 → 0.766 (one
+ * flip over 12 pairs). See `pnpm eval:agreement` and the M3 slice ③ PR.
+ */
+export const PENALTY_FLOOR = 0.5
+
+/** Completeness in [0,1] → score multiplier in [floor, 1]; monotone, 1 at full data. */
+export function completenessPenalty(completeness: number, floor: number = PENALTY_FLOOR): number {
+  const c = Math.min(1, Math.max(0, completeness))
+  return floor + (1 - floor) * c
 }
 
 /** Cosine similarity over sparse weight vectors; null when either side is empty. */
@@ -84,7 +100,8 @@ export function similarity(
     weights.notes * components.notes +
     weights.family * components.family +
     weights.dims * components.dims
-  const penalty = Math.min(a.completeness, b.completeness)
-  return { score: raw * penalty, raw, penalty, components }
+  const completeness = Math.min(a.completeness, b.completeness)
+  const penalty = completenessPenalty(completeness)
+  return { score: raw * penalty, raw, completeness, penalty, components }
 }
 
