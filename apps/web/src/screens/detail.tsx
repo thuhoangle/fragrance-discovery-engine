@@ -2,28 +2,36 @@ import { useState } from 'react'
 import { NotePyramid } from '@/components/note-pyramid'
 import { QuietLink } from '@/components/quiet-link'
 import { RatingControl } from '@/components/rating-control'
+import { SignInCard } from '@/components/sign-in-card'
 import { SimilarPanel } from '@/components/similar-panel'
 import { Still } from '@/components/still'
 import { WardrobeControl } from '@/components/wardrobe-control'
 import { WearLogPanel } from '@/components/wear-log-panel'
 import {
+  isUnauthorized,
   toPyramid,
   toSimilarRows,
   usePerfume,
   useSimilar,
-  whyForTopMatch,
   type PerfumeApi,
 } from '@/lib/api'
+import { useSession } from '@/lib/auth'
 
 export function DetailScreen({ slug }: { slug: string }) {
-  const perfume = usePerfume(slug)
-  const similar = useSimilar(slug)
+  const { session, loading } = useSession()
+  const userId = session?.user.id ?? null
+  const perfume = usePerfume(slug, userId)
+  const similar = useSimilar(slug, userId)
+  // An expired token answers 401 even with a session: treat it like signed out.
+  const signedOut = (!loading && userId === null) || isUnauthorized(perfume.error)
 
   return (
     <div className="py-8">
       <Still variant="detail" height={240} />
       {perfume.data ? (
         <PerfumeBody perfume={perfume.data} similar={similar} />
+      ) : signedOut ? (
+        <SignInPrompt />
       ) : (
         <div className="mt-6">
           <h1 className="font-display text-5xl font-medium leading-none">
@@ -34,6 +42,21 @@ export function DetailScreen({ slug }: { slug: string }) {
           )}
         </div>
       )}
+    </div>
+  )
+}
+
+function SignInPrompt() {
+  return (
+    <div className="mt-6 max-w-md">
+      <h1 className="font-display text-5xl font-medium leading-none">sign in to open this perfume</h1>
+      <p className="mt-3 text-xs italic text-muted-foreground">
+        the catalogue is invite-only for now. sign in with your invited email to see its notes and
+        similar perfumes.
+      </p>
+      <div className="mt-6">
+        <SignInCard />
+      </div>
     </div>
   )
 }
@@ -111,7 +134,7 @@ function PerfumeBody({
             <div className="min-w-0 flex-1">
               <SimilarPanel
                 rows={similar.data ? toSimilarRows(similar.data.rows) : []}
-                why={similar.data ? whyForTopMatch(similar.data.rows) : []}
+                baseName={perfume.name}
               />
             </div>
           )}

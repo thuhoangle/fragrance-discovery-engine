@@ -1,4 +1,4 @@
-import type { PigmentFamily } from '@fde/domain'
+import type { MatchExplanation, PigmentFamily } from '@fde/domain'
 
 export type FamilyId =
   | 'spices'
@@ -118,4 +118,5 @@ export interface SimilarRow {
   closeness: string
   score: number
   family: PigmentFamily | null
+  explanation: MatchExplanation
 }
