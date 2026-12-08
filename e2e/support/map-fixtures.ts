@@ -1,4 +1,4 @@
-import type { MapApi, MapPointApi } from '@/lib/api'
+import type { MapApi, MapPointApi, PerfumeApi } from '@/lib/api'
 import { CORPUS } from './fixtures'
 
 const extra = (slug: string, name: string, family: string, freshWarm: number, cleanSensual: number) =>
@@ -23,3 +23,40 @@ export const MAP: MapApi = {
   extent: { freshWarm: [-0.55, 0.6], cleanSensual: [-0.45, 0.5] },
   unplaced: 0,
 }
+
+const detail = (point: MapPointApi, over: Pick<PerfumeApi, 'notes' | 'accords'>): PerfumeApi => ({
+  slug: point.slug,
+  name: point.name,
+  brand: point.brand,
+  concentration: 'edp',
+  releaseYear: 2020,
+  family: point.family,
+  ...over,
+})
+
+const point = (slug: string) => {
+  const found = MAP.points.find((p) => p.slug === slug)
+  if (!found) throw new Error(`no map fixture ${slug}`)
+  return found
+}
+
+/** Detail pages for two map-only points, so the compare view has two perfumes to set side by side. */
+export const MAP_DETAILS: readonly PerfumeApi[] = [
+  detail(point('sea-salt-e2e'), {
+    notes: { top: ['Bergamot', 'Sea Salt'], middle: ['Rose'], base: ['Musk'], unspecified: [] },
+    accords: [
+      { name: 'aquatic', strength: 0.9 },
+      { name: 'citrus', strength: 0.7 },
+      { name: 'fresh', strength: 0.6 },
+      { name: 'woody', strength: 0.3 },
+    ],
+  }),
+  detail(point('amber-skin-e2e'), {
+    notes: { top: ['Saffron'], middle: ['Turkish Rose'], base: ['Amber', 'Musk'], unspecified: [] },
+    accords: [
+      { name: 'oriental', strength: 0.95 },
+      { name: 'animal', strength: 0.7 },
+      { name: 'woody', strength: 0.6 },
+    ],
+  }),
+]

@@ -12,6 +12,7 @@ import { createFileRoute } from '@tanstack/react-router'
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as CompareRouteImport } from './routes/compare'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as SystemRouteImport } from './routes/system'
 import { Route as WardrobeRouteImport } from './routes/wardrobe'
@@ -24,6 +25,11 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CompareRoute = CompareRouteImport.update({
+  id: '/compare',
+  path: '/compare',
+  getParentRoute: () => rootRouteImport,
+} as any).lazy(() => import('./routes/compare.lazy').then((d) => d.Route))
 const MapLazyRoute = MapLazyRouteImport.update({
   id: '/map',
   path: '/map',
@@ -52,6 +58,7 @@ const PerfumeSlugRoute = PerfumeSlugRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/compare': typeof CompareRoute
   '/onboarding': typeof OnboardingRoute
   '/system': typeof SystemRoute
   '/wardrobe': typeof WardrobeRoute
@@ -60,6 +67,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/compare': typeof CompareRoute
   '/onboarding': typeof OnboardingRoute
   '/system': typeof SystemRoute
   '/wardrobe': typeof WardrobeRoute
@@ -69,6 +77,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/compare': typeof CompareRoute
   '/onboarding': typeof OnboardingRoute
   '/system': typeof SystemRoute
   '/wardrobe': typeof WardrobeRoute
@@ -78,12 +87,26 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/onboarding' | '/system' | '/wardrobe' | '/map' | '/perfume/$slug'
+    | '/'
+    | '/compare'
+    | '/onboarding'
+    | '/system'
+    | '/wardrobe'
+    | '/map'
+    | '/perfume/$slug'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/onboarding' | '/system' | '/wardrobe' | '/map' | '/perfume/$slug'
+  to:
+    | '/'
+    | '/compare'
+    | '/onboarding'
+    | '/system'
+    | '/wardrobe'
+    | '/map'
+    | '/perfume/$slug'
   id:
     | '__root__'
     | '/'
+    | '/compare'
     | '/onboarding'
     | '/system'
     | '/wardrobe'
@@ -93,6 +116,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  CompareRoute: typeof CompareRoute
   OnboardingRoute: typeof OnboardingRoute
   SystemRoute: typeof SystemRoute
   WardrobeRoute: typeof WardrobeRoute
@@ -107,6 +131,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/compare': {
+      id: '/compare'
+      path: '/compare'
+      fullPath: '/compare'
+      preLoaderRoute: typeof CompareRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/map': {
@@ -149,6 +180,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  CompareRoute: CompareRoute,
   OnboardingRoute: OnboardingRoute,
   SystemRoute: SystemRoute,
   WardrobeRoute: WardrobeRoute,

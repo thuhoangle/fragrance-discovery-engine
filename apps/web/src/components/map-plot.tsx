@@ -460,13 +460,19 @@ function PointCard({
         {point.mark && ` · ${MARK_COPY[point.mark]}`}
       </p>
       {interactive && (
-        <Link
-          to="/perfume/$slug"
-          params={{ slug: point.slug }}
-          className="mt-2 inline-block text-[10px] uppercase tracking-[0.26em] underline underline-offset-4"
-        >
-          open {point.name} →
-        </Link>
+        <p className="mt-2 flex flex-wrap gap-x-4 text-[10px] uppercase tracking-[0.26em]">
+          <Link to="/perfume/$slug" params={{ slug: point.slug }} className="underline underline-offset-4">
+            open {point.name} →
+          </Link>
+          <Link
+            to="/compare"
+            search={{ a: point.slug }}
+            className="underline underline-offset-4"
+            aria-label={`compare ${point.name} with another perfume`}
+          >
+            compare →
+          </Link>
+        </p>
       )}
     </div>
   )

@@ -50,6 +50,13 @@ test('"yours on the map" pins the perfume card with a link to it', async ({ page
   await expect(page).toHaveURL(new RegExp(`/perfume/${slug}$`))
 })
 
+test('the pinned card starts a comparison with that perfume', async ({ page }) => {
+  await page.getByRole('button', { name: new RegExp(`^${name}\\s*, in your wardrobe, show on the map$`) }).click()
+  await page.getByRole('link', { name: `compare ${name} with another perfume` }).click()
+  await expect(page).toHaveURL(new RegExp(`/compare\\?a=${slug}$`))
+  await expect(page.getByRole('heading', { name: `compare ${name} with…` })).toBeVisible()
+})
+
 test('clicking empty space lists what lives nearby, and says so when nothing does', async ({
   page,
 }) => {
