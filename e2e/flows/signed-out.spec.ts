@@ -32,4 +32,8 @@ test('an expired session (API 401) shows the sign-in prompt, not "unavailable"',
   await expect(
     page.getByRole('heading', { level: 1, name: 'sign in to open this perfume' }),
   ).toBeVisible()
+  // One refresh is tried; the API still says 401, so the local session is dropped.
+  await expect(page.getByRole('button', { name: 'send magic link →' })).toBeVisible()
+  await expect(page.getByText('signed in as')).toHaveCount(0)
+  expect(backend.requests.filter((r) => r.target === 'auth/token')).toHaveLength(1)
 })
