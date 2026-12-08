@@ -43,6 +43,19 @@ test.describe('onboarding', () => {
     await expect(page.getByText('your scent identity')).toBeVisible()
     await expect(page.getByText('your bloom')).toBeVisible()
   })
+
+  test('asks for sign-in before loading the starter scents', async ({ page }) => {
+    await page.goto('/onboarding')
+    await expect(page.getByRole('heading', { level: 1, name: 'sign in to start' })).toBeVisible()
+  })
+})
+
+test.describe('map', () => {
+  test('asks for sign-in before placing perfumes', async ({ page }) => {
+    await page.goto('/map')
+    await expect(page.getByText('sign in to see perfumes on the map.')).toBeVisible()
+    await expect(page.getByText('Skin & Musk')).toBeVisible()
+  })
 })
 
 test.describe('perfume detail', () => {
