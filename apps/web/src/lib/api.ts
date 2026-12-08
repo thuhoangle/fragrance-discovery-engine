@@ -4,7 +4,7 @@
  * slug. Every call carries the caller's Supabase JWT; without one the API
  * answers 401 and the screens say so.
  */
-import { FAMILY_BY_ID, type PigmentFamily } from '@fde/domain'
+import { FAMILY_BY_ID, type MatchExplanation, type PigmentFamily } from '@fde/domain'
 import { useQuery } from '@tanstack/react-query'
 import type { PyramidTier, SimilarRow } from '@/data'
 import { currentAccessToken } from '@/lib/auth'
@@ -30,7 +30,7 @@ export interface SimilarApiRow {
   raw: number
   penalty: number
   components: SimilarComponents
-  why: string[]
+  explanation: MatchExplanation
 }
 
 export interface SimilarApi {
@@ -68,6 +68,21 @@ export interface PerfumesApi {
   missing: string[]
 }
 
+/** A non-2xx answer from the API, with its status so screens can tell 401 from 404. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message)
+    this.name = 'ApiError'
+  }
+}
+
+export function isUnauthorized(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 401
+}
+
 async function getJson<T>(path: string): Promise<T> {
   const token = await currentAccessToken()
   const headers: Record<string, string> = {}
@@ -77,7 +92,7 @@ async function getJson<T>(path: string): Promise<T> {
     const body = await res.json().catch(() => ({}))
     const { error, detail } = body as { error?: string; detail?: string }
     const message = error ?? `HTTP ${res.status}`
-    throw new Error(detail ? `${message}: ${detail}` : message)
+    throw new ApiError(detail ? `${message}: ${detail}` : message, res.status)
   }
   return res.json() as Promise<T>
 }
@@ -115,19 +130,22 @@ export function fetchMap(): Promise<MapApi> {
   return getJson('/map')
 }
 
-export function useSimilar(slug: string) {
+/** The API needs a session: the query waits for one, and the user id in the key refetches on sign-in. */
+export function useSimilar(slug: string, userId: string | null) {
   return useQuery({
-    queryKey: ['similar', slug],
+    queryKey: ['similar', slug, userId],
     queryFn: () => fetchSimilar(slug),
-    enabled: !!slug,
+    enabled: !!slug && userId !== null,
+    retry: (count, error) => !isUnauthorized(error) && count < 1,
   })
 }
 
-export function usePerfume(slug: string) {
+export function usePerfume(slug: string, userId: string | null) {
   return useQuery({
-    queryKey: ['perfume', slug],
+    queryKey: ['perfume', slug, userId],
     queryFn: () => fetchPerfume(slug),
-    enabled: !!slug,
+    enabled: !!slug && userId !== null,
+    retry: (count, error) => !isUnauthorized(error) && count < 1,
   })
 }
 
@@ -151,14 +169,8 @@ export function toSimilarRows(rows: SimilarApiRow[]): SimilarRow[] {
     closeness: closeness(row.raw),
     score: Math.min(100, Math.round(row.raw * 100)),
     family: pigmentOf(row.family),
+    explanation: row.explanation,
   }))
-}
-
-/** "Why they match" — the closest neighbour's shared traits from the domain. */
-export function whyForTopMatch(rows: SimilarApiRow[]): string[] {
-  if (rows.length === 0) return []
-  const why = rows[0]?.why ?? []
-  return why.length > 0 ? why : ['ranked by the domain engine']
 }
 
 const TIER_LABEL: Record<Exclude<NotePosition, 'unspecified'>, string> = {
