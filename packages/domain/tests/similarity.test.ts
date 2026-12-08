@@ -162,6 +162,7 @@ describe('similarity properties (300 seeded random pairs)', () => {
   })
 
   it('self-similarity equals the penalty when every component is known', () => {
+    let checked = 0
     for (const [a] of pairs) {
       const known =
         Object.keys(a!.notes).length > 0 &&
@@ -172,7 +173,9 @@ describe('similarity properties (300 seeded random pairs)', () => {
       expect(similarity(a!, a!).score).toBeCloseTo(completenessPenalty(a!.completeness), 12)
       const dense = { ...a!, completeness: 1 }
       expect(similarity(dense, dense).score).toBeCloseTo(1, 12)
+      checked++
     }
+    expect(checked).toBeGreaterThan(50)
   })
 
   it('a less complete side never raises the score', () => {
