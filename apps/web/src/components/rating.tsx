@@ -1,32 +1,37 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
+import type { Verdict } from '@/lib/ratings'
 import { cn } from '@/lib/utils'
 
-export type RatingValue = 'love' | 'like' | 'meh' | 'dislike' | 'notyet'
+/** `notyet` is the onboarding skip: it is shown as chosen but never saved. */
+export type RatingValue = Verdict | 'notyet'
 
-const OPTIONS: { value: RatingValue; label: string }[] = [
+const VERDICT_OPTIONS: { value: RatingValue; label: string }[] = [
   { value: 'love', label: 'LOVE' },
   { value: 'like', label: 'LIKE' },
   { value: 'meh', label: 'MEH' },
   { value: 'dislike', label: 'DISLIKE' },
-  { value: 'notyet', label: 'NOT YET' },
 ]
+const SKIP_OPTION = { value: 'notyet', label: 'NOT YET' } as const
 
 interface RatingProps {
   value: RatingValue | null
   onRate: (value: RatingValue) => void
   label: string
+  skippable?: boolean
+  disabled?: boolean
 }
 
-export function Rating({ value, onRate, label }: RatingProps) {
+export function Rating({ value, onRate, label, skippable = false, disabled = false }: RatingProps) {
   const nodes = useRef<(HTMLButtonElement | null)[]>([])
   const [active, setActive] = useState(0)
+  const options = skippable ? [...VERDICT_OPTIONS, SKIP_OPTION] : VERDICT_OPTIONS
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const forward = event.key === 'ArrowRight' || event.key === 'ArrowDown'
     const back = event.key === 'ArrowLeft' || event.key === 'ArrowUp'
     if (!forward && !back) return
     event.preventDefault()
-    const next = (active + (forward ? 1 : -1) + OPTIONS.length) % OPTIONS.length
+    const next = (active + (forward ? 1 : -1) + options.length) % options.length
     setActive(next)
     nodes.current[next]?.focus()
   }
@@ -38,7 +43,7 @@ export function Rating({ value, onRate, label }: RatingProps) {
       aria-label={`Rate ${label}`}
       onKeyDown={onKeyDown}
     >
-      {OPTIONS.map((option, i) => {
+      {options.map((option, i) => {
         const selected = value === option.value
         return (
           <button
@@ -51,9 +56,10 @@ export function Rating({ value, onRate, label }: RatingProps) {
             }}
             tabIndex={i === active ? 0 : -1}
             onFocus={() => setActive(i)}
+            disabled={disabled}
             onClick={() => onRate(option.value)}
             className={cn(
-              'flex items-center gap-2 text-[10px] uppercase tracking-[0.2em]',
+              'flex items-center gap-2 text-[10px] uppercase tracking-[0.2em] disabled:opacity-50',
               selected ? 'text-ink' : 'text-muted-foreground hover:text-ink',
             )}
           >
