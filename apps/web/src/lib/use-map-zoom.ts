@@ -43,6 +43,8 @@ export function useMapZoom(svgRef: RefObject<SVGSVGElement | null>, size: MapSiz
       .scaleExtent([1, MAX_ZOOM])
       .extent(bounds)
       .translateExtent(bounds)
+      // d3's default 0 turns a click with a pixel of jitter into a cancelled pan.
+      .clickDistance(4)
       .filter((event: MouseEvent | WheelEvent | TouchEvent) => {
         if (event.shiftKey) return false
         // A plain wheel scrolls the page; ctrl/⌘ + wheel (and trackpad pinch) zooms.
@@ -53,7 +55,7 @@ export function useMapZoom(svgRef: RefObject<SVGSVGElement | null>, size: MapSiz
     select(svg).call(z).on('dblclick.zoom', null)
     behavior.current = z
     return () => {
-      select(svg).on('.zoom', null)
+      select(svg).interrupt().on('.zoom', null)
       behavior.current = null
     }
   }, [svgRef, size.width, size.height])

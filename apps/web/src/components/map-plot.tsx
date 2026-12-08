@@ -3,6 +3,7 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import type { ZoomTransform } from 'd3-zoom'
 import {
   memo,
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -103,48 +104,52 @@ function useMapPoints(map: MapApi, marks: ReadonlyMap<string, MapMark>, width: n
 
 type MapPoints = ReturnType<typeof useMapPoints>
 
+/** A dot pinned by a click, or reached by the keyboard (which also announces it). */
+interface Pin {
+  slug: string
+  by: 'click' | 'key'
+}
+
 /**
  * What the map is showing besides the dots: the hovered dot, the pinned one
- * (clicked, or reached by keyboard) and the gathered region. Pointer input
- * arrives in screen pixels and is turned into base space with the zoom.
+ * and the gathered region. Pins are slugs, not indexes: a wardrobe load
+ * reorders `points` (marked dots paint last). Pointer input arrives in screen
+ * pixels and is turned into base space with the zoom.
  */
 function useMapSelection({ points, index, bySlug, size }: MapPoints, zoom: MapZoom) {
   const [hovered, setHovered] = useState<string | null>(null)
-  const [selected, setSelected] = useState<string | null>(null)
-  const [active, setActive] = useState<number | null>(null)
+  const [pin, setPin] = useState<Pin | null>(null)
   const [region, setRegion] = useState<Region | null>(null)
+  const closeRegion = useCallback(() => setRegion(null), [])
   const t = zoom.transform
 
-  const pointBySlug = (slug: string | null) =>
-    slug === null ? undefined : points[bySlug.get(slug) ?? -1]
-  const activePoint = active === null ? undefined : points[active]
-  const pinned = activePoint ?? pointBySlug(selected)
+  const pointBySlug = (slug: string | null | undefined) =>
+    slug ? points[bySlug.get(slug) ?? -1] : undefined
+  const pinned = pointBySlug(pin?.slug)
 
   const hitAt = (screen: Spot) => {
     const base = toBase(t, screen.x, screen.y)
     return { base, hit: pointAt(index, base.x, base.y, HIT_RADIUS / t.k) }
   }
 
-  const activate = (i: number) => {
-    const p = points[i]
+  const activate = (slug: string) => {
+    const p = pointBySlug(slug)
     if (!p) return
-    setActive(i)
-    setSelected(null)
+    setPin({ slug, by: 'key' })
     zoom.reveal(p)
   }
 
   return {
     hovered: pointBySlug(hovered),
     pinned,
-    activePoint,
+    announced: pin?.by === 'key' ? pinned : undefined,
     region,
     activate,
     hover: (screen: Spot) => setHovered(hitAt(screen).hit?.slug ?? null),
     unhover: () => setHovered(null),
     clickAt: (screen: Spot) => {
       const { base, hit } = hitAt(screen)
-      setActive(null)
-      setSelected(hit?.slug ?? null)
+      setPin(hit ? { slug: hit.slug, by: 'click' } : null)
       if (hit) return setRegion(null)
       const radius = REGION_RADIUS / t.k
       setRegion({ shape: 'circle', center: base, radius, points: pointsInCircle(index, base, radius) })
@@ -153,19 +158,19 @@ function useMapSelection({ points, index, bySlug, size }: MapPoints, zoom: MapZo
       const a = toBase(t, from.x, from.y)
       const b = toBase(t, to.x, to.y)
       const inside = pointsInRect(index, a, b).sort((p, q) => p.name.localeCompare(q.name))
-      setActive(null)
-      setSelected(null)
+      setPin(null)
       setRegion({ shape: 'rect', a, b, points: inside })
     },
     move: (direction: Direction) => {
-      if (active === null) return activate(startIndex(points, size))
-      const next = nextInDirection(points, active, direction)
-      if (next !== null) activate(next)
+      const from = pin ? bySlug.get(pin.slug) : undefined
+      const next =
+        from === undefined ? startIndex(points, size) : nextInDirection(points, from, direction)
+      const slug = next === null ? undefined : points[next]?.slug
+      if (slug) activate(slug)
     },
-    closeRegion: () => setRegion(null),
+    closeRegion,
     clear: () => {
-      setSelected(null)
-      setActive(null)
+      setPin(null)
       setRegion(null)
     },
   }
@@ -173,14 +178,19 @@ function useMapSelection({ points, index, bySlug, size }: MapPoints, zoom: MapZo
 
 type MapSelection = ReturnType<typeof useMapSelection>
 
-/** Shift-drag draws a brush in screen pixels; letting go gathers what it covers. */
+/**
+ * Shift-drag draws a brush in screen pixels; letting go gathers what it covers.
+ * The click that follows a brush is swallowed even if shift was released first.
+ */
 function useBrush(selection: MapSelection) {
   const [brush, setBrush] = useState<{ from: Spot; to: Spot } | null>(null)
+  const justBrushed = useRef(false)
   const handlers = {
     onPointerDown: (event: PointerEvent<SVGSVGElement>) => {
       if (!event.shiftKey || event.button !== 0) return
       event.preventDefault()
       event.currentTarget.setPointerCapture(event.pointerId)
+      justBrushed.current = true
       const at = localPoint(event)
       setBrush({ from: at, to: at })
     },
@@ -189,14 +199,18 @@ function useBrush(selection: MapSelection) {
       if (brush) return setBrush({ from: brush.from, to: at })
       if (event.buttons === 0 && event.pointerType !== 'touch') selection.hover(at)
     },
-    onPointerUp: () => {
+    onPointerUp: (event: PointerEvent<SVGSVGElement>) => {
       if (!brush) return
       setBrush(null)
-      const { from, to } = brush
+      const { from } = brush
+      const to = localPoint(event)
       if (Math.hypot(to.x - from.x, to.y - from.y) >= BRUSH_MIN) selection.gather(from, to)
     },
     onClick: (event: MouseEvent<SVGSVGElement>) => {
-      if (event.shiftKey) return
+      if (justBrushed.current) {
+        justBrushed.current = false
+        return
+      }
       const box = event.currentTarget.getBoundingClientRect()
       selection.clickAt({ x: event.clientX - box.left, y: event.clientY - box.top })
     },
@@ -230,7 +244,7 @@ function useMapKeys(selection: MapSelection, zoom: MapZoom) {
 export function MapPlot({ map, marks }: { map: MapApi; marks: ReadonlyMap<string, MapMark> }) {
   const { ref, width } = useElementWidth<HTMLDivElement>()
   const mapPoints = useMapPoints(map, marks, width)
-  const { size, points, bySlug } = mapPoints
+  const { size, points } = mapPoints
   const svgRef = useRef<SVGSVGElement>(null)
   const zoom = useMapZoom(svgRef, size)
   const selection = useMapSelection(mapPoints, zoom)
@@ -291,7 +305,7 @@ export function MapPlot({ map, marks }: { map: MapApi; marks: ReadonlyMap<string
         <ZoomControls zoom={zoom} />
       </div>
       <p className="sr-only" aria-live="polite">
-        {selection.activePoint ? describe(selection.activePoint) : ''}
+        {selection.announced ? describe(selection.announced) : ''}
       </p>
       <p id="map-keys" className="mt-3 text-[9px] uppercase tracking-[0.18em] text-stone-night">
         drag to pan · ctrl/⌘ + scroll to zoom · shift-drag to gather a region · click empty
@@ -301,9 +315,7 @@ export function MapPlot({ map, marks }: { map: MapApi; marks: ReadonlyMap<string
         <YoursOnMap
           points={marked}
           onPick={(slug) => {
-            const i = bySlug.get(slug)
-            if (i === undefined) return
-            selection.activate(i)
+            selection.activate(slug)
             ref.current?.focus()
           }}
         />
@@ -460,7 +472,7 @@ function PointCard({
   )
 }
 
-function RegionPanel({
+const RegionPanel = memo(function RegionPanel({
   region,
   side,
   onClose,
@@ -510,7 +522,10 @@ function RegionPanel({
       )}
     </section>
   )
-}
+})
+
+/** scaleBy in and back out lands near, not on, the start (1.0000000000000002). */
+const atHome = (value: number, home: number) => Math.abs(value - home) < 1e-6
 
 function ZoomControls({ zoom }: { zoom: MapZoom }) {
   const button =
@@ -523,11 +538,12 @@ function ZoomControls({ zoom }: { zoom: MapZoom }) {
         +
       </button>
       <button type="button" className={button} aria-label="Zoom out" onClick={zoom.zoomOut}
-        disabled={zoom.transform.k <= 1}>
+        disabled={atHome(zoom.transform.k, 1)}>
         −
       </button>
       <button type="button" className={`${button} w-auto px-2 text-[9px] uppercase tracking-[0.2em]`}
-        onClick={zoom.reset} disabled={zoom.transform.k === 1 && zoom.transform.x === 0 && zoom.transform.y === 0}>
+        onClick={zoom.reset}
+        disabled={atHome(zoom.transform.k, 1) && atHome(zoom.transform.x, 0) && atHome(zoom.transform.y, 0)}>
         reset
       </button>
     </div>
