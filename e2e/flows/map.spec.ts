@@ -8,8 +8,8 @@ test.beforeEach(async ({ page, backend }) => {
   backend.seedWardrobe(AVENTUS, 'owned')
   await backend.signIn(page)
   await page.goto('/map')
-  // The plot sizes itself after mount: wait for the dots before pointing at them. The first
-  // visit compiles the lazy d3 chunk on the dev server, which can outlast the default 5 s.
+  // The plot sizes itself after mount: wait for the dots before pointing at them. One run in
+  // ~40 took over 5 s to draw them (cause not pinned down), hence the longer wait.
   await expect(page.locator('[role=application] circle')).toHaveCount(MAP.points.length + 1, {
     timeout: 15_000,
   })
