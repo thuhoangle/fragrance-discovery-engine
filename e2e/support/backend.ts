@@ -73,6 +73,10 @@ function eqFilters(params: URLSearchParams): Map<string, string> | null {
   return filters
 }
 
+// The select strings the SPA's libs send; a change there must be mirrored here.
+const WARDROBE_SELECT = 'id,status,created_at,fragrances(slug,name,brands(name),families(name))'
+const RATINGS_SELECT = 'fragrance_id,score,updated_at,fragrances(slug)'
+
 const wantsRows = (prefer: string | null) => prefer?.includes('return=representation') ?? false
 
 /**
@@ -236,6 +240,7 @@ export class MockBackend {
   private wardrobeItems(req: RecordedRequest, filters: Map<string, string>): Reply {
     const id = filters.get('id')
     if (req.method === 'GET') {
+      if (!this.reads(req, WARDROBE_SELECT, 'created_at.desc')) return NOT_FOUND
       const rows = [...this.wardrobe].sort((a, b) => b.created_at.localeCompare(a.created_at))
       return { status: 200, body: rows.map((row) => this.toWardrobeRow(row)) }
     }
@@ -267,6 +272,7 @@ export class MockBackend {
 
   private ratingRows(req: RecordedRequest, filters: Map<string, string>): Reply {
     if (req.method === 'GET') {
+      if (!this.reads(req, RATINGS_SELECT, 'updated_at.desc')) return NOT_FOUND
       const rows = [...this.ratings].sort((a, b) => b.updated_at.localeCompare(a.updated_at))
       const body: RatingRow[] = rows.map((row) => ({
         fragrance_id: row.fragrance_id,
@@ -362,6 +368,10 @@ export class MockBackend {
     return { status: 200, body }
   }
 
+  private reads(req: RecordedRequest, select: string, order: string): boolean {
+    return req.params.get('select') === select && req.params.get('order') === order
+  }
+
   private toWardrobeRow(row: WardrobeDbRow): WardrobeRow {
     const perfume = this.perfume(row.fragrance_id)
     return {
@@ -400,6 +410,8 @@ export const test = base.extend<{ backend: MockBackend }>({
     const backend = new MockBackend()
     await backend.install(page)
     await use(backend)
+    // Let in-flight route handlers record before checking what went unanswered.
+    await page.unrouteAll({ behavior: 'wait' })
     expect(backend.unhandled, 'requests the mock does not know how to answer').toEqual([])
   },
 })
