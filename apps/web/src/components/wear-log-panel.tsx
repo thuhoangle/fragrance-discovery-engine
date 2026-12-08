@@ -145,7 +145,10 @@ function WearHistory({
                   >
                     edit
                   </QuietLink>
-                  <QuietLink disabled={busy} onClick={() => setConfirming(log.id)}>
+                  <QuietLink
+                    disabled={busy || editingId === log.id}
+                    onClick={() => setConfirming(log.id)}
+                  >
                     delete
                   </QuietLink>
                 </>

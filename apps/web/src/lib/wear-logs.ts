@@ -110,14 +110,15 @@ const asError = (err: unknown) => (err instanceof Error ? err : new Error(String
  */
 export function useWearLogMutations(slug: string) {
   const queryClient = useQueryClient()
-  const onSettled = () =>
+  // A failed write changed nothing, and a refetch that also fails would unmount the open form.
+  const onSuccess = () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: WEAR_LOGS_KEY }),
       queryClient.invalidateQueries({ queryKey: WEAR_SUMMARY_KEY }),
     ])
-  const add = useMutation({ mutationFn: addWearLog, onSettled })
-  const update = useMutation({ mutationFn: updateWearLog, onSettled })
-  const remove = useMutation({ mutationFn: deleteWearLog, onSettled })
+  const add = useMutation({ mutationFn: addWearLog, onSuccess })
+  const update = useMutation({ mutationFn: updateWearLog, onSuccess })
+  const remove = useMutation({ mutationFn: deleteWearLog, onSuccess })
   const mutations = [add, update, remove]
   const settle = (promise: Promise<void>): Promise<Error | null> =>
     promise.then(() => null, asError)

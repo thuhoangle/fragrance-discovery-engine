@@ -145,7 +145,7 @@ function parseLongevity(raw: string): number | null | 'invalid' {
   return hours
 }
 
-/** Checks the draft against the table's constraints before the database does. */
+/** Checks the table's ranges, plus the form's own caps on sprays, hours and note length. */
 export function toWearPayload(draft: WearDraft): PayloadResult {
   const wornAt = new Date(draft.wornAt)
   if (Number.isNaN(wornAt.getTime())) return { ok: false, error: 'pick when you wore it' }
