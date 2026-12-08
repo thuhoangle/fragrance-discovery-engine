@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test'
 
 // M0 smoke: app boots, the shell + router hold up, every screen renders, and
-// navigation works. These must pass with NO Supabase env set (the sign-in card
-// shows its honest "not configured" state) so CI stays green without secrets.
+// navigation works. Signed out, against the e2e server's fake Supabase host
+// (playwright.config.ts), so CI stays green without secrets.
 
 test.describe('app shell', () => {
   test('boots on / with the brand and nav', async ({ page }) => {
