@@ -1,39 +1,82 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { NotePyramid } from '@/components/note-pyramid'
 import { QuietLink } from '@/components/quiet-link'
 import { RatingControl } from '@/components/rating-control'
+import { SignInCard } from '@/components/sign-in-card'
 import { SimilarPanel } from '@/components/similar-panel'
 import { Still } from '@/components/still'
 import { WardrobeControl } from '@/components/wardrobe-control'
 import { WearLogPanel } from '@/components/wear-log-panel'
 import {
+  isUnauthorized,
   toPyramid,
   toSimilarRows,
   usePerfume,
   useSimilar,
-  whyForTopMatch,
   type PerfumeApi,
 } from '@/lib/api'
+import { recoverFromUnauthorized, useSession } from '@/lib/auth'
 
 export function DetailScreen({ slug }: { slug: string }) {
-  const perfume = usePerfume(slug)
-  const similar = useSimilar(slug)
+  const { session, loading } = useSession()
+  const userId = session?.user.id ?? null
+  const perfume = usePerfume(slug, userId)
+  const similar = useSimilar(slug, userId)
+  const signedOut = !loading && userId === null
+  const unauthorized = isUnauthorized(perfume.error)
+  // errorUpdatedAt changes on every failed fetch, so a second 401 runs the recovery again.
+  useUnauthorizedRecovery(slug, userId, unauthorized ? perfume.errorUpdatedAt : null)
 
   return (
     <div className="py-8">
       <Still variant="detail" height={240} />
       {perfume.data ? (
         <PerfumeBody perfume={perfume.data} similar={similar} />
+      ) : signedOut ? (
+        <SignInPrompt />
       ) : (
         <div className="mt-6">
           <h1 className="font-display text-5xl font-medium leading-none">
-            {perfume.isError ? 'perfume unavailable' : 'opening…'}
+            {perfume.isError && !unauthorized ? 'perfume unavailable' : 'opening…'}
           </h1>
-          {perfume.isError && (
+          {perfume.isError && !unauthorized && (
             <p className="mt-3 text-xs italic text-muted-foreground">{String(perfume.error)}</p>
           )}
         </div>
       )}
+    </div>
+  )
+}
+
+/** A 401 with a session: refresh once and refetch, then sign out locally if it happens again. */
+function useUnauthorizedRecovery(slug: string, userId: string | null, failedAt: number | null) {
+  const queryClient = useQueryClient()
+  const refreshed = useRef(false)
+  useEffect(() => {
+    if (failedAt === null || userId === null) return
+    const alreadyRefreshed = refreshed.current
+    refreshed.current = true
+    void recoverFromUnauthorized(alreadyRefreshed).then(() =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['perfume', slug] }),
+        queryClient.invalidateQueries({ queryKey: ['similar', slug] }),
+      ]),
+    )
+  }, [failedAt, userId, slug, queryClient])
+}
+
+function SignInPrompt() {
+  return (
+    <div className="mt-6 max-w-md">
+      <h1 className="font-display text-5xl font-medium leading-none">sign in to open this perfume</h1>
+      <p className="mt-3 text-xs italic text-muted-foreground">
+        the catalogue is invite-only for now. sign in with your invited email to see its notes and
+        similar perfumes.
+      </p>
+      <div className="mt-6">
+        <SignInCard />
+      </div>
     </div>
   )
 }
@@ -111,7 +154,7 @@ function PerfumeBody({
             <div className="min-w-0 flex-1">
               <SimilarPanel
                 rows={similar.data ? toSimilarRows(similar.data.rows) : []}
-                why={similar.data ? whyForTopMatch(similar.data.rows) : []}
+                baseName={perfume.name}
               />
             </div>
           )}
