@@ -177,14 +177,17 @@ function closeness(score: number): string {
   return 'related'
 }
 
-/** Map an API neighbour row to the SimilarPanel's shape (score as a 0–100 bar). */
+/**
+ * Map an API neighbour row to the SimilarPanel's shape. The bar and the word use the
+ * final score, the value the list is sorted by, so bars never step up down the list.
+ */
 export function toSimilarRows(rows: SimilarApiRow[]): SimilarRow[] {
   return rows.map((row) => ({
     slug: row.slug,
     name: row.name,
     brand: row.brand,
-    closeness: closeness(row.raw),
-    score: Math.min(100, Math.round(row.raw * 100)),
+    closeness: closeness(row.score),
+    score: Math.min(100, Math.round(row.score * 100)),
     family: pigmentOf(row.family),
     explanation: row.explanation,
   }))
