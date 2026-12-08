@@ -67,10 +67,12 @@ test.describe('perfume detail', () => {
       timeout: 15_000,
     })
   })
+})
 
-  test('wardrobe links open the perfume by slug', async ({ page }) => {
+test.describe('wardrobe', () => {
+  test('asks for sign-in before reading the wardrobe', async ({ page }) => {
     await page.goto('/wardrobe')
-    await page.getByRole('link', { name: 'Tam Dao' }).click()
-    await expect(page).toHaveURL(/\/perfume\/tam-dao-diptyque$/)
+    await expect(page.getByRole('heading', { level: 1, name: 'Wardrobe' })).toBeVisible()
+    await expect(page.getByText('sign in to see your wardrobe')).toBeVisible()
   })
 })
