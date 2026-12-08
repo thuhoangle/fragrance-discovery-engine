@@ -8,24 +8,27 @@
 // You should NOT make any changes in this file as it will be overwritten.
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
+import { createFileRoute } from '@tanstack/react-router'
+
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as MapRouteImport } from './routes/map'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as SystemRouteImport } from './routes/system'
 import { Route as WardrobeRouteImport } from './routes/wardrobe'
 import { Route as PerfumeSlugRouteImport } from './routes/perfume.$slug'
+
+const MapLazyRouteImport = createFileRoute('/map')()
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const MapRoute = MapRouteImport.update({
+const MapLazyRoute = MapLazyRouteImport.update({
   id: '/map',
   path: '/map',
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any).lazy(() => import('./routes/map.lazy').then((d) => d.Route))
 const OnboardingRoute = OnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
@@ -49,51 +52,51 @@ const PerfumeSlugRoute = PerfumeSlugRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/map': typeof MapRoute
   '/onboarding': typeof OnboardingRoute
   '/system': typeof SystemRoute
   '/wardrobe': typeof WardrobeRoute
+  '/map': typeof MapLazyRoute
   '/perfume/$slug': typeof PerfumeSlugRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/map': typeof MapRoute
   '/onboarding': typeof OnboardingRoute
   '/system': typeof SystemRoute
   '/wardrobe': typeof WardrobeRoute
+  '/map': typeof MapLazyRoute
   '/perfume/$slug': typeof PerfumeSlugRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/map': typeof MapRoute
   '/onboarding': typeof OnboardingRoute
   '/system': typeof SystemRoute
   '/wardrobe': typeof WardrobeRoute
+  '/map': typeof MapLazyRoute
   '/perfume/$slug': typeof PerfumeSlugRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/map' | '/onboarding' | '/system' | '/wardrobe' | '/perfume/$slug'
+    '/' | '/onboarding' | '/system' | '/wardrobe' | '/map' | '/perfume/$slug'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/map' | '/onboarding' | '/system' | '/wardrobe' | '/perfume/$slug'
+  to: '/' | '/onboarding' | '/system' | '/wardrobe' | '/map' | '/perfume/$slug'
   id:
     | '__root__'
     | '/'
-    | '/map'
     | '/onboarding'
     | '/system'
     | '/wardrobe'
+    | '/map'
     | '/perfume/$slug'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  MapRoute: typeof MapRoute
   OnboardingRoute: typeof OnboardingRoute
   SystemRoute: typeof SystemRoute
   WardrobeRoute: typeof WardrobeRoute
+  MapLazyRoute: typeof MapLazyRoute
   PerfumeSlugRoute: typeof PerfumeSlugRoute
 }
 
@@ -110,7 +113,7 @@ declare module '@tanstack/react-router' {
       id: '/map'
       path: '/map'
       fullPath: '/map'
-      preLoaderRoute: typeof MapRouteImport
+      preLoaderRoute: typeof MapLazyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/onboarding': {
@@ -146,10 +149,10 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  MapRoute: MapRoute,
   OnboardingRoute: OnboardingRoute,
   SystemRoute: SystemRoute,
   WardrobeRoute: WardrobeRoute,
+  MapLazyRoute: MapLazyRoute,
   PerfumeSlugRoute: PerfumeSlugRoute,
 }
 export const routeTree = rootRouteImport
