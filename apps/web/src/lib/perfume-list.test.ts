@@ -44,8 +44,12 @@ describe('listStatus', () => {
     expect(listStatus({ ...base, signedIn: false, isPending: true, count: 0 })).toBe('signed-out')
   })
 
+  it('stays ready when a refetch fails but the last data is still there', () => {
+    expect(listStatus({ ...base, isError: true })).toBe('ready')
+  })
+
   it('reports error over pending, then loading, empty and ready', () => {
-    expect(listStatus({ ...base, isError: true, isPending: true })).toBe('error')
+    expect(listStatus({ ...base, isError: true, isPending: true, count: 0 })).toBe('error')
     expect(listStatus({ ...base, isPending: true, count: 0 })).toBe('loading')
     expect(listStatus({ ...base, count: 0 })).toBe('empty')
     expect(listStatus(base)).toBe('ready')

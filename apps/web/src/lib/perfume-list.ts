@@ -36,6 +36,8 @@ export function listStatus(input: {
 }): ListStatus {
   if (input.authLoading) return 'checking-session'
   if (!input.signedIn) return 'signed-out'
+  // A failed background refetch keeps the last data: keep showing it.
+  if (input.count > 0) return 'ready'
   if (input.isError) return 'error'
   if (input.isPending) return 'loading'
   return input.count === 0 ? 'empty' : 'ready'
