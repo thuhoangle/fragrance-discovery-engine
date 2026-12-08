@@ -148,10 +148,21 @@ export function useWardrobeMutations() {
   const setStatus = useMutation({ mutationFn: setWardrobeStatus, onSettled })
   const remove = useMutation({ mutationFn: removeFromWardrobe, onSettled })
   const mutations = [add, setStatus, remove]
+  // Clear the other mutations so `error` always belongs to the latest action.
+  const resetAll = () => mutations.forEach((m) => m.reset())
   return {
-    add: add.mutate,
-    setStatus: setStatus.mutate,
-    remove: remove.mutate,
+    add: (input: { slug: string; status: WardrobeStatus }) => {
+      resetAll()
+      add.mutate(input)
+    },
+    setStatus: (input: { id: string; status: WardrobeStatus }) => {
+      resetAll()
+      setStatus.mutate(input)
+    },
+    remove: (id: string) => {
+      resetAll()
+      remove.mutate(id)
+    },
     pending: mutations.some((m) => m.isPending),
     error: mutations.find((m) => m.isError)?.error ?? null,
   }
