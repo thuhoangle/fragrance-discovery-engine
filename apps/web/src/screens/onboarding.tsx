@@ -1,26 +1,41 @@
 import { useState } from 'react'
-import { STARTER } from '@/data'
 import { Bloom } from '@/components/bloom'
 import { Rating, type RatingValue } from '@/components/rating'
 import { QuietLink } from '@/components/quiet-link'
 import { SignInCard } from '@/components/sign-in-card'
 import { Still } from '@/components/still'
+import { usePerfumeList, type ListStatus, type PerfumeCard } from '@/lib/perfume-list'
 import { cn } from '@/lib/utils'
 
+/** Eight well-known scents, one per pigment family, all active in the corpus. */
+export const STARTER_SLUGS = [
+  'santal-33-le-labo',
+  'sauvage-dior',
+  'la-vie-est-belle-lancome',
+  'aventus-creed',
+  'tobacco-vanille-tom-ford',
+  'tuscan-leather-tom-ford',
+  'black-opium-yves-saint-laurent',
+  'acqua-di-gio-profondo-giorgio-armani',
+] as const
+
+const pad = (n: number) => String(n).padStart(2, '0')
+
 export function OnboardingScreen({ onFinish }: { onFinish: () => void }) {
+  const starter = usePerfumeList(STARTER_SLUGS)
   const [index, setIndex] = useState(0)
   const [ratings, setRatings] = useState<Record<string, RatingValue>>({})
+  const perfumes = starter.perfumes
+  const total = starter.status === 'ready' ? perfumes.length : STARTER_SLUGS.length
   const rated = Object.values(ratings).filter((v) => v !== 'notyet').length
-  const done = index >= STARTER.length
-  const perfume = STARTER[Math.min(index, STARTER.length - 1)]
-  const bloomFamily = STARTER[Math.max(0, index - 1)].family
+  const bloomFamily = perfumes[Math.max(0, index - 1)]?.family ?? null
 
-  const rate = (value: RatingValue) => {
-    setRatings((current) => ({ ...current, [perfume.id]: value }))
+  const rate = (slug: string, value: RatingValue) => {
+    setRatings((current) => ({ ...current, [slug]: value }))
     setIndex((current) => current + 1)
   }
 
-  if (done) {
+  if (starter.status === 'ready' && index >= perfumes.length) {
     return (
       <div className="py-16 text-center">
         <div className="flex justify-center">
@@ -28,7 +43,7 @@ export function OnboardingScreen({ onFinish }: { onFinish: () => void }) {
         </div>
         <h1 className="mt-10 font-display text-4xl font-medium">your taste, forming.</h1>
         <p className="mt-3 text-[15px] text-muted-foreground">
-          eight scents in. your first map is ready.
+          {total} scents in. your first map is ready.
         </p>
         <div className="mt-8">
           <QuietLink onClick={onFinish}>see your map →</QuietLink>
@@ -37,38 +52,39 @@ export function OnboardingScreen({ onFinish }: { onFinish: () => void }) {
     )
   }
 
+  const perfume = perfumes[index]
+
   return (
     <div className="grid gap-10 py-8 lg:grid-cols-[1fr_340px] lg:gap-0 lg:py-0">
       <div className="lg:py-10 lg:pr-11">
         <p className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
-          onboarding · {String(rated).padStart(2, '0')} / 08 rated
+          onboarding · {pad(rated)} / {pad(total)} rated
         </p>
         <div className="mt-4">
           <Still variant="onboarding" height={280} />
         </div>
-        <div className="mt-4 flex flex-wrap items-baseline justify-between gap-3">
-          <h1 className="font-display text-4xl font-medium">{perfume.name}</h1>
-          <p className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">
-            {perfume.brand} · {perfume.concentration} · {perfume.year}
-          </p>
-        </div>
-        <div className="mt-4">
-          <Rating value={ratings[perfume.id] ?? null} onRate={rate} label={perfume.name} />
-        </div>
-        <div className="mt-5 flex gap-2" aria-hidden="true">
-          {STARTER.map((item, i) => (
-            <span
-              key={item.id}
-              className={cn(
-                'h-9 w-9 border border-border bg-gradient-to-br from-[#D8D2C4] to-[#A79E8F]',
-                'opacity-55',
-                i === index && 'border-ink opacity-100',
-              )}
-            />
-          ))}
-        </div>
+        {perfume ? (
+          <>
+            <div className="mt-4 flex flex-wrap items-baseline justify-between gap-3">
+              <h1 className="font-display text-4xl font-medium">{perfume.name}</h1>
+              <p className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">
+                {perfume.byline}
+              </p>
+            </div>
+            <div className="mt-4">
+              <Rating
+                value={ratings[perfume.slug] ?? null}
+                onRate={(value) => rate(perfume.slug, value)}
+                label={perfume.name}
+              />
+            </div>
+            <Tracker perfumes={perfumes} index={index} />
+          </>
+        ) : (
+          <StarterState status={starter.status} error={starter.error} />
+        )}
         <p className="mt-4 font-display text-sm italic text-muted-foreground">
-          no right answers. after eight, you'll see your first taste map.
+          no right answers. after {total}, you'll see your first taste map.
         </p>
         <div className="mt-3">
           <QuietLink onClick={onFinish}>skip for now →</QuietLink>
@@ -84,7 +100,7 @@ export function OnboardingScreen({ onFinish }: { onFinish: () => void }) {
           </div>
         </div>
         <p className="mt-8 text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
-          your bloom · {String(rated).padStart(2, '0')} / 08
+          your bloom · {pad(rated)} / {pad(total)}
         </p>
         <div className={rated === 0 ? 'mt-6 opacity-40' : 'mt-6'}>
           <Bloom family={bloomFamily} size={220} />
@@ -95,6 +111,46 @@ export function OnboardingScreen({ onFinish }: { onFinish: () => void }) {
           three more and it's a flower.
         </p>
       </aside>
+    </div>
+  )
+}
+
+function Tracker({ perfumes, index }: { perfumes: PerfumeCard[]; index: number }) {
+  return (
+    <div className="mt-5 flex gap-2" aria-hidden="true">
+      {perfumes.map((item, i) => (
+        <span
+          key={item.slug}
+          className={cn(
+            'h-9 w-9 border border-border bg-gradient-to-br from-[#D8D2C4] to-[#A79E8F]',
+            'opacity-55',
+            i === index && 'border-ink opacity-100',
+          )}
+        />
+      ))}
+    </div>
+  )
+}
+
+const STATE_COPY: Record<Exclude<ListStatus, 'ready'>, { title: string; body: string }> = {
+  'checking-session': { title: 'opening…', body: '' },
+  loading: { title: 'opening…', body: '' },
+  'signed-out': {
+    title: 'sign in to start',
+    body: 'the starter scents load once you are signed in.',
+  },
+  error: { title: 'starter scents unavailable', body: '' },
+  empty: { title: 'no starter scents yet', body: 'none of the starter scents are in the catalogue.' },
+}
+
+function StarterState({ status, error }: { status: ListStatus; error: Error | null }) {
+  if (status === 'ready') return null
+  const copy = STATE_COPY[status]
+  const body = status === 'error' ? String(error) : copy.body
+  return (
+    <div className="mt-4" role={status === 'error' ? 'alert' : undefined}>
+      <h1 className="font-display text-4xl font-medium">{copy.title}</h1>
+      {body && <p className="mt-3 text-xs italic text-muted-foreground">{body}</p>}
     </div>
   )
 }

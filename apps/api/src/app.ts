@@ -7,6 +7,7 @@ import { createMiddleware } from 'hono/factory'
 import { rankSimilar, sharedGround } from '@fde/domain'
 import { authGuard, type ApiEnv } from './auth'
 import { getCorpus, type Corpus } from './corpus'
+import { parseSlugs, summariesFor } from './perfumes'
 
 type AppEnv = { Variables: ApiEnv['Variables'] & { corpus: Corpus } }
 
@@ -32,6 +33,13 @@ const withCorpus = createMiddleware<AppEnv>(async (c, next) => {
 })
 
 app.get('/api/health', (c) => c.json({ ok: true, service: 'fragrance-discovery', slice: 'm1' }))
+
+/** Card summaries for `?slugs=a,b,c`, in request order; unknown or merged slugs are `missing`. */
+app.get('/api/perfumes', authGuard, withCorpus, (c) => {
+  const parsed = parseSlugs(c.req.query('slugs'))
+  if (!parsed.ok) return c.json({ error: parsed.error }, 400)
+  return c.json(summariesFor(c.get('corpus').detailBySlug, parsed.slugs))
+})
 
 app.get('/api/perfumes/:slug', authGuard, withCorpus, (c) => {
   const slug = c.req.param('slug')

@@ -105,46 +105,6 @@ export const FAMILIES: Family[] = [
   },
 ]
 
-export interface StarterPerfume {
-  id: string
-  name: string
-  brand: string
-  concentration: string
-  year: number
-  family: FamilyId
-}
-
-export const STARTER: StarterPerfume[] = [
-  { id: 'santal33', name: 'Santal 33', brand: 'Le Labo', concentration: 'Eau de Parfum', year: 2011, family: 'woods' },
-  { id: 'sauvage', name: 'Sauvage', brand: 'Dior', concentration: 'Eau de Toilette', year: 2015, family: 'fresh' },
-  { id: 'sycomore', name: 'Sycomore', brand: 'Chanel', concentration: 'Eau de Parfum', year: 2008, family: 'woods' },
-  { id: 'lavie', name: 'La Vie est Belle', brand: 'Lancôme', concentration: 'Eau de Parfum', year: 2012, family: 'gourmand' },
-  { id: 'no5', name: 'N°5', brand: 'Chanel', concentration: 'Eau de Parfum', year: 1986, family: 'whiteflower' },
-  { id: 'aventus', name: 'Aventus', brand: 'Creed', concentration: 'Eau de Parfum', year: 2010, family: 'fresh' },
-  { id: 'shalimar', name: 'Shalimar', brand: 'Guerlain', concentration: 'Eau de Toilette', year: 1925, family: 'animalic' },
-  { id: 'terre', name: "Terre d'Hermès", brand: 'Hermès', concentration: 'Eau de Toilette', year: 2006, family: 'citrus' },
-]
-
-export interface MapDot {
-  name: string
-  family: FamilyId
-  x: number
-  y: number
-}
-
-export const MAP_DOTS: MapDot[] = [
-  { name: 'Santal 33', family: 'woods', x: 62, y: 30 },
-  { name: 'Encre Noire', family: 'woods', x: 74, y: 22 },
-  { name: 'La Vie est Belle', family: 'gourmand', x: 24, y: 60 },
-  { name: 'Sauvage', family: 'fresh', x: 34, y: 72 },
-  { name: 'N°5', family: 'whiteflower', x: 44, y: 52 },
-  { name: 'Shalimar', family: 'animalic', x: 18, y: 34 },
-  { name: "Terre d'Hermès", family: 'citrus', x: 55, y: 66 },
-  { name: 'Aventus', family: 'fresh', x: 68, y: 48 },
-  { name: 'Sycomore', family: 'woods', x: 63, y: 16 },
-  { name: 'Flowerbomb', family: 'gourmand', x: 30, y: 44 },
-]
-
 export interface PyramidTier {
   pos: string
   name: string

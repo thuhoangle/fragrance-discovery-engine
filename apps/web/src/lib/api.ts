@@ -53,6 +53,21 @@ export interface PerfumeApi {
   accords: { name: string; strength: number | null }[]
 }
 
+export interface PerfumeSummaryApi {
+  slug: string
+  name: string
+  brand: string
+  concentration: string | null
+  releaseYear: number | null
+  family: string | null
+}
+
+export interface PerfumesApi {
+  perfumes: PerfumeSummaryApi[]
+  /** requested slugs the corpus does not hold (unknown or merged) */
+  missing: string[]
+}
+
 async function getJson<T>(path: string): Promise<T> {
   const token = await currentAccessToken()
   const headers: Record<string, string> = {}
@@ -75,6 +90,10 @@ export function fetchPerfume(slug: string): Promise<PerfumeApi> {
   return getJson(`/perfumes/${encodeURIComponent(slug)}`)
 }
 
+export function fetchPerfumes(slugs: readonly string[]): Promise<PerfumesApi> {
+  return getJson(`/perfumes?slugs=${slugs.map(encodeURIComponent).join(',')}`)
+}
+
 export function useSimilar(slug: string) {
   return useQuery({
     queryKey: ['similar', slug],
@@ -91,8 +110,6 @@ export function usePerfume(slug: string) {
   })
 }
 
-// The web palette has 7 hues; the domain has 10 pigments. Fruity, leather and
-// amber borrow the nearest hue until the pigment tokens cover them.
 /** A domain pigment id from the API, or null when the corpus row has no known family. */
 export function pigmentOf(family?: string | null): PigmentFamily | null {
   return family && Object.hasOwn(FAMILY_BY_ID, family) ? (family as PigmentFamily) : null
