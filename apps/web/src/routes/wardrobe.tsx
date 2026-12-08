@@ -11,6 +11,8 @@ import {
   type WardrobeItem,
   type WardrobeStatus,
 } from '@/lib/wardrobe'
+import type { WearSummary } from '@/lib/wear-log-draft'
+import { useWearSummary } from '@/lib/wear-logs'
 
 export const Route = createFileRoute('/wardrobe')({
   component: WardrobePage,
@@ -19,6 +21,7 @@ export const Route = createFileRoute('/wardrobe')({
 function WardrobePage() {
   const wardrobe = useWardrobe()
   const mutations = useWardrobeMutations()
+  const wears = useWearSummary()
 
   return (
     <div className="py-16">
@@ -43,6 +46,7 @@ function WardrobePage() {
               <WardrobeCard
                 key={item.id}
                 item={item}
+                wears={wears.bySlug ? (wears.bySlug.get(item.slug) ?? null) : undefined}
                 disabled={mutations.pending}
                 onStatus={(status) => mutations.setStatus({ id: item.id, status })}
                 onRemove={() => mutations.remove(item.id)}
@@ -57,13 +61,23 @@ function WardrobePage() {
   )
 }
 
+const LAST_WORN_FORMAT = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' })
+
+function wearLine(wears: WearSummary | null): string {
+  if (!wears) return 'not worn yet'
+  return `worn ${wears.count}× · last ${LAST_WORN_FORMAT.format(new Date(wears.lastWornAt))}`
+}
+
 function WardrobeCard({
   item,
+  wears,
   disabled,
   onStatus,
   onRemove,
 }: {
   item: WardrobeItem
+  /** undefined while the counts are unknown (loading or failed) */
+  wears: WearSummary | null | undefined
   disabled: boolean
   onStatus: (status: WardrobeStatus) => void
   onRemove: () => void
@@ -100,6 +114,9 @@ function WardrobeCard({
               {item.name}
             </Link>
           </h3>
+          {wears !== undefined && (
+            <p className="mt-2 text-xs text-muted-foreground">{wearLine(wears)}</p>
+          )}
         </div>
         <div className="flex shrink-0 flex-col items-end gap-2">
           <label htmlFor={selectId} className="sr-only">

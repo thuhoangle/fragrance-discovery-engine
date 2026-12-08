@@ -5,6 +5,7 @@ import { RatingControl } from '@/components/rating-control'
 import { SimilarPanel } from '@/components/similar-panel'
 import { Still } from '@/components/still'
 import { WardrobeControl } from '@/components/wardrobe-control'
+import { WearLogPanel } from '@/components/wear-log-panel'
 import {
   toPyramid,
   toSimilarRows,
@@ -50,7 +51,6 @@ function PerfumeBody({
   perfume: PerfumeApi
   similar: ReturnType<typeof useSimilar>
 }) {
-  const [logged, setLogged] = useState(false)
   const [showNotes, setShowNotes] = useState(false)
   const { tiers, more } = toPyramid(perfume.notes)
   const leadAccords = perfume.accords.slice(0, 3).map((a) => a.name)
@@ -94,10 +94,8 @@ function PerfumeBody({
           <div className="mt-6">
             <RatingControl slug={perfume.slug} name={perfume.name} />
           </div>
-          <div className="mt-6 flex flex-wrap justify-center gap-6">
-            <QuietLink onClick={() => setLogged((v) => !v)} pressed={logged}>
-              {logged ? 'logged today ✓' : "log today's wear"} →
-            </QuietLink>
+          <div className="mx-auto mt-8 max-w-md">
+            <WearLogPanel slug={perfume.slug} name={perfume.name} />
           </div>
           <p className="mt-4 text-center font-display text-sm italic text-muted-foreground">
             no perfume vocabulary needed.

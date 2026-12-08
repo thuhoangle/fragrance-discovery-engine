@@ -8,7 +8,7 @@ import { FAMILIES, type PigmentFamily } from '@fde/domain'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSession } from '@/lib/auth'
 import { listStatus } from '@/lib/perfume-list'
-import { supabase } from '@/lib/supabase'
+import { fragranceIdForSlug, requireSupabase } from '@/lib/supabase'
 
 export type WardrobeStatus = Database['public']['Enums']['wardrobe_status']
 
@@ -70,15 +70,8 @@ export function toWardrobeItems(rows: WardrobeRow[]): WardrobeItem[] {
   })
 }
 
-function client() {
-  if (!supabase) {
-    throw new Error('Supabase is not configured: set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY')
-  }
-  return supabase
-}
-
 async function fetchWardrobe(): Promise<WardrobeItem[]> {
-  const { data, error } = await client()
+  const { data, error } = await requireSupabase()
     .from('wardrobe_items')
     .select(WARDROBE_SELECT)
     .order('created_at', { ascending: false })
@@ -87,17 +80,10 @@ async function fetchWardrobe(): Promise<WardrobeItem[]> {
 }
 
 async function addToWardrobe(input: { slug: string; status: WardrobeStatus }): Promise<void> {
-  const db = client()
-  const { data: perfume, error: lookupError } = await db
-    .from('fragrances')
-    .select('id')
-    .eq('slug', input.slug)
-    .maybeSingle()
-  if (lookupError) throw new Error(`finding ${input.slug} failed: ${lookupError.message}`)
-  if (!perfume) throw new Error(`no perfume with slug ${input.slug}`)
-  const { error } = await db
+  const fragranceId = await fragranceIdForSlug(input.slug)
+  const { error } = await requireSupabase()
     .from('wardrobe_items')
-    .insert({ fragrance_id: perfume.id, status: input.status })
+    .insert({ fragrance_id: fragranceId, status: input.status })
   // Already in the wardrobe (e.g. a second tab added it): the refetch shows that row.
   if (error && error.code !== UNIQUE_VIOLATION) {
     throw new Error(`adding ${input.slug} to wardrobe failed: ${error.message}`)
@@ -105,7 +91,7 @@ async function addToWardrobe(input: { slug: string; status: WardrobeStatus }): P
 }
 
 async function setWardrobeStatus(input: { id: string; status: WardrobeStatus }): Promise<void> {
-  const { error } = await client()
+  const { error } = await requireSupabase()
     .from('wardrobe_items')
     .update({ status: input.status })
     .eq('id', input.id)
@@ -113,7 +99,7 @@ async function setWardrobeStatus(input: { id: string; status: WardrobeStatus }):
 }
 
 async function removeFromWardrobe(id: string): Promise<void> {
-  const { error } = await client().from('wardrobe_items').delete().eq('id', id)
+  const { error } = await requireSupabase().from('wardrobe_items').delete().eq('id', id)
   if (error) throw new Error(`removing from wardrobe failed: ${error.message}`)
 }
 

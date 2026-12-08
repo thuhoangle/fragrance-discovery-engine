@@ -18,7 +18,9 @@
  *   3. stamping     — a row inserted without user_id is owned by its creator
  *   4. ratings      — one rating per user × perfume via upsert; only the owner
  *                     can read, change or clear it
- *   5. anon lock    — unauthenticated requests get no data from reference tables
+ *   5. wear logs    — many logs per user × perfume; only the owner can read, edit
+ *                     or delete them, and nobody can file a log under another user
+ *   6. anon lock    — unauthenticated requests get no data from reference tables
  *
  * Exit 0 = all green; 1 = any leak or gate failure. Throwaway data only
  * (emails, one fragrance), removed again at the end; rerunnable (unique suffixes).
@@ -263,12 +265,13 @@ async function main() {
   )
 
   await ratingChecks({ fragranceId, idA, idB, headersA: userHeaders(tokenA), headersB: userHeaders(tokenB) })
+  await wearLogChecks({ fragranceId, idA, idB, headersA: userHeaders(tokenA), headersB: userHeaders(tokenB) })
 
   // --- 4. anon lock: reference tables return ZERO rows without a session ----
   // Supabase auto-grants table-level SELECT to anon for new public tables, so
   // the anon request is 200 — but RLS still filters every row out. An empty
   // body IS the lock; a row would be the leak.
-  console.log('\n4. anon lock:')
+  console.log('\n5. anon lock:')
   const anonRef = await fetch(`${base}/rest/v1/fragrances?select=id&limit=5`, {
     headers: { apikey: anon },
   })
@@ -383,6 +386,100 @@ async function ratingChecks(input: {
   )
   const bStill = await readAs(headersB, 'B reads ratings after A cleared')
   check('B’s rating survives A clearing hers', bStill.length === 1, `B saw ${bStill.length}`)
+}
+
+interface WearLogRow {
+  id: string
+  user_id: string
+  sprays: number | null
+  notes: string | null
+}
+
+/**
+ * Wear logs: several rows per (user, perfume), written the way the SPA does it
+ * (insert, patch by id, delete by id) and invisible / untouchable for anyone but
+ * the owner.
+ */
+async function wearLogChecks(input: {
+  fragranceId: string
+  idA: string
+  idB: string
+  headersA: Record<string, string>
+  headersB: Record<string, string>
+}) {
+  const { fragranceId, idA, idB, headersA, headersB } = input
+  console.log('\n4. wear logs:')
+  const logs = `${base}/rest/v1/wear_logs`
+  const columns = 'select=id,user_id,sprays,notes'
+  const insert = (headers: Record<string, string>, body: object, what: string) =>
+    fetch(logs, {
+      method: 'POST',
+      headers: { ...headers, Prefer: 'return=representation' },
+      body: JSON.stringify([{ fragrance_id: fragranceId, ...body }]),
+    }).then((res) => json<WearLogRow[]>(res, what))
+  const readAs = (headers: Record<string, string>, what: string) =>
+    fetch(`${logs}?${columns}&order=created_at`, { headers }).then((res) =>
+      json<WearLogRow[]>(res, what),
+    )
+  const write = (method: 'PATCH' | 'DELETE', filter: string, headers: Record<string, string>, what: string, body?: object) =>
+    fetch(`${logs}?${filter}`, {
+      method,
+      headers: { ...headers, Prefer: 'return=representation' },
+      body: body ? JSON.stringify(body) : undefined,
+    }).then((res) => json<WearLogRow[]>(res, what))
+
+  const [first] = await insert(headersA, { sprays: 3, notes: 'first wear' }, 'A logs a wear')
+  check('A’s wear log was stamped with A’s user id', first?.user_id === idA, `got ${first?.user_id}`)
+  const [second] = await insert(headersA, { sprays: 2 }, 'A logs a second wear')
+  const aLogs = await readAs(headersA, 'A reads wear logs')
+  check('A can keep several logs for one perfume', aLogs.length === 2, `A saw ${aLogs.length}`)
+
+  const bSees = await readAs(headersB, 'B reads wear logs')
+  check('B cannot see A’s wear logs', bSees.length === 0, `B saw ${bSees.length} rows`)
+
+  const upd = await write('PATCH', `id=eq.${first?.id}`, headersB, 'B tries to edit A’s log', { sprays: 9 })
+  check('B cannot update A’s wear log (0 affected)', upd.length === 0, `returned ${upd.length}`)
+  const del = await write('DELETE', `user_id=eq.${idA}`, headersB, 'B tries to delete A’s logs')
+  check('B cannot delete A’s wear logs (0 deleted)', del.length === 0, `deleted ${del.length}`)
+
+  const forged = await fetch(logs, {
+    method: 'POST',
+    headers: { ...headersB, Prefer: 'return=minimal' },
+    body: JSON.stringify([{ fragrance_id: fragranceId, user_id: idA }]),
+  })
+  check('B cannot insert a wear log owned by A', forged.status >= 400, `HTTP ${forged.status}`)
+
+  const [bLog] = await insert(headersB, { sprays: 1 }, 'B logs its own wear')
+  check('B’s wear log is its own row', bLog?.user_id === idB, `got ${bLog?.user_id}`)
+  const handOff = await fetch(`${logs}?id=eq.${bLog?.id}`, {
+    method: 'PATCH',
+    headers: { ...headersB, Prefer: 'return=minimal' },
+    body: JSON.stringify({ user_id: idA }),
+  })
+  check('B cannot reassign its wear log to A', handOff.status >= 400, `HTTP ${handOff.status}`)
+
+  const aAfter = await readAs(headersA, 'A re-reads wear logs after B’s writes')
+  check(
+    'A’s wear logs are unchanged after B’s writes',
+    aAfter.length === 2 && aAfter[0]?.sprays === 3 && aAfter[1]?.sprays === 2,
+    `A saw ${JSON.stringify(aAfter).slice(0, 160)}`,
+  )
+
+  const edited = await write('PATCH', `id=eq.${first?.id}`, headersA, 'A edits her log', { sprays: 4, notes: null })
+  check(
+    'A can edit her own log, including clearing a field',
+    edited.length === 1 && edited[0]?.sprays === 4 && edited[0]?.notes === null,
+    `returned ${JSON.stringify(edited).slice(0, 120)}`,
+  )
+  const removed = await write('DELETE', `id=eq.${second?.id}`, headersA, 'A deletes her second log')
+  const aLeft = await readAs(headersA, 'A reads wear logs after deleting')
+  check(
+    'A can delete her own log, and only that one',
+    removed.length === 1 && aLeft.length === 1 && aLeft[0]?.id === first?.id,
+    `deleted ${removed.length}, A still sees ${aLeft.length}`,
+  )
+  const bStill = await readAs(headersB, 'B reads wear logs after A’s writes')
+  check('B’s wear log survives A’s edits', bStill.length === 1 && bStill[0]?.sprays === 1, `B saw ${bStill.length}`)
 }
 
 /** Remove this run's users (cascades their rows), fragrance and allowlist entries. */
