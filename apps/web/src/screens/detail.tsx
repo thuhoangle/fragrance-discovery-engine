@@ -3,6 +3,7 @@ import { NotePyramid } from '@/components/note-pyramid'
 import { QuietLink } from '@/components/quiet-link'
 import { SimilarPanel } from '@/components/similar-panel'
 import { Still } from '@/components/still'
+import { WardrobeControl } from '@/components/wardrobe-control'
 import {
   toPyramid,
   toSimilarRows,
@@ -48,7 +49,6 @@ function PerfumeBody({
   perfume: PerfumeApi
   similar: ReturnType<typeof useSimilar>
 }) {
-  const [added, setAdded] = useState(false)
   const [logged, setLogged] = useState(false)
   const [showNotes, setShowNotes] = useState(false)
   const { tiers, more } = toPyramid(perfume.notes)
@@ -87,10 +87,10 @@ function PerfumeBody({
               </QuietLink>
             </div>
           )}
+          <div className="mt-6">
+            <WardrobeControl slug={perfume.slug} name={perfume.name} />
+          </div>
           <div className="mt-6 flex flex-wrap justify-center gap-6">
-            <QuietLink onClick={() => setAdded((v) => !v)} pressed={added}>
-              {added ? 'in your wardrobe ✓' : 'add to wardrobe'} →
-            </QuietLink>
             <QuietLink onClick={() => setLogged((v) => !v)} pressed={logged}>
               {logged ? 'logged today ✓' : "log today's wear"} →
             </QuietLink>

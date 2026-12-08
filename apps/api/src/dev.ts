@@ -7,7 +7,7 @@ import { serve } from '@hono/node-server'
 
 try {
   if (typeof process.loadEnvFile === 'function') {
-    process.loadEnvFile(new URL('../../.env', import.meta.url))
+    process.loadEnvFile(new URL('../../../.env', import.meta.url))
   }
 } catch {
   // no root .env — rely on existing process environment

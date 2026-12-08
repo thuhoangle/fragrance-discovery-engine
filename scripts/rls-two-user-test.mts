@@ -13,12 +13,13 @@
  *
  * What it verifies:
  *   1. invite gate  — a non-allowlisted email cannot sign up
- *   2. isolation    — user A cannot SELECT / UPDATE / DELETE user B's rows
+ *   2. isolation    — user A cannot SELECT / UPDATE / DELETE user B's rows, and
+ *                     cannot insert or reassign a row so another user owns it
  *   3. stamping     — a row inserted without user_id is owned by its creator
  *   4. anon lock    — unauthenticated requests get no data from reference tables
  *
  * Exit 0 = all green; 1 = any leak or gate failure. Throwaway data only
- * (emails, one fragrance); rerunnable (unique suffixes).
+ * (emails, one fragrance), removed again at the end; rerunnable (unique suffixes).
  */
 
 const { SUPABASE_URL: URL, SUPABASE_ANON_KEY: ANON, SUPABASE_SERVICE_KEY: SERVICE } = process.env
@@ -72,6 +73,13 @@ interface WardrobeRow {
   status: string
 }
 
+/** What this run created, so cleanup removes exactly that and nothing older. */
+const created: { userIds: string[]; fragrance: boolean; allowlist: boolean } = {
+  userIds: [],
+  fragrance: false,
+  allowlist: false,
+}
+
 async function main() {
   console.log(`\nRLS two-user test run ${run} against ${base}\n`)
 
@@ -85,6 +93,7 @@ async function main() {
     }),
     'allowlist insert',
   )
+  created.allowlist = true
   console.log('  ✓ allowlisted A + B (stranger left out)')
 
   await json(
@@ -95,6 +104,7 @@ async function main() {
     }),
     'seed fragrance',
   )
+  created.fragrance = true
   const fragranceId = (await json<{ id: string }[]>(
     await fetch(`${base}/rest/v1/fragrances?select=id&slug=eq.${SLUG}`, {
       headers: authHeaders(service),
@@ -112,6 +122,7 @@ async function main() {
       }),
       `admin create ${email}`,
     )
+    created.userIds.push(u.id)
     return u.id as string
   }
   const idA = await adminCreate(EMAIL_A)
@@ -211,6 +222,44 @@ async function main() {
   )
   check('B cannot delete A’s rows (0 deleted)', Array.isArray(del) && del.length === 0, `deleted ${JSON.stringify(del).slice(0, 80)}`)
 
+  // --- writes that would hand a row to someone else must be rejected ------
+  const forged = await fetch(`${base}/rest/v1/wardrobe_items`, {
+    method: 'POST',
+    headers: { ...userHeaders(tokenB), Prefer: 'return=minimal' },
+    body: JSON.stringify([{ fragrance_id: fragranceId, status: 'owned', user_id: idA }]),
+  })
+  check('B cannot insert a row owned by A', forged.status >= 400, `HTTP ${forged.status}`)
+
+  const bOwn = await json<WardrobeRow[]>(
+    await fetch(`${base}/rest/v1/wardrobe_items`, {
+      method: 'POST',
+      headers: { ...userHeaders(tokenB), Prefer: 'return=representation' },
+      body: JSON.stringify([{ fragrance_id: fragranceId, status: 'sample' }]),
+    }),
+    'B inserts own wardrobe row',
+  )
+  const bRow = bOwn[0]
+  check('B’s row was stamped with B’s user id', bRow?.user_id === idB, `got ${bRow?.user_id}`)
+
+  const handOff = await fetch(`${base}/rest/v1/wardrobe_items?id=eq.${bRow?.id}`, {
+    method: 'PATCH',
+    headers: { ...userHeaders(tokenB), Prefer: 'return=minimal' },
+    body: JSON.stringify({ user_id: idA }),
+  })
+  check('B cannot reassign its own row to A', handOff.status >= 400, `HTTP ${handOff.status}`)
+
+  const aAfter = await json<WardrobeRow[]>(
+    await fetch(`${base}/rest/v1/wardrobe_items?select=id,user_id`, {
+      headers: userHeaders(tokenA),
+    }),
+    'A re-reads wardrobe after B’s writes',
+  )
+  check(
+    'A still sees only her one row',
+    aAfter.length === 1 && aAfter[0]?.id === myRow.id,
+    `A saw ${aAfter.length} rows`,
+  )
+
   // --- 4. anon lock: reference tables return ZERO rows without a session ----
   // Supabase auto-grants table-level SELECT to anon for new public tables, so
   // the anon request is 200 — but RLS still filters every row out. An empty
@@ -226,11 +275,46 @@ async function main() {
     `HTTP ${anonRef.status}, rows ${JSON.stringify(anonBody).slice(0, 80)}`,
   )
 
-  console.log(failures === 0 ? '\nALL RLS CHECKS PASSED\n' : `\n${failures} CHECK(S) FAILED\n`)
-  process.exit(failures === 0 ? 0 : 1)
 }
 
-main().catch((err) => {
-  console.error(`\nFATAL: ${err.message}`)
-  process.exit(1)
-})
+/** Remove this run's users (cascades their rows), fragrance and allowlist entries. */
+async function cleanup() {
+  const headers = authHeaders(service)
+  const results: Response[] = []
+  for (const id of created.userIds) {
+    results.push(await fetch(`${base}/auth/v1/admin/users/${id}`, { method: 'DELETE', headers }))
+  }
+  if (created.fragrance) {
+    results.push(
+      await fetch(`${base}/rest/v1/fragrances?slug=eq.${SLUG}`, { method: 'DELETE', headers }),
+    )
+  }
+  if (created.allowlist) {
+    const emails = [EMAIL_A, EMAIL_B].map(encodeURIComponent).join(',')
+    results.push(
+      await fetch(`${base}/rest/v1/invite_allowlist?email=in.(${emails})`, {
+        method: 'DELETE',
+        headers,
+      }),
+    )
+  }
+  const failed = results.filter((res) => !res.ok)
+  if (failed.length > 0) {
+    failures++
+    const detail = failed.map((res) => `${res.url} → ${res.status}`).join('; ')
+    console.error(`  ✗ cleanup: ${detail}`)
+  } else {
+    console.log(`  ✓ cleanup: removed run ${run}'s users, fragrance and allowlist rows`)
+  }
+}
+
+try {
+  await main()
+} catch (err) {
+  failures++
+  console.error(`\nFATAL: ${(err as Error).message}`)
+} finally {
+  await cleanup()
+}
+console.log(failures === 0 ? '\nALL RLS CHECKS PASSED\n' : `\n${failures} CHECK(S) FAILED\n`)
+process.exit(failures === 0 ? 0 : 1)
