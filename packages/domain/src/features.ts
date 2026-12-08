@@ -22,9 +22,11 @@ export const AXIS_LOADINGS = {
     citrus: -0.9, aquatic: -0.8, fresh: -0.7, green: -0.5, fruity: -0.2,
     powdery: 0.3, sweet: 0.5, resinous: 0.6, smoky: 0.5, gourmand: 0.8, oriental: 0.8,
   },
+  // Soapy (fresh, powdery) to skin (animal, creamy). Warm accords stay off this axis
+  // so it does not repeat freshWarm: oriental at +0.6 here made the axes correlate 0.78.
   cleanSensual: {
-    fresh: -0.8, aquatic: -0.7, citrus: -0.4, green: -0.5,
-    powdery: 0.5, creamy: 0.6, gourmand: 0.4, oriental: 0.6, animal: 0.8, smoky: 0.3,
+    aquatic: -0.7, fresh: -0.6, powdery: -0.4, green: -0.3, citrus: -0.2,
+    gourmand: 0.2, smoky: 0.3, creamy: 0.7, animal: 0.9,
   },
 } as const
 

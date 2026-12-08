@@ -6,6 +6,7 @@ import type { WardrobeRow } from '@/lib/wardrobe'
 import type { WearLogRow } from '@/lib/wear-log-draft'
 import { CORPUS, perfumesFor, similarFor, type CorpusPerfume } from './fixtures'
 import { FAKE_SUPABASE_URL } from './env'
+import { MAP } from './map-fixtures'
 
 type Tables = Database['public']['Tables']
 type WardrobeDbRow = Tables['wardrobe_items']['Row']
@@ -209,6 +210,7 @@ export class MockBackend {
     if (path === 'similarity') {
       return { status: 200, body: similarFor(req.params.get('base') ?? '') }
     }
+    if (path === 'map') return { status: 200, body: MAP }
     if (path === 'perfumes') {
       const slugs = (req.params.get('slugs') ?? '').split(',').filter(Boolean)
       return { status: 200, body: perfumesFor(slugs) }

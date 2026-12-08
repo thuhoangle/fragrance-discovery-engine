@@ -8,6 +8,7 @@ import { rankSimilar, sharedGround } from '@fde/domain'
 import { authGuard, type ApiEnv } from './auth'
 import { getCorpus, type Corpus } from './corpus'
 import { parseSlugs, summariesFor } from './perfumes'
+import { mapFor } from './map'
 
 type AppEnv = { Variables: ApiEnv['Variables'] & { corpus: Corpus } }
 
@@ -47,6 +48,9 @@ app.get('/api/perfumes/:slug', authGuard, withCorpus, (c) => {
   if (!detail) return c.json({ error: 'unknown fragrance', slug }, 404)
   return c.json(detail)
 })
+
+/** Every placed perfume's fresh↔warm / clean↔sensual position, for the scent map. */
+app.get('/api/map', authGuard, withCorpus, (c) => c.json(mapFor(c.get('corpus'))))
 
 /**
  * Neighbours of `base` (a slug), best first, each with its family pigment and
