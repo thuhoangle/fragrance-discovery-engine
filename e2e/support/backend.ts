@@ -6,7 +6,7 @@ import type { WardrobeRow } from '@/lib/wardrobe'
 import type { WearLogRow } from '@/lib/wear-log-draft'
 import { CORPUS, perfumesFor, similarFor, type CorpusPerfume } from './fixtures'
 import { FAKE_SUPABASE_URL } from './env'
-import { MAP } from './map-fixtures'
+import { MAP, MAP_DETAILS } from './map-fixtures'
 
 type Tables = Database['public']['Tables']
 type WardrobeDbRow = Tables['wardrobe_items']['Row']
@@ -216,6 +216,8 @@ export class MockBackend {
       return { status: 200, body: perfumesFor(slugs) }
     }
     const slug = decodeURIComponent(path.replace(/^perfumes\//, ''))
+    const mapDetail = MAP_DETAILS.find((p) => p.slug === slug)
+    if (mapDetail) return { status: 200, body: mapDetail }
     const perfume = CORPUS.find((p) => p.api.slug === slug)
     return perfume ? { status: 200, body: perfume.api } : API_NOT_FOUND
   }
