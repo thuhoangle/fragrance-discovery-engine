@@ -8,8 +8,11 @@ test.beforeEach(async ({ page, backend }) => {
   backend.seedWardrobe(AVENTUS, 'owned')
   await backend.signIn(page)
   await page.goto('/map')
-  // The plot sizes itself after mount: wait for the dots before pointing at them.
-  await expect(page.locator('[role=application] circle')).toHaveCount(MAP.points.length + 1)
+  // The plot sizes itself after mount: wait for the dots before pointing at them. The first
+  // visit compiles the lazy d3 chunk on the dev server, which can outlast the default 5 s.
+  await expect(page.locator('[role=application] circle')).toHaveCount(MAP.points.length + 1, {
+    timeout: 15_000,
+  })
 })
 
 test('places every perfume and rings the wardrobe one', async ({ page }) => {
