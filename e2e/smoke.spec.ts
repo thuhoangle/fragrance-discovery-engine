@@ -59,13 +59,12 @@ test.describe('map', () => {
 })
 
 test.describe('perfume detail', () => {
-  test('opens by slug and says so honestly when the API cannot answer', async ({ page }) => {
+  test('opens by slug and asks a signed-out visitor to sign in', async ({ page }) => {
     await page.goto('/perfume/aventus-creed')
     await expect(page).toHaveURL(/\/perfume\/aventus-creed$/)
-    // CI runs without the API or a session, so the screen must land on its error state.
-    await expect(page.getByRole('heading', { level: 1, name: 'perfume unavailable' })).toBeVisible({
-      timeout: 15_000,
-    })
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'sign in to open this perfume' }),
+    ).toBeVisible({ timeout: 15_000 })
   })
 })
 

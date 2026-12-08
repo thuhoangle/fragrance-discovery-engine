@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { pigmentOf, toPyramid, toSimilarRows, whyForTopMatch } from './api'
+import { ApiError, isUnauthorized, pigmentOf, toPyramid, toSimilarRows } from './api'
 import type { SimilarApiRow } from './api'
 
 const row = (over: Partial<SimilarApiRow>): SimilarApiRow => ({
@@ -13,7 +13,16 @@ const row = (over: Partial<SimilarApiRow>): SimilarApiRow => ({
   raw: 0.82,
   penalty: 0,
   components: { accords: 0.9, notes: 0.8, family: 0.7, dims: 0.9 },
-  why: ['woody', 'sandalwood'],
+  explanation: {
+    shares: {
+      notes: [{ name: 'sandalwood', share: 0.3 }],
+      accords: ['woody'],
+      noteShare: 0.3,
+      accordShare: 0.2,
+    },
+    differs: { dims: [], adds: [], lacks: [] },
+    dataNotes: [],
+  },
   ...over,
 })
 
@@ -52,21 +61,21 @@ describe('toSimilarRows — API neighbour → panel row', () => {
     expect(toSimilarRows([row({ family: 'amber' })])[0]?.family).toBe('amber')
     expect(toSimilarRows([row({ family: 'mystery' })])[0]?.family).toBeNull()
   })
+  it('passes the explanation through untouched', () => {
+    const r = row({})
+    expect(toSimilarRows([r])[0]?.explanation).toBe(r.explanation)
+  })
   it('caps the bar at 100', () => {
     expect(toSimilarRows([row({ raw: 1 })])[0]?.score).toBe(100)
     expect(toSimilarRows([row({ raw: 1.2 })])[0]?.score).toBe(100)
   })
 })
 
-describe('whyForTopMatch — why chips', () => {
-  it('uses the top neighbour’s shared traits', () => {
-    expect(whyForTopMatch([row({ why: ['woody', 'smoky'] })])).toEqual(['woody', 'smoky'])
-  })
-  it('falls back to a friendly line when the engine returns none', () => {
-    expect(whyForTopMatch([row({ why: [] })])).toEqual(['ranked by the domain engine'])
-  })
-  it('returns empty for no neighbours', () => {
-    expect(whyForTopMatch([])).toEqual([])
+describe('isUnauthorized', () => {
+  it('is true only for a 401 ApiError', () => {
+    expect(isUnauthorized(new ApiError('unauthorized', 401))).toBe(true)
+    expect(isUnauthorized(new ApiError('unknown fragrance', 404))).toBe(false)
+    expect(isUnauthorized(new Error('unauthorized'))).toBe(false)
   })
 })
 
