@@ -9,6 +9,7 @@ import { authGuard, type ApiEnv } from './auth'
 import { getCorpus, type Corpus } from './corpus'
 import { parseFilter } from './filters'
 import { parseSlugs, summariesFor } from './perfumes'
+import { mapFor } from './map'
 
 type AppEnv = { Variables: ApiEnv['Variables'] & { corpus: Corpus } }
 
@@ -48,6 +49,9 @@ app.get('/api/perfumes/:slug', authGuard, withCorpus, (c) => {
   if (!detail) return c.json({ error: 'unknown fragrance', slug }, 404)
   return c.json(detail)
 })
+
+/** Every placed perfume's fresh↔warm / clean↔sensual position, for the scent map. */
+app.get('/api/map', authGuard, withCorpus, (c) => c.json(mapFor(c.get('corpus'))))
 
 /** The values each similarity filter can take in the corpus, most common first. */
 app.get('/api/similarity/facets', authGuard, withCorpus, (c) =>

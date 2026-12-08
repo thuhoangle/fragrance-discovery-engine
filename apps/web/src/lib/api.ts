@@ -134,6 +134,27 @@ export function fetchPerfumes(slugs: readonly string[]): Promise<PerfumesApi> {
   return getJson(`/perfumes?slugs=${slugs.map(encodeURIComponent).join(',')}`)
 }
 
+export interface MapPointApi {
+  slug: string
+  name: string
+  brand: string
+  family: string | null
+  /** −1 fresh … +1 warm */
+  freshWarm: number
+  /** −1 soapy … +1 skin-like */
+  cleanSensual: number
+}
+
+export interface MapApi {
+  points: MapPointApi[]
+  extent: { freshWarm: [number, number]; cleanSensual: [number, number] }
+  unplaced: number
+}
+
+export function fetchMap(): Promise<MapApi> {
+  return getJson('/map')
+}
+
 /** The API needs a session: the query waits for one; the user id in the key refetches on sign-in. */
 export function useSimilar(slug: string, userId: string | null, filter: PerfumeFilter = {}) {
   return useQuery({

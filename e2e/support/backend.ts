@@ -6,6 +6,7 @@ import type { WardrobeRow } from '@/lib/wardrobe'
 import type { WearLogRow } from '@/lib/wear-log-draft'
 import { CORPUS, FACETS, perfumesFor, similarFor, type CorpusPerfume } from './fixtures'
 import { FAKE_SUPABASE_URL } from './env'
+import { MAP } from './map-fixtures'
 
 const FILTER_PARAMS = ['family', 'accord', 'note', 'concentration'] as const
 
@@ -218,6 +219,7 @@ export class MockBackend {
       )
       return { status: 200, body: similarFor(req.params.get('base') ?? '', filter) }
     }
+    if (path === 'map') return { status: 200, body: MAP }
     if (path === 'perfumes') {
       const slugs = (req.params.get('slugs') ?? '').split(',').filter(Boolean)
       return { status: 200, body: perfumesFor(slugs) }
