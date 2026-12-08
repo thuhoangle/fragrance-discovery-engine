@@ -1,4 +1,8 @@
-import type { PerfumeApi, PerfumesApi, SimilarApi } from '@/lib/api'
+import type { fetchFacets, PerfumeApi, PerfumesApi, SimilarApi } from '@/lib/api'
+
+// e2e resolves the web app's modules, not the workspace package, so derive the domain types.
+type PerfumeFilter = SimilarApi['filter']
+type Facets = Awaited<ReturnType<typeof fetchFacets>>
 
 /** One corpus perfume as both the API serves it and the reference tables hold it. */
 export interface CorpusPerfume {
@@ -89,10 +93,47 @@ export const AVENTUS_NEIGHBOURS: SimilarApi['rows'] = [
   },
 ]
 
-export function similarFor(slug: string): SimilarApi {
+type SimilarRowApi = SimilarApi['rows'][number]
+
+/** A stand-in for the domain filter, over what a row carries (shared and added traits). */
+function rowMatches(row: SimilarRowApi, filter: PerfumeFilter): boolean {
+  const { shares, differs } = row.explanation
+  const accords = [...shares.accords, ...differs.adds.filter((t) => t.kind === 'accord').map((t) => t.name)]
+  const notes = shares.notes.map((n) => n.name)
+  return (
+    (!filter.family || row.family === filter.family) &&
+    (!filter.concentration || row.concentration?.toLowerCase() === filter.concentration.toLowerCase()) &&
+    (!filter.accord || accords.includes(filter.accord)) &&
+    (!filter.note || notes.includes(filter.note.trim().toLowerCase()))
+  )
+}
+
+export function similarFor(slug: string, filter: PerfumeFilter = {}): SimilarApi {
   const base = CORPUS.find((p) => p.api.slug === slug)
-  const rows = slug === AVENTUS.api.slug ? AVENTUS_NEIGHBOURS : []
-  return { base: slug, baseName: base?.api.name ?? slug, count: rows.length, rows }
+  const all = slug === AVENTUS.api.slug ? AVENTUS_NEIGHBOURS : []
+  const rows = all.filter((row) => rowMatches(row, filter))
+  return {
+    base: slug,
+    baseName: base?.api.name ?? slug,
+    filter,
+    candidates: rows.length,
+    count: rows.length,
+    rows,
+  }
+}
+
+export const FACETS: Facets = {
+  families: [{ value: 'woods', count: 2 }],
+  accords: [
+    { value: 'woody', count: 2 },
+    { value: 'fruity', count: 1 },
+    { value: 'leather', count: 1 },
+  ],
+  concentrations: [{ value: 'edp', count: 2 }],
+  notes: [
+    { value: 'birch', count: 1 },
+    { value: 'pineapple', count: 1 },
+  ],
 }
 
 export function perfumesFor(slugs: string[]): PerfumesApi {

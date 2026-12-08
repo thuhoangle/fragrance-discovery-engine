@@ -34,3 +34,41 @@ test('similar panel explains each neighbour with shares, differences and data no
   )
   expect(backend.writes()).toEqual([])
 })
+
+test('filters narrow the similar list, live in the URL and clear again', async ({ page, backend }) => {
+  await backend.signIn(page)
+  await page.goto(`/perfume/${AVENTUS.api.slug}`)
+  const names = page.getByRole('link', { name: /Club de Nuit Intense Man|Explorer/ })
+  await expect(names).toHaveCount(2)
+
+  await page.getByRole('button', { name: 'filter →' }).click()
+  const form = page.getByRole('form', { name: 'Filter similar perfumes' })
+  await form.getByLabel('accord').selectOption('leather')
+  await expect(page).toHaveURL(/[?&]accord=leather/)
+  await expect(names).toHaveText(['Club de Nuit Intense Man'])
+  await expect(page.getByText('1 perfume matches')).toBeVisible()
+  const lastCall = backend.requests.filter((r) => r.target === 'api/similarity').at(-1)
+  expect(lastCall?.params.get('accord')).toBe('leather')
+
+  await page.getByRole('button', { name: 'remove accord: leather' }).click()
+  await expect(names).toHaveCount(2)
+  await expect(page).not.toHaveURL(/accord=/)
+
+  await form.getByLabel('note').fill('pineapple')
+  await form.getByLabel('note').press('Enter')
+  await expect(page).toHaveURL(/[?&]note=pineapple/)
+  await expect(names).toHaveText(['Club de Nuit Intense Man'])
+})
+
+test('a filtered link opens with the filter applied, and an empty result says so', async ({
+  page,
+  backend,
+}) => {
+  await backend.signIn(page)
+  await page.goto(`/perfume/${AVENTUS.api.slug}?family=citrus`)
+  await expect(page.getByText('nothing in the catalogue matches these filters')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'remove family: Citrus' })).toBeVisible()
+  await expect(page.getByText('no neighbours to compare yet.')).toBeVisible()
+  await page.getByRole('button', { name: 'remove family: Citrus' }).click()
+  await expect(page.getByRole('link', { name: 'Explorer' })).toBeVisible()
+})

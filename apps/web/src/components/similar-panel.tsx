@@ -1,74 +1,102 @@
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
+import { isEmptyFilter, type PerfumeFilter } from '@fde/domain'
 import type { SimilarRow } from '@/data'
 import { MatchWhy } from '@/components/match-why'
 import { QuietLink } from '@/components/quiet-link'
+import { SimilarFilters } from '@/components/similar-filters'
 import { FAMILY_PIGMENT_BG } from '@/lib/pigments'
+import { matchSummary } from '@/lib/similar-filter'
 import { cn } from '@/lib/utils'
 
 interface SimilarPanelProps {
   rows: SimilarRow[]
   baseName: string
+  filter: PerfumeFilter
+  onFilterChange: (next: PerfumeFilter) => void
+  /** perfumes that passed the filter, or null before the first answer */
+  candidates: number | null
+  /** a newer list (e.g. for a changed filter) is on its way */
+  refreshing: boolean
 }
 
-export function SimilarPanel({ rows, baseName }: SimilarPanelProps) {
+export function SimilarPanel({
+  rows,
+  baseName,
+  filter,
+  onFilterChange,
+  candidates,
+  refreshing,
+}: SimilarPanelProps) {
   const [expanded, setExpanded] = useState(false)
   const [showNumbers, setShowNumbers] = useState(false)
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null)
   const visible = expanded ? rows : rows.slice(0, 4)
   const selected = rows.find((r) => r.slug === selectedSlug) ?? rows[0]
+  const summary =
+    candidates === null ? null : matchSummary(!isEmptyFilter(filter), candidates, rows.length)
 
   return (
     <div className="flex flex-col border-t border-border pt-6 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
       <div className="mb-3 flex items-baseline justify-between text-[10px] uppercase tracking-[0.28em] text-muted-foreground">
         <span>Similar — closest first</span>
-        <span>{rows.length} matches</span>
+        <span>
+          {rows.length} {rows.length === 1 ? 'match' : 'matches'}
+        </span>
       </div>
-      {visible.map((row) => {
-        const isSelected = row.slug === selected?.slug
-        return (
-          <div key={row.slug} className="border-b border-border py-3">
-            <div className="flex items-center gap-3">
-              <i
-                aria-hidden="true"
-                className={`size-[11px] shrink-0 rounded-full ring-1 ring-ink/30 ${
-                  row.family ? FAMILY_PIGMENT_BG[row.family] : 'bg-transparent'
-                }`}
-              />
-              <Link
-                to="/perfume/$slug"
-                params={{ slug: row.slug }}
-                className="flex-1 font-display text-lg leading-tight hover:text-stone"
-              >
-                {row.name}
-              </Link>
-              <span className="text-[10px] text-muted-foreground">
-                {showNumbers ? `${row.score}/100` : row.closeness}
-              </span>
+      <SimilarFilters filter={filter} onChange={onFilterChange} />
+      {summary && (
+        <p aria-live="polite" className="mb-2 text-[10px] italic text-muted-foreground">
+          {summary}
+        </p>
+      )}
+      <div aria-busy={refreshing} className={cn(refreshing && 'opacity-60')}>
+        {visible.map((row) => {
+          const isSelected = row.slug === selected?.slug
+          return (
+            <div key={row.slug} className="border-b border-border py-3">
+              <div className="flex items-center gap-3">
+                <i
+                  aria-hidden="true"
+                  className={`size-[11px] shrink-0 rounded-full ring-1 ring-ink/30 ${
+                    row.family ? FAMILY_PIGMENT_BG[row.family] : 'bg-transparent'
+                  }`}
+                />
+                <Link
+                  to="/perfume/$slug"
+                  params={{ slug: row.slug }}
+                  className="flex-1 font-display text-lg leading-tight hover:text-stone"
+                >
+                  {row.name}
+                </Link>
+                <span className="text-[10px] text-muted-foreground">
+                  {showNumbers ? `${row.score}/100` : row.closeness}
+                </span>
+              </div>
+              <div className="ml-6 mt-2 h-[3px] bg-border">
+                <div className="h-full bg-ink" style={{ width: `${row.score}%` }} />
+              </div>
+              <div className="ml-6 mt-1 flex items-baseline justify-between gap-3">
+                <p className="text-[9px] uppercase tracking-[0.18em] text-muted-foreground">
+                  {row.brand}
+                </p>
+                <button
+                  type="button"
+                  aria-pressed={isSelected}
+                  aria-label={`why ${row.name} matches`}
+                  onClick={() => setSelectedSlug(row.slug)}
+                  className={cn(
+                    'text-[9px] uppercase tracking-[0.18em] underline-offset-4 hover:underline',
+                    isSelected ? 'font-medium text-ink' : 'text-muted-foreground',
+                  )}
+                >
+                  {isSelected ? 'why ↓' : 'why'}
+                </button>
+              </div>
             </div>
-            <div className="ml-6 mt-2 h-[3px] bg-border">
-              <div className="h-full bg-ink" style={{ width: `${row.score}%` }} />
-            </div>
-            <div className="ml-6 mt-1 flex items-baseline justify-between gap-3">
-              <p className="text-[9px] uppercase tracking-[0.18em] text-muted-foreground">
-                {row.brand}
-              </p>
-              <button
-                type="button"
-                aria-pressed={isSelected}
-                aria-label={`why ${row.name} matches`}
-                onClick={() => setSelectedSlug(row.slug)}
-                className={cn(
-                  'text-[9px] uppercase tracking-[0.18em] underline-offset-4 hover:underline',
-                  isSelected ? 'font-medium text-ink' : 'text-muted-foreground',
-                )}
-              >
-                {isSelected ? 'why ↓' : 'why'}
-              </button>
-            </div>
-          </div>
-        )
-      })}
+          )
+        })}
+      </div>
       <div className="mt-auto border-t border-ink pt-4">
         {selected ? (
           <MatchWhy row={selected} baseName={baseName} />
