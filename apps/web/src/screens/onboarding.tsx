@@ -29,6 +29,7 @@ export function OnboardingScreen({ onFinish }: { onFinish: () => void }) {
   const [index, setIndex] = useState(0)
   // This visit's answers, shown before the refetch lands; saved ratings fill the rest.
   const [answers, setAnswers] = useState<Record<string, RatingValue>>({})
+  const [saveError, setSaveError] = useState<Error | null>(null)
   const perfumes = starter.perfumes
   const total = starter.status === 'ready' ? perfumes.length : STARTER_SLUGS.length
   const bloomFamily = perfumes[Math.max(0, index - 1)]?.family ?? null
@@ -48,11 +49,20 @@ export function OnboardingScreen({ onFinish }: { onFinish: () => void }) {
   const rate = (slug: string, value: RatingValue) => {
     setAnswers((current) => ({ ...current, [slug]: value }))
     if (value !== 'notyet' && value !== savedVerdict(slug)) {
-      mutations.rate({ slug, verdict: value })
+      setSaveError(null)
+      void mutations.rate({ slug, verdict: value }).then((error) => {
+        if (!error) return
+        // Fall back to whatever the server holds, so a lost save isn't counted.
+        setAnswers((current) => {
+          const { [slug]: _failed, ...rest } = current
+          return rest
+        })
+        setSaveError(error)
+      })
     }
     setIndex((current) => current + 1)
   }
-  const problem = mutations.error ?? (saved.status === 'error' ? saved.error : null)
+  const problem = saveError ?? (saved.status === 'error' ? saved.error : null)
 
   if (starter.status === 'ready' && index >= perfumes.length) {
     return (

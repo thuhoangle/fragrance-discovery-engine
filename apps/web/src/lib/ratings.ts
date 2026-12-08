@@ -143,9 +143,16 @@ export function useRatingMutations() {
   // Clear the other mutation so `error` always belongs to the latest action.
   const resetAll = () => mutations.forEach((m) => m.reset())
   return {
-    rate: (input: { slug: string; verdict: Verdict }) => {
+    /**
+     * Resolves with this call's own error (or null). A newer call detaches the
+     * observer from an older one in flight, so `error` alone can miss a failure.
+     */
+    rate: (input: { slug: string; verdict: Verdict }): Promise<Error | null> => {
       resetAll()
-      rate.mutate(input)
+      return rate.mutateAsync(input).then(
+        () => null,
+        (err: unknown) => (err instanceof Error ? err : new Error(String(err))),
+      )
     },
     clear: (fragranceId: string) => {
       resetAll()
