@@ -56,7 +56,13 @@ describe('dimBars', () => {
   it('signs the bar toward the high end and caps it at one axis unit', () => {
     expect(dimBars(explanation())).toEqual([
       { key: 'freshWarm', low: 'fresh', high: 'warm', text: 'warmer +0.40', percent: 40 },
-      { key: 'cleanSensual', low: 'clean', high: 'sensual', text: 'cleaner −1.60', percent: -100 },
+      {
+        key: 'cleanSensual',
+        low: 'clean',
+        high: 'sensual',
+        text: 'cleaner −1.60',
+        percent: -100,
+      },
     ])
   })
 })
