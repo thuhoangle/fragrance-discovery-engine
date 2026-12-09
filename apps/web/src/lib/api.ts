@@ -94,11 +94,17 @@ export function isUnauthorized(error: unknown): boolean {
   return error instanceof ApiError && error.status === 401
 }
 
-async function getJson<T>(path: string): Promise<T> {
+async function requestJson<T>(path: string, body?: unknown): Promise<T> {
   const token = await currentAccessToken()
   const headers: Record<string, string> = {}
   if (token) headers.Authorization = `Bearer ${token}`
-  const res = await fetch(`${API_BASE}${path}`, { headers })
+  const init: RequestInit = { headers }
+  if (body !== undefined) {
+    headers['Content-Type'] = 'application/json'
+    init.method = 'POST'
+    init.body = JSON.stringify(body)
+  }
+  const res = await fetch(`${API_BASE}${path}`, init)
   if (!res.ok) {
     const body = await res.json().catch(() => ({}))
     const { error, detail } = body as { error?: string; detail?: string }
@@ -106,6 +112,14 @@ async function getJson<T>(path: string): Promise<T> {
     throw new ApiError(detail ? `${message}: ${detail}` : message, res.status)
   }
   return res.json() as Promise<T>
+}
+
+function getJson<T>(path: string): Promise<T> {
+  return requestJson(path)
+}
+
+export function postJson<T>(path: string, body: unknown): Promise<T> {
+  return requestJson(path, body)
 }
 
 /** `?base=<slug>` plus the set filter fields, in a stable order. */

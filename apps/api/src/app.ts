@@ -4,10 +4,11 @@
 
 import { Hono } from 'hono'
 import { createMiddleware } from 'hono/factory'
-import { explainMatch, facetsOf, filterPredicate, rankSimilar } from '@fde/domain'
+import { explainMatch, facetsOf, filterPredicate, rankSimilar, tasteProfile } from '@fde/domain'
 import { authGuard, type ApiEnv } from './auth'
 import { getCorpus, type Corpus } from './corpus'
 import { parseFilter } from './filters'
+import { parseProfileRequest } from './profile'
 import { parseSlugs, summariesFor } from './perfumes'
 import { mapFor } from './map'
 
@@ -111,6 +112,20 @@ app.get('/api/similarity', authGuard, withCorpus, (c) => {
     count: rows.length,
     rows,
   })
+})
+
+/**
+ * The caller's taste profile from the ratings and wishlist the SPA read under RLS:
+ * liked and disliked accords with the user's own perfumes behind each, and the
+ * lean on both axes. Below MIN_RATINGS only the count and `needed` come back.
+ */
+app.post('/api/profile', authGuard, withCorpus, async (c) => {
+  const body: unknown = await c.req.json().catch(() => null)
+  const parsed = parseProfileRequest(body)
+  if (!parsed.ok) return c.json({ error: parsed.error }, 400)
+  const { vectorBySlug } = c.get('corpus')
+  const { ratings, wishlist } = parsed.request
+  return c.json(tasteProfile(ratings, wishlist, (slug) => vectorBySlug.get(slug)))
 })
 
 export type ApiApp = typeof app

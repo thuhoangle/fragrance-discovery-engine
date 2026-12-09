@@ -14,8 +14,8 @@ export const AXIS_WORDS: Record<MapAxis, AxisWords> = {
 }
 
 /** Below this the two sit level on an axis; above the second step the gap is large. */
-const LEVEL = 0.08
-const LARGE = 0.25
+export const LEVEL = 0.08
+export const LARGE = 0.25
 
 /** "Santal 33 is a little warmer", in plain words, from B's side. */
 export function deltaWords(delta: AxisDelta, nameB: string): string {
