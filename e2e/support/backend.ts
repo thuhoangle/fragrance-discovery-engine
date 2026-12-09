@@ -1,5 +1,12 @@
 import { test as base, expect, type Page, type Request, type Route } from '@playwright/test'
-import { buildFeatures, tasteProfile, wearInsights, type FeatureVector } from '@fde/domain'
+import {
+  buildFeatures,
+  buildNameIndex,
+  searchNames,
+  tasteProfile,
+  wearInsights,
+  type FeatureVector,
+} from '@fde/domain'
 import type { Database } from '@db/database'
 import type { CorpusReviewApi } from '@/lib/api'
 import type { AuthState } from '@/lib/auth'
@@ -85,6 +92,10 @@ function eqFilters(params: URLSearchParams): Map<string, string> | null {
 const WARDROBE_SELECT = 'id,status,created_at,fragrances(slug,name,brands(name),families(name))'
 const RATINGS_SELECT = 'fragrance_id,score,updated_at,fragrances(slug)'
 const SUBMISSIONS_SELECT = 'id,name,brand,base_notes,submitted_accords,status,created_at'
+
+const NAME_INDEX = buildNameIndex(
+  CORPUS.map(({ api }) => ({ slug: api.slug, name: api.name, brand: api.brand, family: api.family })),
+)
 
 const VECTORS: ReadonlyMap<string, FeatureVector> = new Map(
   buildFeatures(
@@ -309,6 +320,7 @@ export class MockBackend {
       return { status: 200, body: similarFor(req.params.get('base') ?? '', filter) }
     }
     if (path === 'map') return { status: 200, body: MAP }
+    if (path === 'search/names') return this.nameSearch(req)
     if (path === 'perfumes') {
       const slugs = (req.params.get('slugs') ?? '').split(',').filter(Boolean)
       return { status: 200, body: perfumesFor(slugs) }
@@ -318,6 +330,22 @@ export class MockBackend {
     if (mapDetail) return { status: 200, body: mapDetail }
     const perfume = CORPUS.find((p) => p.api.slug === slug)
     return perfume ? { status: 200, body: perfume.api } : API_NOT_FOUND
+  }
+
+  /** The domain name search over the fixture corpus, shaped like `GET /api/search/names`. */
+  private nameSearch(req: RecordedRequest): Reply {
+    const family = req.params.get('family') ?? undefined
+    const limit = Number(req.params.get('limit') ?? '10')
+    const search = searchNames(NAME_INDEX, req.params.get('q') ?? '', {
+      limit,
+      ...(family && { family }),
+    })
+    const summaries = perfumesFor(search.matches.map((m) => m.slug)).perfumes
+    const results = search.matches.flatMap(({ slug, score }) => {
+      const summary = summaries.find((p) => p.slug === slug)
+      return summary ? [{ ...summary, score }] : []
+    })
+    return { status: 200, body: { results, total: search.total, confident: search.confident } }
   }
 
   /** The real domain math over the fixture corpus, as the API runs it over the live one. */
