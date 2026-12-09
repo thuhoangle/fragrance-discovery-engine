@@ -36,5 +36,9 @@ export default defineConfig({
       testMatch: 'flows/*.spec.ts',
       use: { ...devices['iPhone 13'], browserName: 'chromium' },
     },
+    // Frame-time numbers, not a pass/fail gate: shared CI runners make them noise.
+    ...(process.env.PERF
+      ? [{ name: 'perf', testMatch: 'perf/*.spec.ts', use: { ...devices['Desktop Chrome'] } }]
+      : []),
   ],
 })
