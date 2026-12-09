@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils'
 
 interface SimilarPanelProps {
   rows: SimilarRow[]
+  baseSlug: string
   baseName: string
   filter: PerfumeFilter
   onFilterChange: (update: FilterUpdate) => void
@@ -22,6 +23,7 @@ interface SimilarPanelProps {
 
 export function SimilarPanel({
   rows,
+  baseSlug,
   baseName,
   filter,
   onFilterChange,
@@ -114,6 +116,13 @@ export function SimilarPanel({
           <QuietLink onClick={() => setShowNumbers((v) => !v)} pressed={showNumbers}>
             {showNumbers ? 'hide numbers' : 'show numbers'} →
           </QuietLink>
+          <Link
+            to="/discover"
+            search={{ like: baseSlug }}
+            className="text-[10px] uppercase tracking-[0.26em] underline decoration-ink/40 underline-offset-4 hover:decoration-ink"
+          >
+            like this, but… →
+          </Link>
         </div>
       </div>
     </div>

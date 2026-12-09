@@ -2,10 +2,12 @@ import { test as base, expect, type Page, type Request, type Route } from '@play
 import {
   buildFeatures,
   buildNameIndex,
+  runQuery,
   searchNames,
   tasteProfile,
   wearInsights,
   type FeatureVector,
+  type ParsedQuery,
 } from '@fde/domain'
 import type { Database } from '@db/database'
 import type { CorpusReviewApi } from '@/lib/api'
@@ -307,6 +309,7 @@ export class MockBackend {
   private api(req: RecordedRequest, path: string): Reply {
     if (req.method === 'POST' && path === 'profile') return this.profile(req)
     if (req.method === 'POST' && path === 'insights') return this.insights(req)
+    if (req.method === 'POST' && path === 'search') return this.discover(req)
     if (req.method !== 'GET') return NOT_FOUND
     if (path === 'admin/review') return this.isAdmin ? { status: 200, body: this.review } : FORBIDDEN
     if (path === 'similarity/facets') return { status: 200, body: FACETS }
@@ -346,6 +349,33 @@ export class MockBackend {
       return summary ? [{ ...summary, score }] : []
     })
     return { status: 200, body: { results, total: search.total, confident: search.confident } }
+  }
+
+  /** The domain query engine over the fixture corpus, shaped like `POST /api/search`. */
+  private discover(req: RecordedRequest): Reply {
+    const result = runQuery(req.body as ParsedQuery, {
+      vectors: [...VECTORS.values()],
+      vectorBySlug: VECTORS,
+      nameIndex: NAME_INDEX,
+    })
+    const cardOf = (slug: string) => {
+      const summary = perfumesFor([slug]).perfumes[0]
+      const vector = VECTORS.get(slug)
+      return summary && vector ? { ...summary, accords: Object.keys(vector.accords) } : null
+    }
+    const withCards = <T extends { slug: string }>(rows: T[]) =>
+      rows.flatMap((row) => {
+        const card = cardOf(row.slug)
+        return card ? [{ ...card, ...row }] : []
+      })
+    if (result.status === 'ok') {
+      const anchor = result.anchor === null ? null : cardOf(result.anchor)
+      return { status: 200, body: { ...result, anchor, rows: withCards(result.rows) } }
+    }
+    if (result.status === 'pick-anchor') {
+      return { status: 200, body: { ...result, choices: withCards(result.choices) } }
+    }
+    return { status: 200, body: result }
   }
 
   /** The real domain math over the fixture corpus, as the API runs it over the live one. */

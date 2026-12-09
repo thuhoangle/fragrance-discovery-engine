@@ -4,8 +4,9 @@
  * table, so the values the app writes are defined here once.
  */
 
-export const SEASONS = ['spring', 'summer', 'autumn', 'winter'] as const
-export type Season = (typeof SEASONS)[number]
+import { SEASONS, type Season } from '@fde/domain'
+
+export { SEASONS, type Season }
 
 export const OCCASIONS = ['everyday', 'work', 'date', 'evening', 'event', 'home'] as const
 export type Occasion = (typeof OCCASIONS)[number]
