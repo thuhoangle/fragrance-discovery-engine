@@ -80,12 +80,14 @@ function Insights({ profile, wishlistCount }: { profile: TasteProfile; wishlistC
       )}
       {quiet ? (
         <p className="mt-8 max-w-[60ch] text-sm text-muted-foreground">
-          your ratings so far are all “meh”, so they pull your taste no way yet. A love or a
-          dislike will.
+          your ratings so far pull your taste no way yet: they are “meh”, or loves and dislikes
+          that cancel out. Another love or dislike will tip it.
         </p>
       ) : (
         <div className="mt-10 grid gap-12 sm:grid-cols-2">
-          <PullList id="drawn-to" title="drawn to" pulls={profile.liked} />
+          {profile.liked.length > 0 && (
+            <PullList id="drawn-to" title="drawn to" pulls={profile.liked} />
+          )}
           {profile.disliked.length > 0 && (
             <PullList id="steer-away" title="steer away from" pulls={profile.disliked} />
           )}

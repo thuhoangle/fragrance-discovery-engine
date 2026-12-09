@@ -4,7 +4,7 @@
  * vector. The request sits in the query key, so a new rating refetches.
  */
 import type { AccordSource, MapAxis, TasteProfile } from '@fde/domain'
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { isUnauthorized, postJson } from '@/lib/api'
 import { useSession } from '@/lib/auth'
 import { AXIS_WORDS, LARGE, LEVEL } from '@/lib/compare'
@@ -62,7 +62,9 @@ export function useProfile() {
     queryFn: () => fetchProfile(request),
     enabled: userId !== null && inputsReady,
     retry: (count, error) => !isUnauthorized(error) && count < 1,
-    placeholderData: keepPreviousData,
+    // Keep the last profile while a new rating refetches, but never another account's.
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[1] === userId ? previous : undefined,
   })
   const status = profileStatus({
     sources: [ratings.status, wardrobe.status],

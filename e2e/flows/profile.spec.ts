@@ -63,3 +63,14 @@ test('a failed profile request says so', async ({ page, backend }) => {
   await page.goto('/profile')
   await expect(page.getByRole('alert')).toContainText('profile unavailable')
 })
+
+test('with only dislikes, the profile shows what to steer away from and no empty list', async ({
+  page,
+  backend,
+}) => {
+  ;[...WOODY, ...GOURMAND].forEach((perfume) => backend.seedRating(perfume, -2))
+  await backend.signIn(page)
+  await page.goto('/profile')
+  await expect(page.getByRole('region', { name: 'steer away from' })).toContainText('woody')
+  await expect(page.getByRole('region', { name: 'drawn to' })).toHaveCount(0)
+})
