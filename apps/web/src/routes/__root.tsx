@@ -1,5 +1,7 @@
 import { createRootRoute, Link, Outlet } from '@tanstack/react-router'
 import { QueryClientProvider } from '@tanstack/react-query'
+import { sessionIsAdmin } from '@/lib/admin'
+import { useSession } from '@/lib/auth'
 import { queryClient } from '@/lib/query'
 
 const NAV = [
@@ -30,9 +32,13 @@ function BrandMark() {
 }
 
 function ShellNav() {
+  const { session } = useSession()
+  const items = sessionIsAdmin(session?.user.app_metadata)
+    ? [...NAV, { to: '/admin', label: 'Admin' } as const]
+    : NAV
   return (
     <nav className="flex flex-wrap items-center gap-6">
-      {NAV.map((item) => (
+      {items.map((item) => (
         <Link
           key={item.to}
           to={item.to}
