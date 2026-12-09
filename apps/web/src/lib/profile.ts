@@ -15,6 +15,8 @@ import { useWardrobe, type WardrobeItem } from '@/lib/wardrobe'
 export interface ProfileRequest {
   ratings: { slug: string; score: number }[]
   wishlist: string[]
+  /** the rest of the wardrobe: kept off "for you", no pull on the taste */
+  wardrobe: string[]
 }
 
 /** Sorted by slug, so the same ratings always make the same query key. */
@@ -26,6 +28,10 @@ export function toProfileRequest(ratings: UserRating[], wardrobe: WardrobeItem[]
       .sort((a, b) => bySlug(a.slug, b.slug)),
     wishlist: wardrobe
       .filter((item) => item.status === 'wishlist')
+      .map((item) => item.slug)
+      .sort(bySlug),
+    wardrobe: wardrobe
+      .filter((item) => item.status !== 'wishlist')
       .map((item) => item.slug)
       .sort(bySlug),
   }
@@ -101,6 +107,11 @@ export function leanWords(lean: { freshWarm: number; cleanSensual: number }): st
 export function sourceVerdict(source: AccordSource): string {
   if (source.source === 'wishlist') return 'on your wishlist'
   return verdictFromScore(source.weight) ?? 'rated'
+}
+
+/** "love", "like": the verb for a perfume cited as the reason for a suggestion. */
+export function becauseVerb(source: AccordSource): string {
+  return source.weight >= 2 ? 'love' : 'like'
 }
 
 /** "from 8 ratings and 2 on your wishlist", leaving out an empty wishlist. */

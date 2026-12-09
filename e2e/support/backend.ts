@@ -99,7 +99,11 @@ const VECTORS: ReadonlyMap<string, FeatureVector> = new Map(
       },
       accords: api.accords.map((a) => a.name),
     })),
-  ).vectors.map((v) => [v.perfume.id, v]),
+  ).vectors.map((v, i) => {
+    // As the API does: the DB pigment, not the accord-derived guess.
+    const family = CORPUS[i]?.api.family
+    return [v.perfume.id, { ...v, family: family ?? undefined }]
+  }),
 )
 
 const wantsRows = (prefer: string | null) => prefer?.includes('return=representation') ?? false
@@ -295,9 +299,21 @@ export class MockBackend {
 
   /** The real domain math over the fixture corpus, as the API runs it over the live one. */
   private profile(req: RecordedRequest): Reply {
-    const body = req.body as { ratings: { slug: string; score: number }[]; wishlist: string[] }
+    const body = req.body as {
+      ratings: { slug: string; score: number }[]
+      wishlist: string[]
+      wardrobe: string[]
+    }
     const ratings = body.ratings.map((r) => ({ id: r.slug, score: r.score }))
-    return { status: 200, body: tasteProfile(ratings, body.wishlist, (id) => VECTORS.get(id)) }
+    const lookup = (id: string) => VECTORS.get(id)
+    const profile = tasteProfile(
+      ratings,
+      body.wishlist,
+      lookup,
+      [...VECTORS.values()],
+      body.wardrobe,
+    )
+    return { status: 200, body: profile }
   }
 
   private auth(req: RecordedRequest, path: string, signedIn: boolean): Reply {

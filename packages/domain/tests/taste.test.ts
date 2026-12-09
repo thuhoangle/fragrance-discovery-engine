@@ -176,6 +176,7 @@ describe('tasteProfile', () => {
       liked: [],
       disliked: [],
       lean: null,
+      forYou: [],
     })
   })
 

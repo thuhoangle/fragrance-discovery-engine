@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   basisWords,
+  becauseVerb,
   leanWords,
   profileStatus,
   sharePercent,
@@ -27,7 +28,7 @@ const item = (slug: string, status: WardrobeItem['status']): WardrobeItem => ({
 })
 
 describe('toProfileRequest', () => {
-  it('sends verdict scores and only wishlist items, sorted by slug', () => {
+  it('splits the wardrobe into wishlist and the rest, sorted by slug', () => {
     const request = toProfileRequest(
       [rating('b', 'dislike'), rating('a', 'love'), rating('c', 'meh')],
       [item('z', 'wishlist'), item('y', 'owned'), item('x', 'wishlist')],
@@ -39,6 +40,7 @@ describe('toProfileRequest', () => {
         { slug: 'c', score: 0 },
       ],
       wishlist: ['x', 'z'],
+      wardrobe: ['y'],
     })
   })
 
@@ -111,5 +113,13 @@ describe('basisWords', () => {
   it('mentions the wishlist only when it has entries', () => {
     expect(basisWords(8, 0)).toBe('from 8 ratings')
     expect(basisWords(1, 2)).toBe('from 1 rating and 2 on your wishlist')
+  })
+})
+
+describe('becauseVerb', () => {
+  const source = { id: 'a', name: 'A', brand: 'B', source: 'rating' as const }
+  it('says love for a love and like for a like', () => {
+    expect(becauseVerb({ ...source, weight: 2 })).toBe('love')
+    expect(becauseVerb({ ...source, weight: 1 })).toBe('like')
   })
 })
