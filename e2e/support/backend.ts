@@ -1,4 +1,5 @@
 import { test as base, expect, type Page, type Request, type Route } from '@playwright/test'
+import { buildFeatures, tasteProfile, type FeatureVector } from '@fde/domain'
 import type { Database } from '@db/database'
 import type { CorpusReviewApi } from '@/lib/api'
 import type { AuthState } from '@/lib/auth'
@@ -85,6 +86,22 @@ const WARDROBE_SELECT = 'id,status,created_at,fragrances(slug,name,brands(name),
 const RATINGS_SELECT = 'fragrance_id,score,updated_at,fragrances(slug)'
 const SUBMISSIONS_SELECT = 'id,name,brand,base_notes,submitted_accords,status,created_at'
 
+const VECTORS: ReadonlyMap<string, FeatureVector> = new Map(
+  buildFeatures(
+    CORPUS.map(({ api }) => ({
+      id: api.slug,
+      brand: api.brand,
+      name: api.name,
+      notes: {
+        top: api.notes.top,
+        middle: [...api.notes.middle, ...api.notes.unspecified],
+        base: api.notes.base,
+      },
+      accords: api.accords.map((a) => a.name),
+    })),
+  ).vectors.map((v) => [v.perfume.id, v]),
+)
+
 const wantsRows = (prefer: string | null) => prefer?.includes('return=representation') ?? false
 
 /**
@@ -127,6 +144,16 @@ export class MockBackend {
       status,
       acquired_on: null,
       created_at: this.tick(),
+    })
+  }
+
+  seedRating(perfume: CorpusPerfume, score: number): void {
+    this.ratings.push({
+      user_id: this.userId,
+      fragrance_id: perfume.id,
+      score,
+      perceived_tags: [],
+      updated_at: this.tick(),
     })
   }
 
@@ -241,6 +268,7 @@ export class MockBackend {
   }
 
   private api(req: RecordedRequest, path: string): Reply {
+    if (req.method === 'POST' && path === 'profile') return this.profile(req)
     if (req.method !== 'GET') return NOT_FOUND
     if (path === 'admin/review') return this.isAdmin ? { status: 200, body: this.review } : FORBIDDEN
     if (path === 'similarity/facets') return { status: 200, body: FACETS }
@@ -263,6 +291,13 @@ export class MockBackend {
     if (mapDetail) return { status: 200, body: mapDetail }
     const perfume = CORPUS.find((p) => p.api.slug === slug)
     return perfume ? { status: 200, body: perfume.api } : API_NOT_FOUND
+  }
+
+  /** The real domain math over the fixture corpus, as the API runs it over the live one. */
+  private profile(req: RecordedRequest): Reply {
+    const body = req.body as { ratings: { slug: string; score: number }[]; wishlist: string[] }
+    const ratings = body.ratings.map((r) => ({ id: r.slug, score: r.score }))
+    return { status: 200, body: tasteProfile(ratings, body.wishlist, (id) => VECTORS.get(id)) }
   }
 
   private auth(req: RecordedRequest, path: string, signedIn: boolean): Reply {
