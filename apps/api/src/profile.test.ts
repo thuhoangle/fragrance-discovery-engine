@@ -28,7 +28,10 @@ describe('parseProfileRequest', () => {
     ['a string score', { ratings: [{ slug: 'a', score: '2' }], wishlist: [] }],
     ['a blank slug', { ratings: [{ slug: '', score: 1 }], wishlist: [] }],
     ['a null rating', { ratings: [null], wishlist: [] }],
-    ['a duplicate rating', { ratings: [{ slug: 'a', score: 1 }, { slug: 'a', score: 2 }], wishlist: [] }],
+    [
+      'a duplicate rating',
+      { ratings: [{ slug: 'a', score: 1 }, { slug: 'a', score: 2 }], wishlist: [] },
+    ],
     ['a non-string wishlist entry', { ratings: [], wishlist: [7] }],
   ])('rejects %s', (_, body) => {
     expect(parseProfileRequest(body)).toMatchObject({ ok: false })

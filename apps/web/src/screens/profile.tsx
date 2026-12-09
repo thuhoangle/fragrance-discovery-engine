@@ -2,6 +2,7 @@ import { MIN_RATINGS, type AccordPull, type TasteProfile } from '@fde/domain'
 import { Link } from '@tanstack/react-router'
 import { SignInCard } from '@/components/sign-in-card'
 import {
+  basisWords,
   leanWords,
   sharePercent,
   sourceVerdict,
@@ -13,10 +14,15 @@ import { cn } from '@/lib/utils'
 const LABEL = 'text-[10px] uppercase tracking-[0.26em] text-muted-foreground'
 
 export function ProfileScreen() {
-  const { status, profile, error } = useProfile()
+  const { status, profile, wishlistCount, error } = useProfile()
   return (
     <div className="py-16">
-      <p className="mb-6 flex items-center gap-4 text-[11px] tracking-[0.3em] text-muted-foreground uppercase">
+      <p
+        className={cn(
+          'mb-6 flex items-center gap-4 text-[11px] tracking-[0.3em]',
+          'text-muted-foreground uppercase',
+        )}
+      >
         03 — profile
         <span className="flex-1 border-t border-border" />
       </p>
@@ -25,7 +31,7 @@ export function ProfileScreen() {
         profile.needed > 0 ? (
           <RateMore profile={profile} />
         ) : (
-          <Insights profile={profile} />
+          <Insights profile={profile} wishlistCount={wishlistCount} />
         )
       ) : (
         <ProfileState status={status} error={error} />
@@ -57,13 +63,15 @@ function RateMore({ profile }: { profile: TasteProfile }) {
         <Link to="/onboarding" className="underline underline-offset-4">
           rate the starter perfumes →
         </Link>
-        <span className="ml-2 text-muted-foreground">or give your verdict on any perfume page.</span>
+        <span className="ml-2 text-muted-foreground">
+          or give your verdict on any perfume page.
+        </span>
       </p>
     </section>
   )
 }
 
-function Insights({ profile }: { profile: TasteProfile }) {
+function Insights({ profile, wishlistCount }: { profile: TasteProfile; wishlistCount: number }) {
   const quiet = profile.liked.length === 0 && profile.disliked.length === 0
   return (
     <>
@@ -84,7 +92,7 @@ function Insights({ profile }: { profile: TasteProfile }) {
         </div>
       )}
       <p className={cn(LABEL, 'mt-12')}>
-        from {profile.ratingCount} ratings and your wishlist
+        {basisWords(profile.ratingCount, wishlistCount)}
         {profile.missing.length > 0 && ` · ${profile.missing.length} no longer in the catalogue`}
       </p>
     </>

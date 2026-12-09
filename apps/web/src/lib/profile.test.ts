@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  basisWords,
   leanWords,
   profileStatus,
   sharePercent,
@@ -103,5 +104,12 @@ describe('sharePercent', () => {
   it('rounds the absolute share and floors at 1%', () => {
     expect(sharePercent(-0.234)).toBe('23%')
     expect(sharePercent(0.001)).toBe('1%')
+  })
+})
+
+describe('basisWords', () => {
+  it('mentions the wishlist only when it has entries', () => {
+    expect(basisWords(8, 0)).toBe('from 8 ratings')
+    expect(basisWords(1, 2)).toBe('from 1 rating and 2 on your wishlist')
   })
 })

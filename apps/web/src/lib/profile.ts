@@ -72,6 +72,7 @@ export function useProfile() {
   return {
     status,
     profile: query.data ?? null,
+    wishlistCount: request.wishlist.length,
     error: ratings.error ?? wardrobe.error ?? query.error,
   }
 }
@@ -98,6 +99,13 @@ export function leanWords(lean: { freshWarm: number; cleanSensual: number }): st
 export function sourceVerdict(source: AccordSource): string {
   if (source.source === 'wishlist') return 'on your wishlist'
   return verdictFromScore(source.weight) ?? 'rated'
+}
+
+/** "from 8 ratings and 2 on your wishlist", leaving out an empty wishlist. */
+export function basisWords(ratingCount: number, wishlistCount: number): string {
+  const ratings = `from ${ratingCount} ${ratingCount === 1 ? 'rating' : 'ratings'}`
+  if (wishlistCount === 0) return ratings
+  return `${ratings} and ${wishlistCount} on your wishlist`
 }
 
 /** A share of the taste as a whole percent, never 0% for a listed accord. */

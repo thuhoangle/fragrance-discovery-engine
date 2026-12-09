@@ -20,7 +20,9 @@ const isSlug = (x: unknown): x is string =>
  * caller's own profile, so it is checked for shape and size, not ownership.
  */
 export function parseProfileRequest(body: unknown): ProfileParse {
-  if (typeof body !== 'object' || body === null) return { ok: false, error: 'body must be an object' }
+  if (typeof body !== 'object' || body === null) {
+    return { ok: false, error: 'body must be an object' }
+  }
   const { ratings, wishlist } = body as Record<string, unknown>
   if (!Array.isArray(ratings) || !Array.isArray(wishlist)) {
     return { ok: false, error: 'ratings and wishlist must be arrays' }
