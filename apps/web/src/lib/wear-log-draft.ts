@@ -176,6 +176,14 @@ export function toWearPayload(draft: WearDraft): PayloadResult {
   }
 }
 
+/** One wear as the slim all-wears query returns it. */
+export interface WearRow {
+  worn_at: string
+  season: string | null
+  occasion: string | null
+  fragrances: { slug: string } | null
+}
+
 export interface WearSummary {
   count: number
   lastWornAt: string
@@ -183,7 +191,7 @@ export interface WearSummary {
 
 /** Wear count and latest wear per perfume slug, from one query of the user's logs. */
 export function summarizeWears(
-  rows: { worn_at: string; fragrances: { slug: string } | null }[],
+  rows: Pick<WearRow, 'worn_at' | 'fragrances'>[],
 ): Map<string, WearSummary> {
   const bySlug = new Map<string, WearSummary>()
   for (const row of rows) {

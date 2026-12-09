@@ -1,11 +1,11 @@
 import { test as base, expect, type Page, type Request, type Route } from '@playwright/test'
-import { buildFeatures, tasteProfile, type FeatureVector } from '@fde/domain'
+import { buildFeatures, tasteProfile, wearInsights, type FeatureVector } from '@fde/domain'
 import type { Database } from '@db/database'
 import type { CorpusReviewApi } from '@/lib/api'
 import type { AuthState } from '@/lib/auth'
 import type { RatingRow } from '@/lib/ratings'
 import type { WardrobeRow } from '@/lib/wardrobe'
-import type { WearLogRow } from '@/lib/wear-log-draft'
+import type { WearLogRow, WearRow } from '@/lib/wear-log-draft'
 import { REVIEW } from './admin-fixtures'
 import { CORPUS, FACETS, perfumesFor, similarFor, type CorpusPerfume } from './fixtures'
 import { FAKE_SUPABASE_URL } from './env'
@@ -74,7 +74,7 @@ function fakeSession(userId: string, email: string): Session {
 function eqFilters(params: URLSearchParams): Map<string, string> | null {
   const filters = new Map<string, string>()
   for (const [key, value] of params) {
-    if (['select', 'order', 'on_conflict', 'columns'].includes(key)) continue
+    if (['select', 'order', 'on_conflict', 'columns', 'offset', 'limit'].includes(key)) continue
     if (!value.startsWith('eq.')) return null
     filters.set(key, value.slice(3))
   }
@@ -105,6 +105,9 @@ const VECTORS: ReadonlyMap<string, FeatureVector> = new Map(
     return [v.perfume.id, { ...v, family: family ?? undefined }]
   }),
 )
+
+/** `max_rows` in supabase/config.jsonc: PostgREST never answers more per request. */
+const MAX_ROWS = 1000
 
 const wantsRows = (prefer: string | null) => prefer?.includes('return=representation') ?? false
 
@@ -148,6 +151,25 @@ export class MockBackend {
       status,
       acquired_on: null,
       created_at: this.tick(),
+    })
+  }
+
+  seedWear(perfume: CorpusPerfume, season: string | null, occasion: string | null): void {
+    const createdAt = this.tick()
+    this.wearLogs.push({
+      id: crypto.randomUUID(),
+      user_id: this.userId,
+      fragrance_id: perfume.id,
+      worn_at: createdAt,
+      created_at: createdAt,
+      temp_c: null,
+      season,
+      occasion,
+      sprays: null,
+      longevity_hours: null,
+      projection: null,
+      rating: null,
+      notes: null,
     })
   }
 
@@ -273,6 +295,7 @@ export class MockBackend {
 
   private api(req: RecordedRequest, path: string): Reply {
     if (req.method === 'POST' && path === 'profile') return this.profile(req)
+    if (req.method === 'POST' && path === 'insights') return this.insights(req)
     if (req.method !== 'GET') return NOT_FOUND
     if (path === 'admin/review') return this.isAdmin ? { status: 200, body: this.review } : FORBIDDEN
     if (path === 'similarity/facets') return { status: 200, body: FACETS }
@@ -314,6 +337,14 @@ export class MockBackend {
       body.wardrobe,
     )
     return { status: 200, body: profile }
+  }
+
+  private insights(req: RecordedRequest): Reply {
+    const { wears } = req.body as {
+      wears: { slug: string; season: string | null; occasion: string | null }[]
+    }
+    const inputs = wears.map((w) => ({ id: w.slug, season: w.season, occasion: w.occasion }))
+    return { status: 200, body: wearInsights(inputs, (id) => VECTORS.get(id)) }
   }
 
   private auth(req: RecordedRequest, path: string, signedIn: boolean): Reply {
@@ -451,10 +482,19 @@ export class MockBackend {
 
   private readWearLogs(req: RecordedRequest, filters: Map<string, string>): Reply {
     const select = req.params.get('select') ?? ''
-    if (select === 'worn_at,fragrances(slug)') {
-      const body: { worn_at: string; fragrances: { slug: string } | null }[] = this.wearLogs.map(
-        (row) => ({ worn_at: row.worn_at, fragrances: this.slugOf(row.fragrance_id) }),
-      )
+    if (select === 'worn_at,season,occasion,fragrances(slug)') {
+      if (req.params.get('order') !== 'id.asc') return NOT_FOUND
+      const offset = Number(req.params.get('offset') ?? 0)
+      const limit = Number(req.params.get('limit') ?? MAX_ROWS)
+      const page = [...this.wearLogs]
+        .sort((a, b) => a.id.localeCompare(b.id))
+        .slice(offset, offset + Math.min(limit, MAX_ROWS))
+      const body: WearRow[] = page.map((row) => ({
+        worn_at: row.worn_at,
+        season: row.season,
+        occasion: row.occasion,
+        fragrances: this.slugOf(row.fragrance_id),
+      }))
       return { status: 200, body }
     }
     const slug = filters.get('fragrances.slug')
