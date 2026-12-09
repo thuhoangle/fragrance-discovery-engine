@@ -94,11 +94,17 @@ export function isUnauthorized(error: unknown): boolean {
   return error instanceof ApiError && error.status === 401
 }
 
-async function getJson<T>(path: string): Promise<T> {
+async function requestJson<T>(path: string, body?: unknown): Promise<T> {
   const token = await currentAccessToken()
   const headers: Record<string, string> = {}
   if (token) headers.Authorization = `Bearer ${token}`
-  const res = await fetch(`${API_BASE}${path}`, { headers })
+  const init: RequestInit = { headers }
+  if (body !== undefined) {
+    headers['Content-Type'] = 'application/json'
+    init.method = 'POST'
+    init.body = JSON.stringify(body)
+  }
+  const res = await fetch(`${API_BASE}${path}`, init)
   if (!res.ok) {
     const body = await res.json().catch(() => ({}))
     const { error, detail } = body as { error?: string; detail?: string }
@@ -106,6 +112,14 @@ async function getJson<T>(path: string): Promise<T> {
     throw new ApiError(detail ? `${message}: ${detail}` : message, res.status)
   }
   return res.json() as Promise<T>
+}
+
+function getJson<T>(path: string): Promise<T> {
+  return requestJson(path)
+}
+
+export function postJson<T>(path: string, body: unknown): Promise<T> {
+  return requestJson(path, body)
 }
 
 /** `?base=<slug>` plus the set filter fields, in a stable order. */
@@ -153,6 +167,28 @@ export interface MapApi {
 
 export function fetchMap(): Promise<MapApi> {
   return getJson('/map')
+}
+
+export interface ReviewRowApi {
+  slug: string
+  name: string
+  brand: string
+  noteCount: number
+}
+
+/** `GET /api/admin/review`: corpus data quality, admin only (403 for anyone else). */
+export interface CorpusReviewApi {
+  counts: { total: number; active: number; pending: number; merged: number }
+  testStubs: ReviewRowApi[]
+  merged: { total: number; dangling: (ReviewRowApi & { mergedInto: string | null })[] }
+  noNotes: ReviewRowApi[]
+  thinNotes: ReviewRowApi[]
+  noConcentration: ReviewRowApi[]
+  noFamily: ReviewRowApi[]
+}
+
+export function fetchAdminReview(): Promise<CorpusReviewApi> {
+  return getJson('/admin/review')
 }
 
 /** The API needs a session: the query waits for one; the user id in the key refetches on sign-in. */

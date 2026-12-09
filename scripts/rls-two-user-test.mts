@@ -21,9 +21,15 @@
  *   5. wear logs    — many logs per user × perfume; only the owner can read, edit
  *                     or delete them, and nobody can file a log under another user
  *   6. anon lock    — unauthenticated requests get no data from reference tables
+ *   7. submissions  — a member reads only their own submissions, edits one only
+ *                     while it is pending and cannot approve it; an admin (role
+ *                     in app_metadata) reads and decides all of them; a role a
+ *                     member writes into user_metadata grants nothing
  *
  * Exit 0 = all green; 1 = any leak or gate failure. Throwaway data only
- * (emails, one fragrance), removed again at the end; rerunnable (unique suffixes).
+ * (three users, one fragrance, their submissions), removed again at the end;
+ * rerunnable (unique suffixes). Section 7 needs migration
+ * 20261210100000_submission_review.sql to be live.
  */
 
 const { SUPABASE_URL: URL, SUPABASE_ANON_KEY: ANON, SUPABASE_SERVICE_KEY: SERVICE } = process.env
@@ -39,8 +45,9 @@ const service = need(SERVICE, 'SUPABASE_SERVICE_KEY')
 const run = Math.random().toString(36).slice(2, 8)
 const EMAIL_A = `rls-a-${run}@test.local`
 const EMAIL_B = `rls-b-${run}@test.local`
+const EMAIL_ADMIN = `rls-admin-${run}@test.local`
 const EMAIL_STRANGER = `rls-stranger-${run}@test.local`
-const PASSWORD = 'rls-test-pw-123'
+const PASSWORD = `rls-${crypto.randomUUID()}`
 const SLUG = `rls-test-${run}`
 
 const json = async <T,>(res: Response, what: string): Promise<T> => {
@@ -89,6 +96,7 @@ async function main() {
 
   // --- setup: allowlist both test users, not the stranger -----------------
   console.log('setup:')
+  // The admin row goes in its own request: PostgREST bulk inserts need matching keys.
   await json(
     await fetch(`${base}/rest/v1/invite_allowlist`, {
       method: 'POST',
@@ -98,7 +106,15 @@ async function main() {
     'allowlist insert',
   )
   created.allowlist = true
-  console.log('  ✓ allowlisted A + B (stranger left out)')
+  await json(
+    await fetch(`${base}/rest/v1/invite_allowlist`, {
+      method: 'POST',
+      headers: { ...authHeaders(service), Prefer: 'return=minimal' },
+      body: JSON.stringify([{ email: EMAIL_ADMIN, role_: 'admin' }]),
+    }),
+    'allowlist admin insert',
+  )
+  console.log('  ✓ allowlisted A + B as members and one admin (stranger left out)')
 
   await json(
     await fetch(`${base}/rest/v1/fragrances`, {
@@ -131,6 +147,7 @@ async function main() {
   }
   const idA = await adminCreate(EMAIL_A)
   const idB = await adminCreate(EMAIL_B)
+  await adminCreate(EMAIL_ADMIN)
 
   const signIn = async (email: string) =>
     json<{ access_token: string }>(
@@ -143,6 +160,7 @@ async function main() {
     )
   const tokenA = (await signIn(EMAIL_A)).access_token
   const tokenB = (await signIn(EMAIL_B)).access_token
+  const tokenAdmin = (await signIn(EMAIL_ADMIN)).access_token
   console.log('  ✓ both invited users can sign in (magic-path via password grant)')
 
   const userHeaders = (token: string) => ({
@@ -282,6 +300,130 @@ async function main() {
     `HTTP ${anonRef.status}, rows ${JSON.stringify(anonBody).slice(0, 80)}`,
   )
 
+  await submissionChecks({
+    idA,
+    idB,
+    headersA: userHeaders(tokenA),
+    headersB: userHeaders(tokenB),
+    headersAdmin: userHeaders(tokenAdmin),
+    signInB: async () => userHeaders((await signIn(EMAIL_B)).access_token),
+  })
+}
+
+interface SubmissionRow {
+  id: string
+  user_id: string
+  name: string
+  status: string
+}
+
+/**
+ * Submissions and the admin review: members see and edit only their own
+ * pending rows; the admin reads and decides every row. Production may hold
+ * real submissions, so the admin's reads are limited to this run's ids.
+ */
+async function submissionChecks(input: {
+  idA: string
+  idB: string
+  headersA: Record<string, string>
+  headersB: Record<string, string>
+  headersAdmin: Record<string, string>
+  signInB: () => Promise<Record<string, string>>
+}) {
+  const { idA, idB, headersA, headersB, headersAdmin } = input
+  console.log('\n6. submissions + admin review:')
+  const subs = `${base}/rest/v1/fragrance_submissions`
+  const submit = (headers: Record<string, string>, name: string) =>
+    fetch(subs, {
+      method: 'POST',
+      headers: { ...headers, Prefer: 'return=representation' },
+      body: JSON.stringify([{ name: `${name} ${run}` }]),
+    }).then((res) => json<SubmissionRow[]>(res, `submit ${name}`))
+  const readAs = (headers: Record<string, string>, query: string, what: string) =>
+    fetch(`${subs}?select=id,user_id,name,status&${query}`, { headers }).then((res) =>
+      json<SubmissionRow[]>(res, what),
+    )
+  const patch = (headers: Record<string, string>, id: string | undefined, body: object) =>
+    fetch(`${subs}?id=eq.${id}`, {
+      method: 'PATCH',
+      headers: { ...headers, Prefer: 'return=representation' },
+      body: JSON.stringify(body),
+    })
+
+  const [subA] = await submit(headersA, 'A suggestion')
+  const [subB] = await submit(headersB, 'B suggestion')
+  check(
+    'submissions are stamped with their author and start pending',
+    subA?.user_id === idA && subB?.user_id === idB && subA.status === 'pending',
+    `got ${JSON.stringify([subA, subB]).slice(0, 160)}`,
+  )
+
+  const preApproved = await fetch(subs, {
+    method: 'POST',
+    headers: { ...headersB, Prefer: 'return=minimal' },
+    body: JSON.stringify([{ name: `B pre-approved ${run}`, status: 'approved' }]),
+  })
+  check('B cannot insert a submission already approved', preApproved.status >= 400, `HTTP ${preApproved.status}`)
+
+  const bSees = await readAs(headersB, '', 'B reads submissions')
+  check('B sees only its own submission', bSees.length === 1 && bSees[0]?.id === subB?.id, `B saw ${bSees.length}`)
+
+  const selfApprove = await patch(headersA, subA?.id, { status: 'approved' })
+  check('A cannot approve her own submission', selfApprove.status >= 400, `HTTP ${selfApprove.status}`)
+
+  const bApproves = await json<SubmissionRow[]>(
+    await patch(headersB, subA?.id, { status: 'approved' }),
+    'B tries to approve A’s submission',
+  )
+  check('B cannot approve A’s submission (0 affected)', bApproves.length === 0, `returned ${bApproves.length}`)
+
+  const forgedRole = await fetch(`${base}/auth/v1/user`, {
+    method: 'PUT',
+    headers: headersB,
+    body: JSON.stringify({ data: { role: 'admin' } }),
+  })
+  check('B can write role=admin into its own user_metadata', forgedRole.ok, `HTTP ${forgedRole.status}`)
+  const headersForged = await input.signInB()
+  const forgedSees = await readAs(headersForged, '', 'B (forged user_metadata) reads submissions')
+  check(
+    'a user_metadata role grants no admin read',
+    forgedSees.length === 1 && forgedSees[0]?.id === subB?.id,
+    `B saw ${forgedSees.length}`,
+  )
+  const forgedApproves = await json<SubmissionRow[]>(
+    await patch(headersForged, subA?.id, { status: 'approved' }),
+    'B (forged user_metadata) tries to approve',
+  )
+  check('a user_metadata role grants no admin write', forgedApproves.length === 0, `returned ${forgedApproves.length}`)
+
+  const runIds = `id=in.(${subA?.id},${subB?.id})`
+  const adminSees = await readAs(headersAdmin, runIds, 'admin reads this run’s submissions')
+  check('the admin reads every author’s submission', adminSees.length === 2, `admin saw ${adminSees.length}`)
+
+  const approved = await json<SubmissionRow[]>(
+    await patch(headersAdmin, subA?.id, { status: 'approved' }),
+    'admin approves A’s submission',
+  )
+  check('the admin can approve a submission', approved[0]?.status === 'approved', `returned ${JSON.stringify(approved).slice(0, 120)}`)
+  const rejected = await json<SubmissionRow[]>(
+    await patch(headersAdmin, subB?.id, { status: 'rejected' }),
+    'admin rejects B’s submission',
+  )
+  check('the admin can reject a submission', rejected[0]?.status === 'rejected', `returned ${JSON.stringify(rejected).slice(0, 120)}`)
+
+  const editReviewed = await json<SubmissionRow[]>(
+    await patch(headersA, subA?.id, { name: `edited ${run}` }),
+    'A tries to edit her reviewed submission',
+  )
+  check('A cannot edit a submission once it is reviewed', editReviewed.length === 0, `returned ${editReviewed.length}`)
+
+  const reopen = await patch(headersB, subB?.id, { status: 'pending' })
+  const bAfter = await readAs(headersB, `id=eq.${subB?.id}`, 'B re-reads its submission')
+  check(
+    'B cannot reopen its rejected submission',
+    bAfter[0]?.status === 'rejected',
+    `HTTP ${reopen.status}, status ${bAfter[0]?.status}`,
+  )
 }
 
 interface RatingRow {
@@ -495,7 +637,7 @@ async function cleanup() {
     )
   }
   if (created.allowlist) {
-    const emails = [EMAIL_A, EMAIL_B].map(encodeURIComponent).join(',')
+    const emails = [EMAIL_A, EMAIL_B, EMAIL_ADMIN].map(encodeURIComponent).join(',')
     results.push(
       await fetch(`${base}/rest/v1/invite_allowlist?email=in.(${emails})`, {
         method: 'DELETE',

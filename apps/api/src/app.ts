@@ -4,10 +4,20 @@
 
 import { Hono } from 'hono'
 import { createMiddleware } from 'hono/factory'
-import { explainMatch, facetsOf, filterPredicate, rankSimilar } from '@fde/domain'
+import {
+  explainMatch,
+  facetsOf,
+  filterPredicate,
+  rankSimilar,
+  tasteProfile,
+  wearInsights,
+} from '@fde/domain'
+import { adminOnly, fetchReviewRows, reviewCorpus } from './admin'
 import { authGuard, type ApiEnv } from './auth'
 import { getCorpus, type Corpus } from './corpus'
 import { parseFilter } from './filters'
+import { parseInsightsRequest } from './insights'
+import { parseProfileRequest } from './profile'
 import { parseSlugs, summariesFor } from './perfumes'
 import { mapFor } from './map'
 
@@ -111,6 +121,47 @@ app.get('/api/similarity', authGuard, withCorpus, (c) => {
     count: rows.length,
     rows,
   })
+})
+
+/**
+ * The caller's taste profile from the ratings and wishlist the SPA read under RLS:
+ * liked and disliked accords with the user's own perfumes behind each, the lean
+ * on both axes, and "for you": unrated perfumes ranked against the taste. Below
+ * MIN_RATINGS only the count and `needed` come back.
+ */
+app.post('/api/profile', authGuard, withCorpus, async (c) => {
+  const body: unknown = await c.req.json().catch(() => null)
+  const parsed = parseProfileRequest(body)
+  if (!parsed.ok) return c.json({ error: parsed.error }, 400)
+  const { vectorBySlug, dataset } = c.get('corpus')
+  const { ratings, wishlist, wardrobe } = parsed.request
+  const lookup = (slug: string) => vectorBySlug.get(slug)
+  return c.json(tasteProfile(ratings, wishlist, lookup, dataset.vectors, wardrobe))
+})
+
+/**
+ * Season and occasion patterns from the wear logs the SPA read under RLS. Below
+ * MIN_WEARS, or for a bucket below MIN_BUCKET_WEARS, no pattern comes back.
+ */
+app.post('/api/insights', authGuard, withCorpus, async (c) => {
+  const body: unknown = await c.req.json().catch(() => null)
+  const parsed = parseInsightsRequest(body)
+  if (!parsed.ok) return c.json({ error: parsed.error }, 400)
+  const { vectorBySlug } = c.get('corpus')
+  return c.json(wearInsights(parsed.wears, (slug) => vectorBySlug.get(slug)))
+})
+
+/** Corpus data-quality report for the admin review page; 403 for anyone but an admin. */
+app.get('/api/admin/review', authGuard, adminOnly, async (c) => {
+  const token = c.get('accessToken')
+  if (!token) return c.json({ error: 'unauthorized' }, 401)
+  try {
+    return c.json(reviewCorpus(await fetchReviewRows(token)))
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err)
+    console.error(`admin review failed: ${detail}`)
+    return c.json({ error: 'review unavailable', detail }, 503)
+  }
 })
 
 export type ApiApp = typeof app

@@ -1,8 +1,6 @@
-import type { fetchFacets, PerfumeApi, PerfumesApi, SimilarApi } from '@/lib/api'
-
-// e2e resolves the web app's modules, not the workspace package, so derive the domain types.
-type PerfumeFilter = SimilarApi['filter']
-type Facets = Awaited<ReturnType<typeof fetchFacets>>
+import type { Facets, PerfumeFilter } from '@fde/domain'
+import type { PerfumeApi, PerfumesApi, SimilarApi } from '@/lib/api'
+import { PROFILE_PERFUMES } from './profile-fixtures'
 
 /** One corpus perfume as both the API serves it and the reference tables hold it. */
 export interface CorpusPerfume {
@@ -35,7 +33,7 @@ export const AVENTUS: CorpusPerfume = {
   },
 }
 
-export const CORPUS: readonly CorpusPerfume[] = [AVENTUS]
+export const CORPUS: readonly CorpusPerfume[] = [AVENTUS, ...PROFILE_PERFUMES]
 
 const NEIGHBOUR_BASE = {
   concentration: 'edp',

@@ -15,7 +15,8 @@
     "baseUrl": ".",
     "paths": {
       "@/*": ["../apps/web/src/*"],
-      "@db/*": ["../supabase/types/*"]
+      "@db/*": ["../supabase/types/*"],
+      "@fde/domain": ["../packages/domain/src/index.ts"]
     }
   },
   "include": ["./**/*.ts", "../apps/web/src/vite-env.d.ts"]
