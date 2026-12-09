@@ -11,6 +11,7 @@
     "e2e": "playwright test",
     "typecheck": "pnpm -r typecheck && pnpm typecheck:e2e",
     "typecheck:e2e": "pnpm --filter web exec tsc -p ../../e2e/tsconfig.json",
+    "db:push": "pnpm dlx supabase db push --remote=xpeaptkpwntgrpwlusgd",
     "db:rls-test": "pnpm --filter api exec tsx ../../scripts/rls-two-user-test.mts",
     "auth:link": "node scripts/auth-link.mts",
     "harvest:scento": "node scripts/scento-harvest.mjs",
