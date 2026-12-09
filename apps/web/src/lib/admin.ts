@@ -129,7 +129,8 @@ export function useSubmissionDecision() {
       mutation.reset()
       mutation.mutate(input)
     },
-    pendingId: mutation.isPending ? mutation.variables.id : null,
+    /** one decision at a time: `reset` before a second would detach the first */
+    busy: mutation.isPending,
     error: mutation.error,
   }
 }

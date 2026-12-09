@@ -82,12 +82,12 @@ describe('reviewCorpus', async () => {
   it('lists test stubs once and keeps them out of the gap lists', () => {
     const review = reviewCorpus([
       row('rls-test-abc', { fragrance_notes: [], concentration: null, families: null, brands: null }),
+      row('rls-test-old', { status: 'merged', extra: null, brands: null, fragrance_notes: [] }),
       row('real'),
     ])
-    expect(review.testStubs).toEqual([
-      { slug: 'rls-test-abc', name: 'rls-test-abc name', brand: '', noteCount: 0 },
-    ])
-    expect(review.counts.active).toBe(2)
+    expect(review.testStubs.map((r) => r.slug)).toEqual(['rls-test-abc', 'rls-test-old'])
+    expect(review.counts).toEqual({ total: 3, active: 2, pending: 0, merged: 1 })
+    expect(review.merged).toEqual({ total: 0, dangling: [] })
     expect(review.noNotes).toEqual([])
     expect(review.noConcentration).toEqual([])
     expect(review.noFamily).toEqual([])

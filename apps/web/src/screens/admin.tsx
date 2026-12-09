@@ -94,7 +94,7 @@ function SubmissionQueue({ waiting, decided }: { waiting: Submission[]; decided:
             <SubmissionCard
               key={row.id}
               row={row}
-              busy={decision.pendingId === row.id}
+              busy={decision.busy}
               onDecide={(status) => decision.decide({ id: row.id, status })}
             />
           ))}
@@ -110,7 +110,7 @@ function SubmissionQueue({ waiting, decided }: { waiting: Submission[]; decided:
               <SubmissionCard
                 key={row.id}
                 row={row}
-                busy={decision.pendingId === row.id}
+                busy={decision.busy}
                 onDecide={(status) => decision.decide({ id: row.id, status })}
               />
             ))}

@@ -69,7 +69,7 @@ export function reviewCorpus(rows: ReviewSourceRow[]): CorpusReview {
   const isStub = (row: ReviewSourceRow) => row.slug.startsWith(TEST_STUB_PREFIX)
   const active = rows.filter((row) => row.status === 'active' && !isStub(row))
   const activeSlugs = new Set(active.map((row) => row.slug))
-  const merged = rows.filter((row) => row.status === 'merged')
+  const merged = rows.filter((row) => row.status === 'merged' && !isStub(row))
   const dangling = merged.flatMap((row) => {
     const target = mergedTarget(row)
     if (target && activeSlugs.has(target)) return []
@@ -81,7 +81,7 @@ export function reviewCorpus(rows: ReviewSourceRow[]): CorpusReview {
       total: rows.length,
       active: rows.filter((row) => row.status === 'active').length,
       pending: rows.filter((row) => row.status === 'pending').length,
-      merged: merged.length,
+      merged: rows.filter((row) => row.status === 'merged').length,
     },
     testStubs: rows.filter(isStub).map(toReviewRow),
     merged: { total: merged.length, dangling },

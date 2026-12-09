@@ -358,6 +358,13 @@ async function submissionChecks(input: {
     `got ${JSON.stringify([subA, subB]).slice(0, 160)}`,
   )
 
+  const preApproved = await fetch(subs, {
+    method: 'POST',
+    headers: { ...headersB, Prefer: 'return=minimal' },
+    body: JSON.stringify([{ name: `B pre-approved ${run}`, status: 'approved' }]),
+  })
+  check('B cannot insert a submission already approved', preApproved.status >= 400, `HTTP ${preApproved.status}`)
+
   const bSees = await readAs(headersB, '', 'B reads submissions')
   check('B sees only its own submission', bSees.length === 1 && bSees[0]?.id === subB?.id, `B saw ${bSees.length}`)
 
