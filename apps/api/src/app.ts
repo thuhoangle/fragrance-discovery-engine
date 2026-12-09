@@ -4,10 +4,18 @@
 
 import { Hono } from 'hono'
 import { createMiddleware } from 'hono/factory'
-import { explainMatch, facetsOf, filterPredicate, rankSimilar, tasteProfile } from '@fde/domain'
+import {
+  explainMatch,
+  facetsOf,
+  filterPredicate,
+  rankSimilar,
+  tasteProfile,
+  wearInsights,
+} from '@fde/domain'
 import { authGuard, type ApiEnv } from './auth'
 import { getCorpus, type Corpus } from './corpus'
 import { parseFilter } from './filters'
+import { parseInsightsRequest } from './insights'
 import { parseProfileRequest } from './profile'
 import { parseSlugs, summariesFor } from './perfumes'
 import { mapFor } from './map'
@@ -128,6 +136,18 @@ app.post('/api/profile', authGuard, withCorpus, async (c) => {
   const { ratings, wishlist, wardrobe } = parsed.request
   const lookup = (slug: string) => vectorBySlug.get(slug)
   return c.json(tasteProfile(ratings, wishlist, lookup, dataset.vectors, wardrobe))
+})
+
+/**
+ * Season and occasion patterns from the wear logs the SPA read under RLS. Below
+ * MIN_WEARS, or for a bucket below MIN_BUCKET_WEARS, no pattern comes back.
+ */
+app.post('/api/insights', authGuard, withCorpus, async (c) => {
+  const body: unknown = await c.req.json().catch(() => null)
+  const parsed = parseInsightsRequest(body)
+  if (!parsed.ok) return c.json({ error: parsed.error }, 400)
+  const { vectorBySlug } = c.get('corpus')
+  return c.json(wearInsights(parsed.wears, (slug) => vectorBySlug.get(slug)))
 })
 
 export type ApiApp = typeof app

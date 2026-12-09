@@ -12,6 +12,7 @@ import {
   toWearLogs,
   type WearLog,
   type WearPayload,
+  type WearRow,
 } from '@/lib/wear-log-draft'
 
 const LOG_COLUMNS = 'id,worn_at,season,occasion,sprays,longevity_hours,projection,rating,notes'
@@ -27,12 +28,13 @@ async function fetchWearLogs(slug: string): Promise<WearLog[]> {
   return toWearLogs(data)
 }
 
-async function fetchWearSummary() {
+/** Every wear the user logged, slim: the wardrobe counts and the profile's insights share it. */
+async function fetchAllWears(): Promise<WearRow[]> {
   const { data, error } = await requireSupabase()
     .from('wear_logs')
-    .select('worn_at,fragrances(slug)')
+    .select('worn_at,season,occasion,fragrances(slug)')
   if (error) throw new Error(`loading wear counts failed: ${error.message}`)
-  return summarizeWears(data)
+  return data
 }
 
 async function addWearLog(input: { slug: string; payload: WearPayload }): Promise<void> {
@@ -88,16 +90,23 @@ export function useWearLogs(slug: string) {
   return { status, logs, error: query.error }
 }
 
-/** Wear count and last wear per slug for the wardrobe list, in one query. */
-export function useWearSummary() {
-  const { session } = useSession()
+/** All of the user's wears in one query; each caller shapes them with `select`. */
+export function useAllWears<T>(select: (rows: WearRow[]) => T) {
+  const { session, loading } = useSession()
   const userId = session?.user.id ?? null
   const query = useQuery({
     queryKey: [...WEAR_SUMMARY_KEY, userId],
-    queryFn: fetchWearSummary,
+    queryFn: fetchAllWears,
     enabled: userId !== null,
     retry: false,
+    select,
   })
+  return { query, authLoading: loading, signedIn: userId !== null }
+}
+
+/** Wear count and last wear per slug for the wardrobe list. */
+export function useWearSummary() {
+  const { query } = useAllWears(summarizeWears)
   // null until loaded, so a failed count reads as unknown rather than "not worn".
   return { bySlug: query.data ?? null }
 }

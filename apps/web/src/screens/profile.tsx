@@ -1,7 +1,16 @@
-import { MIN_RATINGS, type AccordPull, type ForYouRow, type TasteProfile } from '@fde/domain'
+import {
+  MIN_BUCKET_WEARS,
+  MIN_RATINGS,
+  type AccordPull,
+  type ForYouRow,
+  type TasteProfile,
+  type WearInsights,
+  type WornPerfume,
+} from '@fde/domain'
 import { Link } from '@tanstack/react-router'
 import { SignInCard } from '@/components/sign-in-card'
 import { pigmentOf } from '@/lib/api'
+import { accordPatternWords, favouriteWords, useWearInsights } from '@/lib/insights'
 import { FAMILY_PIGMENT_BG } from '@/lib/pigments'
 import {
   basisWords,
@@ -39,7 +48,101 @@ export function ProfileScreen() {
       ) : (
         <ProfileState status={status} error={error} />
       )}
+      <WearSection />
     </div>
+  )
+}
+
+function WearSection() {
+  const { status, insights, error } = useWearInsights()
+  if (status === 'hidden' || status === 'loading') return null
+  return (
+    <section aria-labelledby="your-wears" className="mt-14 border-t border-border pt-10">
+      <h2 id="your-wears" className={LABEL}>
+        your wears
+      </h2>
+      {status === 'error' || !insights ? (
+        <p role="alert" className="mt-3 text-xs italic text-muted-foreground">
+          wear patterns unavailable: {String(error)}
+        </p>
+      ) : (
+        <WearPatterns insights={insights} />
+      )}
+    </section>
+  )
+}
+
+function WearPatterns({ insights }: { insights: WearInsights }) {
+  const { needed, wearCount, accords, favourites } = insights
+  if (needed > 0) {
+    return (
+      <p className="mt-3 max-w-[60ch] text-sm text-muted-foreground">
+        log {needed} more {needed === 1 ? 'wear' : 'wears'} to see what you reach for, and when.
+        You have {wearCount}. A season or an occasion needs {MIN_BUCKET_WEARS} wears of its own
+        before it says anything.
+      </p>
+    )
+  }
+  if (accords.length === 0 && favourites.length === 0) {
+    return (
+      <p className="mt-3 max-w-[60ch] text-sm text-muted-foreground">
+        no clear pattern in your {wearCount} wears yet. Tag a season and an occasion when you log
+        one, and patterns show once a season or occasion has {MIN_BUCKET_WEARS} wears.
+      </p>
+    )
+  }
+  return (
+    <ul className="mt-4 grid gap-6 sm:grid-cols-2">
+      {accords.map((pattern) => {
+        const words = accordPatternWords(pattern)
+        return (
+          <li key={`${pattern.dimension}-${pattern.bucket}-${pattern.accord}`}>
+            <p className="font-display text-xl">{words.headline}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{words.detail}</p>
+            <WornList perfumes={pattern.perfumes} />
+          </li>
+        )
+      })}
+      {favourites.map((pattern) => {
+        const words = favouriteWords(pattern)
+        return (
+          <li key={`${pattern.dimension}-${pattern.bucket}-favourite`}>
+            <p className="font-display text-xl">
+              {words.headline}{' '}
+              <Link
+                to="/perfume/$slug"
+                params={{ slug: pattern.perfume.id }}
+                className="underline decoration-border underline-offset-4"
+              >
+                {pattern.perfume.name}
+              </Link>
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">{words.detail}</p>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+function WornList({ perfumes }: { perfumes: WornPerfume[] }) {
+  return (
+    <p className="mt-1 text-xs text-muted-foreground">
+      mostly{' '}
+      {perfumes.map((perfume, i) => (
+        <span key={perfume.id}>
+          {i > 0 && ', '}
+          <Link
+            to="/perfume/$slug"
+            params={{ slug: perfume.id }}
+            className="text-foreground underline decoration-border underline-offset-4"
+          >
+            {perfume.name}
+          </Link>{' '}
+          ({perfume.count}×)
+        </span>
+      ))}
+    </p>
   )
 }
 
