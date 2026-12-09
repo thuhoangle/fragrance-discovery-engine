@@ -114,10 +114,12 @@ export function searchNames(
   const limit = options.limit ?? NAME_LIMIT
   const pool = options.family ? index.filter((e) => e.entry.family === options.family) : index
   const queryGrams = trigrams(nameWords(query))
+  // Only a truly empty query lists the family; noise-only text ("the") matches nothing.
+  const listFamily = query.trim() === '' && options.family !== undefined
 
   const scored: { slug: string; score: number; key: string }[] = []
   for (const item of pool) {
-    const score = queryGrams.size === 0 ? (options.family ? 1 : 0) : scoreEntry(queryGrams, item.name, item.full)
+    const score = queryGrams.size === 0 ? (listFamily ? 1 : 0) : scoreEntry(queryGrams, item.name, item.full)
     if (score >= MIN_NAME_SCORE) scored.push({ slug: item.entry.slug, score, key: item.sortKey })
   }
   scored.sort(byScoreThenName)

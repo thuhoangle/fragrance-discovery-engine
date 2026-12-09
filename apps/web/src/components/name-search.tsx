@@ -1,7 +1,14 @@
 import { useId, useState, type KeyboardEvent } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useSession } from '@/lib/auth'
-import { moveHighlight, SEARCH_DEBOUNCE_MS, SUGGEST_LIMIT, useDebounced, useNameSearch } from '@/lib/search'
+import {
+  MAX_QUERY_LENGTH,
+  moveHighlight,
+  SEARCH_DEBOUNCE_MS,
+  SUGGEST_LIMIT,
+  useDebounced,
+  useNameSearch,
+} from '@/lib/search'
 import { cn } from '@/lib/utils'
 
 /** Header search: suggestions while typing, Enter opens the highlighted perfume or the results page. */
@@ -57,6 +64,7 @@ export function NameSearch() {
         aria-autocomplete="list"
         aria-activedescendant={expanded && highlight >= 0 ? `${listId}-${highlight}` : undefined}
         placeholder="search perfumes"
+        maxLength={MAX_QUERY_LENGTH}
         value={text}
         onChange={(event) => {
           setText(event.target.value)

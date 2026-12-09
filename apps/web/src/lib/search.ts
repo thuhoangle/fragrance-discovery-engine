@@ -5,6 +5,8 @@ import { getJson, isUnauthorized, type PerfumeSummaryApi } from '@/lib/api'
 export const SUGGEST_LIMIT = 8
 export const PAGE_LIMIT = 50
 export const SEARCH_DEBOUNCE_MS = 150
+/** the API's cap on `q` */
+export const MAX_QUERY_LENGTH = 100
 
 export interface NameSearchApi {
   results: (PerfumeSummaryApi & { score: number })[]

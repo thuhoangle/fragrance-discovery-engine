@@ -26,9 +26,10 @@ export function SearchScreen({ q, family }: { q: string; family?: string | undef
   const status = listStatus({
     authLoading: loading,
     signedIn: userId !== null,
-    isPending: hasRequest && query.isPending,
+    isPending: hasRequest && (query.isPending || query.isPlaceholderData),
     isError: query.isError,
-    count: cards.length,
+    // Placeholder rows belong to the previous query; don't show them under the new heading.
+    count: query.isPlaceholderData ? 0 : cards.length,
   })
   const total = query.data?.total ?? 0
 

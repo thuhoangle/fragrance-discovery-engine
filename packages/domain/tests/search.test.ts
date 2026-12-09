@@ -93,6 +93,10 @@ describe('searchNames', () => {
     ])
   })
 
+  it('does not list a family for a query that is only noise words', () => {
+    expect(slugs('the', { family: 'citrus' })).toEqual([])
+  })
+
   it('searches only inside the family when both are given', () => {
     expect(slugs('creed', { family: 'woods' })).toEqual(['bois-du-portugal-creed'])
   })

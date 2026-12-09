@@ -35,3 +35,14 @@ describe('moveHighlight', () => {
     expect(moveHighlight(0, 0, 'ArrowDown')).toBe(-1)
   })
 })
+
+describe('textParam', () => {
+  it('keeps all-digit names the router parsed as numbers', async () => {
+    const { textParam } = await import('@/routes/search')
+    expect(textParam(212)).toBe('212')
+    expect(textParam('  santal ')).toBe('santal')
+    expect(textParam('')).toBeUndefined()
+    expect(textParam({ q: 1 })).toBeUndefined()
+    expect(textParam('a'.repeat(150))).toHaveLength(100)
+  })
+})
