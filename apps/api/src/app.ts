@@ -12,6 +12,7 @@ import {
   tasteProfile,
   wearInsights,
 } from '@fde/domain'
+import { adminOnly, fetchReviewRows, reviewCorpus } from './admin'
 import { authGuard, type ApiEnv } from './auth'
 import { getCorpus, type Corpus } from './corpus'
 import { parseFilter } from './filters'
@@ -148,6 +149,19 @@ app.post('/api/insights', authGuard, withCorpus, async (c) => {
   if (!parsed.ok) return c.json({ error: parsed.error }, 400)
   const { vectorBySlug } = c.get('corpus')
   return c.json(wearInsights(parsed.wears, (slug) => vectorBySlug.get(slug)))
+})
+
+/** Corpus data-quality report for the admin review page; 403 for anyone but an admin. */
+app.get('/api/admin/review', authGuard, adminOnly, async (c) => {
+  const token = c.get('accessToken')
+  if (!token) return c.json({ error: 'unauthorized' }, 401)
+  try {
+    return c.json(reviewCorpus(await fetchReviewRows(token)))
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err)
+    console.error(`admin review failed: ${detail}`)
+    return c.json({ error: 'review unavailable', detail }, 503)
+  }
 })
 
 export type ApiApp = typeof app

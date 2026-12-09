@@ -169,6 +169,28 @@ export function fetchMap(): Promise<MapApi> {
   return getJson('/map')
 }
 
+export interface ReviewRowApi {
+  slug: string
+  name: string
+  brand: string
+  noteCount: number
+}
+
+/** `GET /api/admin/review`: corpus data quality, admin only (403 for anyone else). */
+export interface CorpusReviewApi {
+  counts: { total: number; active: number; pending: number; merged: number }
+  testStubs: ReviewRowApi[]
+  merged: { total: number; dangling: (ReviewRowApi & { mergedInto: string | null })[] }
+  noNotes: ReviewRowApi[]
+  thinNotes: ReviewRowApi[]
+  noConcentration: ReviewRowApi[]
+  noFamily: ReviewRowApi[]
+}
+
+export function fetchAdminReview(): Promise<CorpusReviewApi> {
+  return getJson('/admin/review')
+}
+
 /** The API needs a session: the query waits for one; the user id in the key refetches on sign-in. */
 export function useSimilar(slug: string, userId: string | null, filter: PerfumeFilter = {}) {
   return useQuery({

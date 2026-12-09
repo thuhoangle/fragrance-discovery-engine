@@ -1,10 +1,12 @@
 import { test as base, expect, type Page, type Request, type Route } from '@playwright/test'
 import { buildFeatures, tasteProfile, wearInsights, type FeatureVector } from '@fde/domain'
 import type { Database } from '@db/database'
+import type { CorpusReviewApi } from '@/lib/api'
 import type { AuthState } from '@/lib/auth'
 import type { RatingRow } from '@/lib/ratings'
 import type { WardrobeRow } from '@/lib/wardrobe'
 import type { WearLogRow, WearRow } from '@/lib/wear-log-draft'
+import { REVIEW } from './admin-fixtures'
 import { CORPUS, FACETS, perfumesFor, similarFor, type CorpusPerfume } from './fixtures'
 import { FAKE_SUPABASE_URL } from './env'
 import { MAP, MAP_DETAILS } from './map-fixtures'
@@ -15,6 +17,7 @@ type Tables = Database['public']['Tables']
 type WardrobeDbRow = Tables['wardrobe_items']['Row']
 type RatingDbRow = Tables['ratings']['Row']
 type WearDbRow = Tables['wear_logs']['Row']
+type SubmissionDbRow = Tables['fragrance_submissions']['Row']
 type Session = NonNullable<AuthState['session']>
 
 export interface RecordedRequest {
@@ -37,6 +40,7 @@ const NOT_FOUND: Reply = { status: 404, body: { code: 'PGRST205', message: 'no s
 const UNAUTHORIZED: Reply = { status: 401, body: { error: 'unauthorized' } }
 const API_NOT_FOUND: Reply = { status: 404, body: { error: 'not found' } }
 const RLS_DENIED: Reply = { status: 401, body: { code: '42501', message: 'permission denied' } }
+const FORBIDDEN: Reply = { status: 403, body: { error: 'forbidden', hint: 'admin only' } }
 
 const base64url = (value: object) =>
   btoa(JSON.stringify(value)).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_')
@@ -80,6 +84,7 @@ function eqFilters(params: URLSearchParams): Map<string, string> | null {
 // The select strings the SPA's libs send; a change there must be mirrored here.
 const WARDROBE_SELECT = 'id,status,created_at,fragrances(slug,name,brands(name),families(name))'
 const RATINGS_SELECT = 'fragrance_id,score,updated_at,fragrances(slug)'
+const SUBMISSIONS_SELECT = 'id,name,brand,base_notes,submitted_accords,status,created_at'
 
 const VECTORS: ReadonlyMap<string, FeatureVector> = new Map(
   buildFeatures(
@@ -119,6 +124,8 @@ export class MockBackend {
   wardrobe: WardrobeDbRow[] = []
   ratings: RatingDbRow[] = []
   wearLogs: WearDbRow[] = []
+  submissions: SubmissionDbRow[] = []
+  review: CorpusReviewApi = REVIEW
 
   readonly requests: RecordedRequest[] = []
   readonly unhandled: string[] = []
@@ -174,6 +181,30 @@ export class MockBackend {
       perceived_tags: [],
       updated_at: this.tick(),
     })
+  }
+
+  /** Stamp the admin role into the session's app_metadata; call before `signIn`. */
+  makeAdmin(): void {
+    this.session.user.app_metadata['role'] = 'admin'
+  }
+
+  private get isAdmin(): boolean {
+    return this.session.user.app_metadata['role'] === 'admin'
+  }
+
+  seedSubmission(over: Partial<SubmissionDbRow> & { name: string }): SubmissionDbRow {
+    const row: SubmissionDbRow = {
+      id: crypto.randomUUID(),
+      user_id: '00000000-0000-4000-8000-0000000000f1',
+      brand: null,
+      base_notes: [],
+      submitted_accords: [],
+      status: 'pending',
+      created_at: this.tick(),
+      ...over,
+    }
+    this.submissions.push(row)
+    return row
   }
 
   async signIn(page: Page): Promise<void> {
@@ -255,6 +286,8 @@ export class MockBackend {
         return this.ratingRows(req, filters)
       case 'wear_logs':
         return this.wearLogRows(req, filters)
+      case 'fragrance_submissions':
+        return this.submissionRows(req, filters)
       default:
         return NOT_FOUND
     }
@@ -264,6 +297,7 @@ export class MockBackend {
     if (req.method === 'POST' && path === 'profile') return this.profile(req)
     if (req.method === 'POST' && path === 'insights') return this.insights(req)
     if (req.method !== 'GET') return NOT_FOUND
+    if (path === 'admin/review') return this.isAdmin ? { status: 200, body: this.review } : FORBIDDEN
     if (path === 'similarity/facets') return { status: 200, body: FACETS }
     if (path === 'similarity') {
       const filter = Object.fromEntries(
@@ -429,6 +463,20 @@ export class MockBackend {
       return NOT_FOUND
     }
     if (!wantsRows(req.prefer)) return { status: 204 }
+    return { status: 200, body: hit.map((row) => ({ id: row.id })) }
+  }
+
+  /** RLS as migrated: admins read and update every row; a member reads only their own. */
+  private submissionRows(req: RecordedRequest, filters: Map<string, string>): Reply {
+    const visible = this.submissions.filter((row) => this.isAdmin || row.user_id === this.userId)
+    if (req.method === 'GET') {
+      if (!this.reads(req, SUBMISSIONS_SELECT, 'created_at.desc')) return NOT_FOUND
+      return { status: 200, body: visible }
+    }
+    const id = filters.get('id')
+    if (req.method !== 'PATCH' || !id || req.params.get('select') !== 'id') return NOT_FOUND
+    const hit = this.isAdmin ? visible.filter((row) => row.id === id) : []
+    hit.forEach((row) => Object.assign(row, req.body as Tables['fragrance_submissions']['Update']))
     return { status: 200, body: hit.map((row) => ({ id: row.id })) }
   }
 
