@@ -1,6 +1,7 @@
 // The taste vector: a user's ratings folded into one FeatureVector, so "your taste"
 // scores against any perfume with the same similarity() that ranks neighbours.
 
+import { rankForYou, type ForYouRow } from './for-you'
 import type { FeatureVector } from './types'
 
 /** A wishlist entry pulls, but less than a "like" (1): wanting is not wearing. */
@@ -203,15 +204,22 @@ export interface TasteProfile {
   liked: AccordPull[]
   disliked: AccordPull[]
   lean: { freshWarm: number; cleanSensual: number } | null
+  /** empty until `needed` reaches 0 */
+  forYou: ForYouRow[]
 }
 
-/** What the profile screen shows: the taste's insights, held back below MIN_RATINGS. */
+/**
+ * What the profile screen shows: the taste's insights and the "for you" list from
+ * `candidates`, all held back below MIN_RATINGS.
+ */
 export function tasteProfile(
   ratings: TasteRating[],
   wishlist: string[],
   lookup: (id: string) => FeatureVector | undefined,
+  candidates: readonly FeatureVector[] = [],
 ): TasteProfile {
-  const taste = buildTaste(tasteSignals(ratings, wishlist), lookup)
+  const signals = tasteSignals(ratings, wishlist)
+  const taste = buildTaste(signals, lookup)
   const needed = ratingsNeeded(taste.ratingCount)
   const dims = needed === 0 ? (taste.vector?.dims ?? null) : null
   return {
@@ -221,5 +229,6 @@ export function tasteProfile(
     liked: needed === 0 ? taste.liked : [],
     disliked: needed === 0 ? taste.disliked : [],
     lean: dims && { freshWarm: dims[0], cleanSensual: dims[1] },
+    forYou: needed === 0 ? rankForYou(taste, signals, lookup, candidates) : [],
   }
 }

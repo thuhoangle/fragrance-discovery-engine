@@ -11,6 +11,7 @@ test('the profile stays quiet below 8 ratings and counts down', async ({ page, b
   await expect(page.getByRole('heading', { name: 'rate 3 more perfumes' })).toBeVisible()
   await expect(page.getByText('You have 5.')).toBeVisible()
   await expect(page.getByRole('region', { name: 'drawn to' })).toHaveCount(0)
+  await expect(page.getByRole('region', { name: /for you/ })).toHaveCount(0)
 })
 
 test("three new ratings move the profile, citing the user's own perfumes", async ({
@@ -73,4 +74,30 @@ test('with only dislikes, the profile shows what to steer away from and no empty
   await page.goto('/profile')
   await expect(page.getByRole('region', { name: 'steer away from' })).toContainText('woody')
   await expect(page.getByRole('region', { name: 'drawn to' })).toHaveCount(0)
+})
+
+test('for you lists unrated perfumes, explained by the perfumes the user loves', async ({
+  page,
+  backend,
+}) => {
+  WOODY.forEach((perfume) => backend.seedRating(perfume, 2))
+  GOURMAND.forEach((perfume) => backend.seedRating(perfume, -2))
+  backend.seedWardrobe(CITRUS[0]!, 'wishlist')
+  await backend.signIn(page)
+  await page.goto('/profile')
+
+  const forYou = page.getByRole('region', { name: /for you/ })
+  const rows = forYou.getByRole('listitem')
+  // Aventus and the two citrus perfumes not on the wishlist; nothing rated or wishlisted.
+  await expect(rows).toHaveCount(3)
+  const titles = await rows.evaluateAll((items) =>
+    items.map((item) => item.querySelector('a')?.textContent ?? ''),
+  )
+  expect(titles.sort()).toEqual(["Eau d'Orange Verte", 'Aventus', 'Neroli Portofino'].sort())
+
+  const aventus = rows.filter({ has: page.getByRole('link', { name: 'Aventus', exact: true }) })
+  await expect(aventus).toContainText('because you love')
+  const cited = (await aventus.getByRole('link').allTextContents()).slice(1)
+  expect(cited.length).toBeGreaterThan(0)
+  expect(cited.every((name) => WOODY.some((p) => p.api.name === name))).toBe(true)
 })

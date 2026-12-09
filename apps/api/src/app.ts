@@ -116,16 +116,18 @@ app.get('/api/similarity', authGuard, withCorpus, (c) => {
 
 /**
  * The caller's taste profile from the ratings and wishlist the SPA read under RLS:
- * liked and disliked accords with the user's own perfumes behind each, and the
- * lean on both axes. Below MIN_RATINGS only the count and `needed` come back.
+ * liked and disliked accords with the user's own perfumes behind each, the lean
+ * on both axes, and "for you": unrated perfumes ranked against the taste. Below
+ * MIN_RATINGS only the count and `needed` come back.
  */
 app.post('/api/profile', authGuard, withCorpus, async (c) => {
   const body: unknown = await c.req.json().catch(() => null)
   const parsed = parseProfileRequest(body)
   if (!parsed.ok) return c.json({ error: parsed.error }, 400)
-  const { vectorBySlug } = c.get('corpus')
+  const { vectorBySlug, dataset } = c.get('corpus')
   const { ratings, wishlist } = parsed.request
-  return c.json(tasteProfile(ratings, wishlist, (slug) => vectorBySlug.get(slug)))
+  const lookup = (slug: string) => vectorBySlug.get(slug)
+  return c.json(tasteProfile(ratings, wishlist, lookup, dataset.vectors))
 })
 
 export type ApiApp = typeof app

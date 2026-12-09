@@ -103,6 +103,11 @@ export function sourceVerdict(source: AccordSource): string {
   return verdictFromScore(source.weight) ?? 'rated'
 }
 
+/** "love", "like": the verb for a perfume cited as the reason for a suggestion. */
+export function becauseVerb(source: AccordSource): string {
+  return source.weight >= 2 ? 'love' : 'like'
+}
+
 /** "from 8 ratings and 2 on your wishlist", leaving out an empty wishlist. */
 export function basisWords(ratingCount: number, wishlistCount: number): string {
   const ratings = `from ${ratingCount} ${ratingCount === 1 ? 'rating' : 'ratings'}`

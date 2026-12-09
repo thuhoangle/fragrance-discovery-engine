@@ -1,8 +1,11 @@
-import { MIN_RATINGS, type AccordPull, type TasteProfile } from '@fde/domain'
+import { MIN_RATINGS, type AccordPull, type ForYouRow, type TasteProfile } from '@fde/domain'
 import { Link } from '@tanstack/react-router'
 import { SignInCard } from '@/components/sign-in-card'
+import { pigmentOf } from '@/lib/api'
+import { FAMILY_PIGMENT_BG } from '@/lib/pigments'
 import {
   basisWords,
+  becauseVerb,
   leanWords,
   sharePercent,
   sourceVerdict,
@@ -49,7 +52,7 @@ function RateMore({ profile }: { profile: TasteProfile }) {
       </h2>
       <p className="mt-3 text-sm text-muted-foreground">
         A profile drawn from fewer than {MIN_RATINGS} ratings says more about chance than about
-        you, so this page stays quiet until then. You have {ratingCount}.
+        you, so your taste and the perfumes picked for you wait until then. You have {ratingCount}.
       </p>
       <ol aria-hidden="true" className="mt-5 flex gap-1.5">
         {Array.from({ length: MIN_RATINGS }, (_, i) => (
@@ -93,6 +96,7 @@ function Insights({ profile, wishlistCount }: { profile: TasteProfile; wishlistC
           )}
         </div>
       )}
+      {profile.forYou.length > 0 && <ForYou rows={profile.forYou} />}
       <p className={cn(LABEL, 'mt-12')}>
         {basisWords(profile.ratingCount, wishlistCount)}
         {profile.missing.length > 0 && ` · ${profile.missing.length} no longer in the catalogue`}
@@ -142,6 +146,78 @@ function PullList({ id, title, pulls }: { id: string; title: string; pulls: Acco
         ))}
       </ul>
     </section>
+  )
+}
+
+function ForYou({ rows }: { rows: ForYouRow[] }) {
+  return (
+    <section aria-labelledby="for-you" className="mt-14 border-t border-border pt-10">
+      <h2 id="for-you" className={LABEL}>
+        for you · not yet rated
+      </h2>
+      <ol className="mt-4 grid gap-6 sm:grid-cols-2">
+        {rows.map((row) => (
+          <ForYouItem key={row.id} row={row} />
+        ))}
+      </ol>
+    </section>
+  )
+}
+
+/** The previous source's verb, so "love A and love B" reads "love A and B". */
+function verbBefore(row: ForYouRow, i: number): string | null {
+  const previous = row.because[i - 1]
+  return previous ? becauseVerb(previous) : null
+}
+
+function ForYouItem({ row }: { row: ForYouRow }) {
+  const family = pigmentOf(row.family)
+  return (
+    <li>
+      <p className={cn(LABEL, 'flex items-center gap-2')}>
+        <span
+          aria-hidden="true"
+          className={cn(
+            'size-2 shrink-0 rounded-full',
+            family ? FAMILY_PIGMENT_BG[family] : 'border border-border',
+          )}
+        />
+        {row.brand}
+      </p>
+      <Link
+        to="/perfume/$slug"
+        params={{ slug: row.id }}
+        className="mt-1 block font-display text-2xl underline decoration-border underline-offset-4"
+      >
+        {row.name}
+      </Link>
+      {row.because.length > 0 && (
+        <p className="mt-2 text-xs text-muted-foreground">
+          because you{' '}
+          {row.because.map((source, i) => (
+            <span key={source.id}>
+              {i > 0 && ' and '}
+              {becauseVerb(source) !== verbBefore(row, i) && `${becauseVerb(source)} `}
+              <Link
+                to="/perfume/$slug"
+                params={{ slug: source.id }}
+                className="text-foreground underline decoration-border underline-offset-4"
+              >
+                {source.name}
+              </Link>
+            </span>
+          ))}
+        </p>
+      )}
+      {row.accords.length > 0 && (
+        <p className="mt-1 text-xs text-muted-foreground">shares {row.accords.join(', ')}</p>
+      )}
+      {row.avoid.length > 0 && (
+        <p className="mt-1 text-xs italic text-muted-foreground">
+          also {row.avoid.join(', ')}, which you steer away from
+        </p>
+      )}
+    </li>
   )
 }
 
