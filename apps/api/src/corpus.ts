@@ -1,11 +1,13 @@
 import { createClient } from '@supabase/supabase-js'
 import {
   buildFeatures,
+  buildNameIndex,
   dedupeNotes,
   FAMILIES,
   normalizeNote,
   type Dataset,
   type FeatureVector,
+  type NameIndex,
   type NoteLayer,
   type Perfume,
   type PigmentFamily,
@@ -42,6 +44,7 @@ export interface Corpus {
   dataset: Dataset
   vectorBySlug: Map<string, FeatureVector>
   detailBySlug: Map<string, PerfumeDetail>
+  nameIndex: NameIndex
   /** slugs left out because they carry no notes and no accords */
   skipped: string[]
 }
@@ -119,6 +122,9 @@ export function toCorpus(rows: FragranceRow[]): Corpus {
     dataset,
     vectorBySlug: new Map(dataset.vectors.map((v) => [v.perfume.id, v])),
     detailBySlug: new Map(details.map((d) => [d.slug, d])),
+    nameIndex: buildNameIndex(
+      details.map(({ slug, name, brand, family }) => ({ slug, name, brand, family })),
+    ),
     skipped,
   }
 }

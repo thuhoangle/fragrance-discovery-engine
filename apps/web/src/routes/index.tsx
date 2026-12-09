@@ -7,5 +7,5 @@ export const Route = createFileRoute('/')({
 
 function ExplorePage() {
   const navigate = useNavigate()
-  return <ExploreScreen onOpenPerfume={() => navigate({ to: '/perfume/$slug', params: { slug: 'aventus-creed' } })} />
+  return <ExploreScreen onSeeFamily={(family) => navigate({ to: '/search', search: { family } })} />
 }

@@ -114,7 +114,7 @@ async function requestJson<T>(path: string, body?: unknown): Promise<T> {
   return res.json() as Promise<T>
 }
 
-function getJson<T>(path: string): Promise<T> {
+export function getJson<T>(path: string): Promise<T> {
   return requestJson(path)
 }
 

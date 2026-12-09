@@ -19,6 +19,7 @@ import { parseFilter } from './filters'
 import { parseInsightsRequest } from './insights'
 import { parseProfileRequest } from './profile'
 import { parseSlugs, summariesFor } from './perfumes'
+import { nameSearchFor, parseNameQuery } from './search'
 import { mapFor } from './map'
 
 type AppEnv = { Variables: ApiEnv['Variables'] & { corpus: Corpus } }
@@ -51,6 +52,13 @@ app.get('/api/perfumes', authGuard, withCorpus, (c) => {
   const parsed = parseSlugs(c.req.query('slugs'))
   if (!parsed.ok) return c.json({ error: parsed.error }, 400)
   return c.json(summariesFor(c.get('corpus').detailBySlug, parsed.slugs))
+})
+
+/** Perfumes by name or brand (typos and accents tolerated), or every perfume of a family. */
+app.get('/api/search/names', authGuard, withCorpus, (c) => {
+  const parsed = parseNameQuery(c.req.query())
+  if (!parsed.ok) return c.json({ error: parsed.error }, 400)
+  return c.json(nameSearchFor(c.get('corpus'), parsed.query))
 })
 
 app.get('/api/perfumes/:slug', authGuard, withCorpus, (c) => {

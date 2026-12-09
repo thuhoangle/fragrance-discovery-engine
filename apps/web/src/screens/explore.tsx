@@ -4,7 +4,7 @@ import { Bloom } from '@/components/bloom'
 import { FamilyWheel } from '@/components/family-wheel'
 import { QuietLink } from '@/components/quiet-link'
 
-export function ExploreScreen({ onOpenPerfume }: { onOpenPerfume: () => void }) {
+export function ExploreScreen({ onSeeFamily }: { onSeeFamily: (family: FamilyId) => void }) {
   const [familyId, setFamilyId] = useState<FamilyId>('woods')
   const family = FAMILIES.find((f) => f.id === familyId) ?? FAMILIES[0]
 
@@ -50,7 +50,7 @@ export function ExploreScreen({ onOpenPerfume }: { onOpenPerfume: () => void }) 
           ))}
         </div>
         <div className="mt-4">
-          <QuietLink onClick={onOpenPerfume}>
+          <QuietLink onClick={() => onSeeFamily(family.id)}>
             see perfumes in {family.name.toLowerCase()} →
           </QuietLink>
         </div>
