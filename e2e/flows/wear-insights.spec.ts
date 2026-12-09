@@ -44,3 +44,17 @@ test('a failed insights request says so without hiding the rest', async ({ page,
   )
   await expect(page.getByRole('heading', { name: 'rate 8 more perfumes' })).toBeVisible()
 })
+
+test('reads every wear past the 1000-row page', async ({ page, backend }) => {
+  for (let i = 0; i < 1001; i++) backend.seedWear(colonia!, 'summer', 'work')
+  await backend.signIn(page)
+  await page.goto('/profile')
+
+  await expect(page.getByRole('region', { name: 'your wears' })).toContainText(
+    'in summer you mostly wear Colonia1001 of 1001 wears',
+  )
+  const pages = backend.requests.filter(
+    (r) => r.target === 'rest/wear_logs' && r.params.get('select')?.startsWith('worn_at,season'),
+  )
+  expect(pages.map((r) => r.params.get('offset'))).toEqual(['0', '1000'])
+})

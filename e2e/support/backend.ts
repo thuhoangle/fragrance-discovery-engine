@@ -70,7 +70,7 @@ function fakeSession(userId: string, email: string): Session {
 function eqFilters(params: URLSearchParams): Map<string, string> | null {
   const filters = new Map<string, string>()
   for (const [key, value] of params) {
-    if (['select', 'order', 'on_conflict', 'columns'].includes(key)) continue
+    if (['select', 'order', 'on_conflict', 'columns', 'offset', 'limit'].includes(key)) continue
     if (!value.startsWith('eq.')) return null
     filters.set(key, value.slice(3))
   }
@@ -100,6 +100,9 @@ const VECTORS: ReadonlyMap<string, FeatureVector> = new Map(
     return [v.perfume.id, { ...v, family: family ?? undefined }]
   }),
 )
+
+/** `max_rows` in supabase/config.jsonc: PostgREST never answers more per request. */
+const MAX_ROWS = 1000
 
 const wantsRows = (prefer: string | null) => prefer?.includes('return=representation') ?? false
 
@@ -432,7 +435,13 @@ export class MockBackend {
   private readWearLogs(req: RecordedRequest, filters: Map<string, string>): Reply {
     const select = req.params.get('select') ?? ''
     if (select === 'worn_at,season,occasion,fragrances(slug)') {
-      const body: WearRow[] = this.wearLogs.map((row) => ({
+      if (req.params.get('order') !== 'id.asc') return NOT_FOUND
+      const offset = Number(req.params.get('offset') ?? 0)
+      const limit = Number(req.params.get('limit') ?? MAX_ROWS)
+      const page = [...this.wearLogs]
+        .sort((a, b) => a.id.localeCompare(b.id))
+        .slice(offset, offset + Math.min(limit, MAX_ROWS))
+      const body: WearRow[] = page.map((row) => ({
         worn_at: row.worn_at,
         season: row.season,
         occasion: row.occasion,

@@ -94,7 +94,9 @@ function buckets(wears: Worn[], dimension: WearDimension): Map<string, Worn[]> {
   for (const wear of wears) {
     const key = wear[dimension]
     if (!key) continue
-    out.set(key, [...(out.get(key) ?? []), wear])
+    const list = out.get(key)
+    if (list) list.push(wear)
+    else out.set(key, [wear])
   }
   return new Map([...out].filter(([, list]) => list.length >= MIN_BUCKET_WEARS))
 }
@@ -148,12 +150,13 @@ export function wearInsights(
 
   const overall = accordShares(wears)
   const dimensions: WearDimension[] = ['season', 'occasion']
-  const accords = dimensions
-    .flatMap((d) => accordPatterns(d, buckets(wears, d), overall))
+  const groups = dimensions.map((d) => [d, buckets(wears, d)] as const)
+  const accords = groups
+    .flatMap(([d, byBucket]) => accordPatterns(d, byBucket, overall))
     .sort((a, b) => b.share - b.overall - (a.share - a.overall) || a.accord.localeCompare(b.accord))
     .slice(0, MAX_PATTERNS)
-  const favourites = dimensions
-    .flatMap((d) => favouritePatterns(d, buckets(wears, d)))
+  const favourites = groups
+    .flatMap(([d, byBucket]) => favouritePatterns(d, byBucket))
     .sort((a, b) => b.perfume.count / b.wears - a.perfume.count / a.wears || b.wears - a.wears)
     .slice(0, MAX_PATTERNS)
   return { wearCount: wears.length, needed: 0, accords, favourites }

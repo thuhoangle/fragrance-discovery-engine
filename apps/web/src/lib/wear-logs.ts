@@ -28,13 +28,22 @@ async function fetchWearLogs(slug: string): Promise<WearLog[]> {
   return toWearLogs(data)
 }
 
+/** PostgREST answers at most `max_rows` (1000) rows per request, so read in pages. */
+export const WEAR_PAGE_SIZE = 1000
+
 /** Every wear the user logged, slim: the wardrobe counts and the profile's insights share it. */
 async function fetchAllWears(): Promise<WearRow[]> {
-  const { data, error } = await requireSupabase()
-    .from('wear_logs')
-    .select('worn_at,season,occasion,fragrances(slug)')
-  if (error) throw new Error(`loading wear counts failed: ${error.message}`)
-  return data
+  const rows: WearRow[] = []
+  for (let from = 0; ; from += WEAR_PAGE_SIZE) {
+    const { data, error } = await requireSupabase()
+      .from('wear_logs')
+      .select('worn_at,season,occasion,fragrances(slug)')
+      .order('id')
+      .range(from, from + WEAR_PAGE_SIZE - 1)
+    if (error) throw new Error(`loading wear counts failed: ${error.message}`)
+    rows.push(...data)
+    if (data.length < WEAR_PAGE_SIZE) return rows
+  }
 }
 
 async function addWearLog(input: { slug: string; payload: WearPayload }): Promise<void> {
