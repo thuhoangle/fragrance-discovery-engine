@@ -76,7 +76,7 @@ The engine the parser will target, usable and testable before any LLM call.
 
 ### ③ LLM parser + caps + cache
 
-- `apps/api/src/ai/parse-query.ts`: `parseQuery(text) → ParsedQuery`.
+- `apps/api/src/ai/parse-query.ts`: `parseQuery(text) → ParsedQuery` on `claude-haiku-5-5`.
   - One call with `output_config.format` structured output. Forced
     `tool_choice` is not used, since some current models reject it.
   - A versioned system prompt that holds the vocabulary (accords, families,
@@ -120,13 +120,10 @@ The engine the parser will target, usable and testable before any LLM call.
 
 ## Decisions for the owner
 
-1. **Parser model.** By the token prices below, about 400 input tokens
-   (uncached) plus 150 output tokens per parse cost roughly $0.0001 on Haiku
-   and $0.005 on Opus:
-   - **`claude-haiku-5-5`**: $0.10 / $0.50 per million input/output tokens.
-     Fast and cheap. This is what plan.md's "small model" meant.
-   - **`claude-opus-5-5`**: $4 / $20. Thinking can't be turned off, so expect
-     a slower search box.
+1. **Parser model: decided, `claude-haiku-5-5`** (owner, 2026-12-09). It costs $0.10 / $0.50 per
+   million input/output tokens, about $0.0001 per parse. Run it with thinking disabled (allowed at
+   effort `high` or below) and low effort, to keep the search box fast. Haiku has no server-side
+   refusal fallback, so a refusal takes the same fallback path as any other parse failure.
 2. **Embeddings.** `voyage-4-lite` ($0.02 / M tokens) or `voyage-4` ($0.06).
    Both include 200 M free tokens. The whole corpus is well under 1 M tokens,
    so embedding it is free; Voyage's Batch API does not use the free tokens.
