@@ -243,7 +243,7 @@ function ResultList({ rows }: { rows: DiscoverRowApi[] }) {
                 key={line.accord}
                 className={cn(
                   'text-[9px] uppercase tracking-[0.16em]',
-                  line.met ? 'text-ink' : 'text-muted-foreground line-through',
+                  line.met ? 'text-ink' : 'text-muted-foreground italic',
                 )}
               >
                 {adjustLabel(line)}

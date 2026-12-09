@@ -145,6 +145,14 @@ describe('runQuery', () => {
     expect(result.rows[0]!.adjusted).toEqual([{ accord: 'vanilla', dir: 'less', met: true }])
   })
 
+  it('keeps an adjustment whose accord is also listed as a vibe', () => {
+    const result = ok(
+      query({ anchor: 'w-only', adjust: [{ accord: 'citrus', dir: 'more' }], vibes: ['citrus'] }),
+    )
+    expect(result.unsupported).toEqual(['citrus'])
+    expect(result.rows[0]!.adjusted).toEqual([{ accord: 'citrus', dir: 'more', met: true }])
+  })
+
   it('has nothing to search for without an anchor, a "more" or a context', () => {
     expect(runQuery(query({ adjust: [{ accord: 'vanilla', dir: 'less' }] }), CORPUS)).toEqual({
       status: 'empty',

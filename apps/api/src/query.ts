@@ -1,7 +1,10 @@
 import {
   ADJUST_DIRS,
   FILTER_KEYS,
+  MAX_ADJUSTS,
+  MAX_ANCHOR_LENGTH,
   MAX_FILTER_LENGTH,
+  MAX_VIBES,
   runQuery,
   SEASONS,
   TIMES,
@@ -13,10 +16,6 @@ import {
 } from '@fde/domain'
 import type { Corpus } from './corpus'
 import type { PerfumeSummary } from './perfumes'
-import { MAX_QUERY_LENGTH } from './search'
-
-export const MAX_ADJUSTS = 8
-export const MAX_VIBES = 8
 
 export type QueryParse = { ok: true; query: ParsedQuery } | { ok: false; error: string }
 type Part<T> = { ok: true; value: T } | { ok: false; error: string }
@@ -94,7 +93,7 @@ function parseVibes(raw: unknown): Part<string[]> {
 export function parseQueryBody(body: unknown): QueryParse {
   if (!isRecord(body)) return fail('body must be a JSON object')
   const anchor =
-    body['anchor'] === undefined ? undefined : shortText(body['anchor'], 'anchor', MAX_QUERY_LENGTH)
+    body['anchor'] === undefined ? undefined : shortText(body['anchor'], 'anchor', MAX_ANCHOR_LENGTH)
   if (anchor && !anchor.ok) return anchor
   const adjust = parseAdjust(body['adjust'])
   if (!adjust.ok) return adjust

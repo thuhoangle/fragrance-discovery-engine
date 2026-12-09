@@ -1,5 +1,8 @@
 import {
   FILTER_KEYS,
+  MAX_ADJUSTS,
+  MAX_ANCHOR_LENGTH,
+  MAX_FILTER_LENGTH,
   SEASONS,
   TIMES,
   type AdjustDir,
@@ -48,9 +51,10 @@ export type DiscoverApi =
   | { status: 'anchor-not-found'; anchor: string }
   | { status: 'empty' }
 
-const text = (value: unknown): string | undefined => {
+// Values past the API's caps are dropped here, so a hand-edited URL still gets results.
+const text = (value: unknown, max = MAX_FILTER_LENGTH): string | undefined => {
   const out = typeof value === 'string' || typeof value === 'number' ? String(value).trim() : ''
-  return out === '' ? undefined : out
+  return out === '' || out.length > max ? undefined : out
 }
 
 /** The router JSON-parses search values, so a list may arrive as an array, a string or a number. */
@@ -64,13 +68,15 @@ const oneOf = <T extends string>(values: readonly T[], value: unknown): T | unde
 
 /** URL search → params; an accord listed under both more and less keeps only "more". */
 export function parseDiscoverSearch(search: Record<string, unknown>): DiscoverSearch {
-  const more = textList(search['more'])
-  const less = textList(search['less']).filter((accord) => !more.includes(accord))
+  const more = textList(search['more']).slice(0, MAX_ADJUSTS)
+  const less = textList(search['less'])
+    .filter((accord) => !more.includes(accord))
+    .slice(0, MAX_ADJUSTS - more.length)
   const params: DiscoverSearch = {
     ...(more.length > 0 && { more }),
     ...(less.length > 0 && { less }),
   }
-  const like = text(search['like'])
+  const like = text(search['like'], MAX_ANCHOR_LENGTH)
   if (like) params.like = like
   const season = oneOf(SEASONS, search['season'])
   if (season) params.season = season

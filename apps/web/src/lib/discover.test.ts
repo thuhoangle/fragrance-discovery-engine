@@ -46,6 +46,14 @@ describe('parseDiscoverSearch', () => {
     ).toEqual({ time: 'night', more: ['citrus'] })
   })
 
+  it('drops what the API would reject: overlong values and adjustments past the cap', () => {
+    const many = Array.from({ length: 12 }, (_, i) => `accord${i}`)
+    const parsed = parseDiscoverSearch({ more: many.slice(0, 6), less: many.slice(6), note: 'x'.repeat(61) })
+    expect((parsed.more?.length ?? 0) + (parsed.less?.length ?? 0)).toBe(8)
+    expect(parsed.note).toBeUndefined()
+    expect(parseDiscoverSearch({ like: 'x'.repeat(101) }).like).toBeUndefined()
+  })
+
   it('round-trips through params without putting empty lists in the URL', () => {
     const search = parseDiscoverSearch({ like: 'eau-duelle', family: 'woods' })
     expect(toDiscoverSearch(toDiscoverParams(search))).toEqual({ like: 'eau-duelle', family: 'woods' })

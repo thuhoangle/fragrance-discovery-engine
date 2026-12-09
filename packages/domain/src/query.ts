@@ -36,6 +36,9 @@ export interface ParsedQuery {
 }
 
 export const QUERY_LIMIT = 20
+export const MAX_ADJUSTS = 8
+export const MAX_VIBES = 8
+export const MAX_ANCHOR_LENGTH = 100
 export const ANCHOR_CHOICES = 5
 
 /** Where each context pulls the fresh↔warm axis: hot daytime fresher, winter nights warmer. */
@@ -170,11 +173,10 @@ function rankTarget(
   return { rows, candidates: pool.length }
 }
 
-/** Adjust accords the corpus has never seen, and vibes until the lexicon lands. */
-function unsupportedParts(query: ParsedQuery, corpus: QueryCorpus): string[] {
+/** Adjust accords the corpus has never seen. */
+function unknownAccords(query: ParsedQuery, corpus: QueryCorpus): Set<string> {
   const known = new Set(corpus.vectors.flatMap((v) => Object.keys(v.accords)))
-  const accords = query.adjust.filter((a) => !known.has(a.accord)).map((a) => a.accord)
-  return [...new Set([...accords, ...query.vibes])]
+  return new Set(query.adjust.filter((a) => !known.has(a.accord)).map((a) => a.accord))
 }
 
 /**
@@ -190,8 +192,10 @@ export function runQuery(query: ParsedQuery, corpus: QueryCorpus): QueryResult {
   }
 
   const anchor = resolved.kind === 'found' ? resolved.vector : null
-  const unsupported = unsupportedParts(query, corpus)
-  const usable = query.adjust.filter((a) => !unsupported.includes(a.accord))
+  const unknown = unknownAccords(query, corpus)
+  // Vibes come back unsupported until the lexicon lands; they never cancel an adjustment.
+  const unsupported = [...new Set([...unknown, ...query.vibes])]
+  const usable = query.adjust.filter((a) => !unknown.has(a.accord))
   const warmth = contextWarmth(query.context)
   if (!hasSignal(anchor, { ...query, adjust: usable }, warmth)) return { status: 'empty' }
 

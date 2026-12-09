@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { toCorpus, type FragranceRow } from './corpus'
-import { MAX_ADJUSTS, parseQueryBody, queryFor } from './query'
+import { MAX_ADJUSTS } from '@fde/domain'
+import { parseQueryBody, queryFor } from './query'
 
 function row(slug: string, name: string, accords: string[], notes: string[]): FragranceRow {
   return {
