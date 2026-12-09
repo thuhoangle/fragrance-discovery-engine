@@ -19,6 +19,7 @@ import { parseFilter } from './filters'
 import { parseInsightsRequest } from './insights'
 import { parseProfileRequest } from './profile'
 import { parseSlugs, summariesFor } from './perfumes'
+import { parseQueryBody, queryFor } from './query'
 import { nameSearchFor, parseNameQuery } from './search'
 import { mapFor } from './map'
 
@@ -59,6 +60,18 @@ app.get('/api/search/names', authGuard, withCorpus, (c) => {
   const parsed = parseNameQuery(c.req.query())
   if (!parsed.ok) return c.json({ error: parsed.error }, 400)
   return c.json(nameSearchFor(c.get('corpus'), parsed.query))
+})
+
+/**
+ * A typed query ("like X, but less Y, for summer days"): the anchor resolved by
+ * name or slug, its vector shifted by the adjustments and context, the filtered
+ * corpus ranked against it. Ambiguous or unknown anchors come back as a status.
+ */
+app.post('/api/search', authGuard, withCorpus, async (c) => {
+  const body: unknown = await c.req.json().catch(() => null)
+  const parsed = parseQueryBody(body)
+  if (!parsed.ok) return c.json({ error: parsed.error }, 400)
+  return c.json(queryFor(c.get('corpus'), parsed.query))
 })
 
 app.get('/api/perfumes/:slug', authGuard, withCorpus, (c) => {

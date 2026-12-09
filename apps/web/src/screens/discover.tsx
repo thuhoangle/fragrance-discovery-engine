@@ -1,0 +1,278 @@
+import type { AdjustDir } from '@fde/domain'
+import { Link } from '@tanstack/react-router'
+import { QuietLink } from '@/components/quiet-link'
+import { SignInCard } from '@/components/sign-in-card'
+import { useSession } from '@/lib/auth'
+import {
+  suggestAdjusts,
+  toggleAdjust,
+  useDiscover,
+  type DiscoverApi,
+  type DiscoverParams,
+  type DiscoverRowApi,
+} from '@/lib/discover'
+import { toPerfumeCards } from '@/lib/perfume-list'
+import { FAMILY_PIGMENT_BG } from '@/lib/pigments'
+import { cn } from '@/lib/utils'
+
+const CHIP =
+  'border border-border px-2 py-0.5 text-[9px] uppercase tracking-[0.16em] hover:border-ink'
+const EYEBROW = 'text-[10px] uppercase tracking-[0.24em] text-muted-foreground'
+
+function without(params: DiscoverParams, key: 'season' | 'time'): DiscoverParams {
+  const { [key]: _dropped, ...rest } = params
+  return rest
+}
+
+interface DiscoverScreenProps {
+  params: DiscoverParams
+  onChange: (next: DiscoverParams) => void
+}
+
+export function DiscoverScreen({ params, onChange }: DiscoverScreenProps) {
+  const { session, loading } = useSession()
+  const userId = session?.user.id ?? null
+  const result = useDiscover(params, userId)
+  // Placeholder data belongs to the previous query: never show it as this one's answer.
+  const data = result.isPlaceholderData ? undefined : result.data
+
+  return (
+    <div className="py-16">
+      <p className="mb-6 flex items-center gap-4 text-[11px] tracking-[0.3em] text-muted-foreground uppercase">
+        discover
+        <span className="flex-1 border-t border-border" />
+      </p>
+      {loading ? (
+        <Quiet title="opening…" />
+      ) : userId === null ? (
+        <SignedOut />
+      ) : result.isError ? (
+        <Quiet title="search unavailable" detail={String(result.error)} alert />
+      ) : !data ? (
+        <Quiet title="searching…" />
+      ) : (
+        <DiscoverResult data={data} params={params} onChange={onChange} />
+      )}
+    </div>
+  )
+}
+
+function DiscoverResult({ data, params, onChange }: DiscoverScreenProps & { data: DiscoverApi }) {
+  switch (data.status) {
+    case 'ok':
+      return <QueryResults data={data} params={params} onChange={onChange} />
+    case 'pick-anchor':
+      return (
+        <section aria-label="pick a perfume">
+          <h1 className="font-display text-4xl font-medium">which “{data.anchor}”?</h1>
+          <ul className="mt-6 divide-y divide-border border-y border-border">
+            {toPerfumeCards(data.choices).map((card) => (
+              <li key={card.slug} className="flex items-center gap-4 py-3">
+                <button
+                  type="button"
+                  onClick={() => onChange({ ...params, like: card.slug })}
+                  className="font-display text-xl hover:underline"
+                >
+                  {card.name}
+                </button>
+                <span className={cn('ml-auto', EYEBROW)}>{card.byline}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    case 'anchor-not-found':
+      return <Quiet title={`no perfume called “${data.anchor}”`} detail="try the search box." />
+    case 'empty':
+      return (
+        <Quiet
+          title="start from a perfume"
+          detail="open any perfume and choose “like this, but…”, or add a “more” accord."
+        />
+      )
+  }
+}
+
+type OkData = Extract<DiscoverApi, { status: 'ok' }>
+
+function QueryResults({ data, params, onChange }: DiscoverScreenProps & { data: OkData }) {
+  const toggle = (accord: string, dir: AdjustDir) => onChange(toggleAdjust(params, accord, dir))
+  const suggested = suggestAdjusts(data.anchor, data.rows, params)
+  return (
+    <>
+      <h1 className="font-display text-5xl font-medium tracking-tight sm:text-6xl">
+        {data.anchor ? `like ${data.anchor.name}` : 'your search'}
+      </h1>
+      {data.anchor && <p className={cn('mt-2', EYEBROW)}>{data.anchor.brand}</p>}
+      <ActiveChips params={params} onChange={onChange} toggle={toggle} />
+      <SuggestRow label="less" accords={suggested.less} onPick={(a) => toggle(a, 'less')} />
+      <SuggestRow label="more" accords={suggested.more} onPick={(a) => toggle(a, 'more')} />
+      <ContextRow params={params} onChange={onChange} />
+      {data.unsupported.length > 0 && (
+        <p role="status" className="mt-4 text-xs italic text-muted-foreground">
+          can’t search by {data.unsupported.join(', ')} yet; showing results without it.
+        </p>
+      )}
+      <p className={cn('mt-8', EYEBROW)}>
+        {data.rows.length < data.candidates
+          ? `closest ${data.rows.length} of ${data.candidates}`
+          : `${data.rows.length} found`}
+      </p>
+      <ResultList rows={data.rows} />
+    </>
+  )
+}
+
+function ActiveChips(props: DiscoverScreenProps & { toggle: (a: string, d: AdjustDir) => void }) {
+  const { params, onChange, toggle } = props
+  const adjusts = [
+    ...params.more.map((accord) => ({ accord, dir: 'more' as const })),
+    ...params.less.map((accord) => ({ accord, dir: 'less' as const })),
+  ]
+  if (adjusts.length === 0 && !params.season && !params.time) return null
+  return (
+    <div role="group" aria-label="your adjustments" className="mt-6 flex flex-wrap gap-2">
+      {adjusts.map(({ accord, dir }) => (
+        <button
+          key={`${dir}-${accord}`}
+          type="button"
+          className={cn(CHIP, 'border-ink')}
+          aria-label={`remove ${dir} ${accord}`}
+          onClick={() => toggle(accord, dir)}
+        >
+          {dir} {accord} ×
+        </button>
+      ))}
+      {params.season && (
+        <button
+          type="button"
+          className={cn(CHIP, 'border-ink')}
+          aria-label={`remove ${params.season}`}
+          onClick={() => onChange(without(params, 'season'))}
+        >
+          {params.season} ×
+        </button>
+      )}
+      {params.time && (
+        <button
+          type="button"
+          className={cn(CHIP, 'border-ink')}
+          aria-label={`remove ${params.time}`}
+          onClick={() => onChange(without(params, 'time'))}
+        >
+          {params.time} ×
+        </button>
+      )}
+    </div>
+  )
+}
+
+function SuggestRow(props: { label: AdjustDir; accords: string[]; onPick: (a: string) => void }) {
+  const { label, accords, onPick } = props
+  if (accords.length === 0) return null
+  return (
+    <div role="group" aria-label={`${label} of`} className="mt-3 flex flex-wrap items-center gap-2">
+      <span className={cn('w-12', EYEBROW)}>{label}</span>
+      {accords.map((accord) => (
+        <button key={accord} type="button" className={CHIP} onClick={() => onPick(accord)}>
+          {label} {accord}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function ContextRow({ params, onChange }: DiscoverScreenProps) {
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-4">
+      <span className={cn('w-12', EYEBROW)}>for</span>
+      {(['summer', 'winter'] as const).map((season) => (
+        <QuietLink
+          key={season}
+          pressed={params.season === season}
+          onClick={() =>
+            onChange(params.season === season ? without(params, 'season') : { ...params, season })
+          }
+        >
+          {season}
+        </QuietLink>
+      ))}
+      {(['day', 'night'] as const).map((time) => (
+        <QuietLink
+          key={time}
+          pressed={params.time === time}
+          onClick={() =>
+            onChange(params.time === time ? without(params, 'time') : { ...params, time })
+          }
+        >
+          {time}
+        </QuietLink>
+      ))}
+    </div>
+  )
+}
+
+function adjustLabel({ accord, dir, met }: DiscoverRowApi['adjusted'][number]): string {
+  if (dir === 'less') return met ? `no ${accord}` : `still ${accord}`
+  return met ? `has ${accord}` : `no ${accord}`
+}
+
+function ResultList({ rows }: { rows: DiscoverRowApi[] }) {
+  const cards = toPerfumeCards(rows)
+  return (
+    <ul className="mt-4 divide-y divide-border border-y border-border">
+      {cards.map((card, i) => (
+        <li key={card.slug} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
+          <i
+            aria-hidden="true"
+            className={cn(
+              'size-3 shrink-0 rounded-full ring-1 ring-ink/35',
+              card.family ? FAMILY_PIGMENT_BG[card.family] : 'bg-transparent',
+            )}
+          />
+          <Link
+            to="/perfume/$slug"
+            params={{ slug: card.slug }}
+            className="font-display text-xl leading-tight hover:underline"
+          >
+            {card.name}
+          </Link>
+          <span className="flex gap-2">
+            {rows[i]?.adjusted.map((line) => (
+              <span
+                key={line.accord}
+                className={cn(
+                  'text-[9px] uppercase tracking-[0.16em]',
+                  line.met ? 'text-ink' : 'text-muted-foreground italic',
+                )}
+              >
+                {adjustLabel(line)}
+              </span>
+            ))}
+          </span>
+          <span className={cn('ml-auto', EYEBROW)}>{card.byline}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function Quiet({ title, detail, alert }: { title: string; detail?: string; alert?: boolean }) {
+  return (
+    <div className="max-w-[60ch]" role={alert ? 'alert' : undefined}>
+      <p className="font-display text-2xl font-medium">{title}</p>
+      {detail && <p className="mt-3 text-xs italic text-muted-foreground">{detail}</p>}
+    </div>
+  )
+}
+
+function SignedOut() {
+  return (
+    <div className="max-w-[300px]">
+      <Quiet title="sign in to search perfumes" />
+      <div className="mt-6">
+        <SignInCard />
+      </div>
+    </div>
+  )
+}

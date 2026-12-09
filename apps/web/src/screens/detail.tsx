@@ -173,6 +173,7 @@ function PerfumeBody({
             <div className="min-w-0 flex-1">
               <SimilarPanel
                 rows={similar.data ? toSimilarRows(similar.data.rows) : []}
+                baseSlug={perfume.slug}
                 baseName={perfume.name}
                 filter={filter}
                 onFilterChange={onFilterChange}
