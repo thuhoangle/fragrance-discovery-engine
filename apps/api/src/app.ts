@@ -125,9 +125,9 @@ app.post('/api/profile', authGuard, withCorpus, async (c) => {
   const parsed = parseProfileRequest(body)
   if (!parsed.ok) return c.json({ error: parsed.error }, 400)
   const { vectorBySlug, dataset } = c.get('corpus')
-  const { ratings, wishlist } = parsed.request
+  const { ratings, wishlist, wardrobe } = parsed.request
   const lookup = (slug: string) => vectorBySlug.get(slug)
-  return c.json(tasteProfile(ratings, wishlist, lookup, dataset.vectors))
+  return c.json(tasteProfile(ratings, wishlist, lookup, dataset.vectors, wardrobe))
 })
 
 export type ApiApp = typeof app

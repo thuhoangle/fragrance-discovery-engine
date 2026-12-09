@@ -12,7 +12,16 @@ describe('parseProfileRequest', () => {
           { id: 'b', score: -2 },
         ],
         wishlist: ['c'],
+        wardrobe: [],
       },
+    })
+  })
+
+  it('takes an optional wardrobe list', () => {
+    const body = { ratings: [], wishlist: [], wardrobe: ['owned-one'] }
+    expect(parseProfileRequest(body)).toMatchObject({
+      ok: true,
+      request: { wardrobe: ['owned-one'] },
     })
   })
 
@@ -33,6 +42,8 @@ describe('parseProfileRequest', () => {
       { ratings: [{ slug: 'a', score: 1 }, { slug: 'a', score: 2 }], wishlist: [] },
     ],
     ['a non-string wishlist entry', { ratings: [], wishlist: [7] }],
+    ['a non-array wardrobe', { ratings: [], wishlist: [], wardrobe: 'x' }],
+    ['a blank wardrobe entry', { ratings: [], wishlist: [], wardrobe: [''] }],
   ])('rejects %s', (_, body) => {
     expect(parseProfileRequest(body)).toMatchObject({ ok: false })
   })

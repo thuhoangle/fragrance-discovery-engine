@@ -48,6 +48,14 @@ describe('rankForYou', () => {
     expect(ids.sort()).toEqual(['c-mixed', 'c-oud', 'c-sweet'])
   })
 
+  it('leaves out wardrobe perfumes without letting them pull', () => {
+    const signals = tasteSignals(LOVE_WOODS, [])
+    const taste = buildTaste(signals, lookup)
+    const ids = rankForYou(taste, signals, lookup, ALL, ['c-oud']).map((r) => r.id)
+    expect(ids).not.toContain('c-oud')
+    expect(ids).toContain('c-mixed')
+  })
+
   it('ranks what the taste loves first and what it dislikes last', () => {
     const ids = rank(LOVE_WOODS).map((r) => r.id)
     expect(ids[0]).toBe('c-oud')
@@ -89,7 +97,7 @@ describe('rankForYou', () => {
     expect(rank([{ id: 'w1', score: 0 }])).toEqual([])
   })
 
-  it(`returns at most ${FOR_YOU_LIMIT} rows by default`, () => {
+  it(`returns at most ${FOR_YOU_LIMIT} rows`, () => {
     const many = Array.from({ length: FOR_YOU_LIMIT + 5 }, (_, i) => woody(`m${i}`, 'oud'))
     const signals = tasteSignals([{ id: 'w1', score: 2 }], [])
     const taste = buildTaste(signals, lookup)

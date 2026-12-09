@@ -265,10 +265,20 @@ export class MockBackend {
 
   /** The real domain math over the fixture corpus, as the API runs it over the live one. */
   private profile(req: RecordedRequest): Reply {
-    const body = req.body as { ratings: { slug: string; score: number }[]; wishlist: string[] }
+    const body = req.body as {
+      ratings: { slug: string; score: number }[]
+      wishlist: string[]
+      wardrobe: string[]
+    }
     const ratings = body.ratings.map((r) => ({ id: r.slug, score: r.score }))
     const lookup = (id: string) => VECTORS.get(id)
-    const profile = tasteProfile(ratings, body.wishlist, lookup, [...VECTORS.values()])
+    const profile = tasteProfile(
+      ratings,
+      body.wishlist,
+      lookup,
+      [...VECTORS.values()],
+      body.wardrobe,
+    )
     return { status: 200, body: profile }
   }
 

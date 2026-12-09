@@ -7,6 +7,8 @@ const MAX_SLUG_LENGTH = 200
 export interface ProfileRequest {
   ratings: TasteRating[]
   wishlist: string[]
+  /** other wardrobe slugs: kept off "for you", no pull on the taste */
+  wardrobe: string[]
 }
 
 export type ProfileParse = { ok: true; request: ProfileRequest } | { ok: false; error: string }
@@ -15,19 +17,20 @@ const isSlug = (x: unknown): x is string =>
   typeof x === 'string' && x.length > 0 && x.length <= MAX_SLUG_LENGTH
 
 /**
- * `{ ratings: [{ slug, score }], wishlist: [slug] }` from the SPA, which reads both
- * under RLS. Scores are `ratings.score` integers, −2..2. The body only shapes the
- * caller's own profile, so it is checked for shape and size, not ownership.
+ * `{ ratings: [{ slug, score }], wishlist: [slug], wardrobe?: [slug] }` from the SPA,
+ * which reads them under RLS. Scores are `ratings.score` integers, −2..2. The body
+ * only shapes the caller's own profile, so it is checked for shape and size, not
+ * ownership.
  */
 export function parseProfileRequest(body: unknown): ProfileParse {
   if (typeof body !== 'object' || body === null) {
     return { ok: false, error: 'body must be an object' }
   }
-  const { ratings, wishlist } = body as Record<string, unknown>
-  if (!Array.isArray(ratings) || !Array.isArray(wishlist)) {
-    return { ok: false, error: 'ratings and wishlist must be arrays' }
+  const { ratings, wishlist, wardrobe = [] } = body as Record<string, unknown>
+  if (!Array.isArray(ratings) || !Array.isArray(wishlist) || !Array.isArray(wardrobe)) {
+    return { ok: false, error: 'ratings, wishlist and wardrobe must be arrays' }
   }
-  if (ratings.length + wishlist.length > MAX_PROFILE_ENTRIES) {
+  if (ratings.length + wishlist.length + wardrobe.length > MAX_PROFILE_ENTRIES) {
     return { ok: false, error: `more than ${MAX_PROFILE_ENTRIES} entries` }
   }
 
@@ -43,6 +46,8 @@ export function parseProfileRequest(body: unknown): ProfileParse {
     seen.add(slug)
     parsed.push({ id: slug, score: score as number })
   }
-  if (!wishlist.every(isSlug)) return { ok: false, error: 'wishlist entries must be slugs' }
-  return { ok: true, request: { ratings: parsed, wishlist } }
+  if (!wishlist.every(isSlug) || !wardrobe.every(isSlug)) {
+    return { ok: false, error: 'wishlist and wardrobe entries must be slugs' }
+  }
+  return { ok: true, request: { ratings: parsed, wishlist, wardrobe } }
 }

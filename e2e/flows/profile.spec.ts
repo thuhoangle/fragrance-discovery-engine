@@ -1,4 +1,5 @@
 import { expect, test } from '../support/backend'
+import { AVENTUS } from '../support/fixtures'
 import { CITRUS, GOURMAND, WOODY } from '../support/profile-fixtures'
 
 test('the profile stays quiet below 8 ratings and counts down', async ({ page, backend }) => {
@@ -100,4 +101,16 @@ test('for you lists unrated perfumes, explained by the perfumes the user loves',
   const cited = (await aventus.getByRole('link').allTextContents()).slice(1)
   expect(cited.length).toBeGreaterThan(0)
   expect(cited.every((name) => WOODY.some((p) => p.api.name === name))).toBe(true)
+})
+
+test('for you leaves out a perfume already in the wardrobe', async ({ page, backend }) => {
+  WOODY.forEach((perfume) => backend.seedRating(perfume, 2))
+  GOURMAND.forEach((perfume) => backend.seedRating(perfume, -2))
+  backend.seedWardrobe(AVENTUS, 'owned')
+  await backend.signIn(page)
+  await page.goto('/profile')
+
+  const forYou = page.getByRole('region', { name: /for you/ })
+  await expect(forYou.getByRole('listitem')).toHaveCount(3)
+  await expect(forYou.getByRole('link', { name: 'Aventus', exact: true })).toHaveCount(0)
 })

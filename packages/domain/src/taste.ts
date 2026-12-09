@@ -210,13 +210,15 @@ export interface TasteProfile {
 
 /**
  * What the profile screen shows: the taste's insights and the "for you" list from
- * `candidates`, all held back below MIN_RATINGS.
+ * `candidates`, all held back below MIN_RATINGS. `wardrobe` (owned, tried… but
+ * not wishlisted) only keeps those perfumes off the list; it does not pull.
  */
 export function tasteProfile(
   ratings: TasteRating[],
   wishlist: string[],
   lookup: (id: string) => FeatureVector | undefined,
   candidates: readonly FeatureVector[] = [],
+  wardrobe: readonly string[] = [],
 ): TasteProfile {
   const signals = tasteSignals(ratings, wishlist)
   const taste = buildTaste(signals, lookup)
@@ -229,6 +231,6 @@ export function tasteProfile(
     liked: needed === 0 ? taste.liked : [],
     disliked: needed === 0 ? taste.disliked : [],
     lean: dims && { freshWarm: dims[0], cleanSensual: dims[1] },
-    forYou: needed === 0 ? rankForYou(taste, signals, lookup, candidates) : [],
+    forYou: needed === 0 ? rankForYou(taste, signals, lookup, candidates, wardrobe) : [],
   }
 }

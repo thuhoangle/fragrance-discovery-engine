@@ -15,6 +15,8 @@ import { useWardrobe, type WardrobeItem } from '@/lib/wardrobe'
 export interface ProfileRequest {
   ratings: { slug: string; score: number }[]
   wishlist: string[]
+  /** the rest of the wardrobe: kept off "for you", no pull on the taste */
+  wardrobe: string[]
 }
 
 /** Sorted by slug, so the same ratings always make the same query key. */
@@ -26,6 +28,10 @@ export function toProfileRequest(ratings: UserRating[], wardrobe: WardrobeItem[]
       .sort((a, b) => bySlug(a.slug, b.slug)),
     wishlist: wardrobe
       .filter((item) => item.status === 'wishlist')
+      .map((item) => item.slug)
+      .sort(bySlug),
+    wardrobe: wardrobe
+      .filter((item) => item.status !== 'wishlist')
       .map((item) => item.slug)
       .sort(bySlug),
   }

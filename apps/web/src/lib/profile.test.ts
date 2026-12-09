@@ -28,7 +28,7 @@ const item = (slug: string, status: WardrobeItem['status']): WardrobeItem => ({
 })
 
 describe('toProfileRequest', () => {
-  it('sends verdict scores and only wishlist items, sorted by slug', () => {
+  it('splits the wardrobe into wishlist and the rest, sorted by slug', () => {
     const request = toProfileRequest(
       [rating('b', 'dislike'), rating('a', 'love'), rating('c', 'meh')],
       [item('z', 'wishlist'), item('y', 'owned'), item('x', 'wishlist')],
@@ -40,6 +40,7 @@ describe('toProfileRequest', () => {
         { slug: 'c', score: 0 },
       ],
       wishlist: ['x', 'z'],
+      wardrobe: ['y'],
     })
   })
 

@@ -54,7 +54,8 @@ function closestLoved(
 
 /**
  * The best `limit` candidates by similarity to the taste vector. Anything the user
- * rated (meh included) or wishlisted is left out: they already know it. Only
+ * rated (meh included), wishlisted or holds in the wardrobe (`known`) is left out:
+ * they already know it. Only
  * ratings that pulled toward the taste (love, like) can be cited as "because".
  */
 export function rankForYou(
@@ -62,11 +63,11 @@ export function rankForYou(
   signals: TasteSignal[],
   lookup: (id: string) => FeatureVector | undefined,
   candidates: readonly FeatureVector[],
-  limit: number = FOR_YOU_LIMIT,
+  wardrobe: readonly string[] = [],
 ): ForYouRow[] {
   const vector = taste.vector
   if (!vector) return []
-  const known = new Set(signals.map((s) => s.id))
+  const known = new Set([...signals.map((s) => s.id), ...wardrobe])
   const loved = signals.flatMap((signal) => {
     const found = signal.source === 'rating' && signal.weight > 0 ? lookup(signal.id) : undefined
     return found ? [{ signal, vector: found }] : []
@@ -80,7 +81,7 @@ export function rankForYou(
     .sort(
       (a, b) => b.score - a.score || a.candidate.perfume.id.localeCompare(b.candidate.perfume.id),
     )
-    .slice(0, limit)
+    .slice(0, FOR_YOU_LIMIT)
     .map(({ candidate, score }): ForYouRow => ({
       id: candidate.perfume.id,
       name: candidate.perfume.name,
