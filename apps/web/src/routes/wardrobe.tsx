@@ -114,9 +114,10 @@ function WardrobeCard({
               {item.name}
             </Link>
           </h3>
-          {wears !== undefined && (
-            <p className="mt-2 text-xs text-muted-foreground">{wearLine(wears)}</p>
-          )}
+          {/* The line keeps its height while the counts load, so the card never grows. */}
+          <p className="mt-2 text-xs text-muted-foreground" aria-hidden={wears === undefined}>
+            {wears === undefined ? '\u00a0' : wearLine(wears)}
+          </p>
         </div>
         <div className="flex shrink-0 items-center gap-4 sm:flex-col sm:items-end sm:gap-2">
           <label htmlFor={selectId} className="sr-only">

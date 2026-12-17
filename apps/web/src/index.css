@@ -1,6 +1,38 @@
 @import "tailwindcss";
 
 /*
+ * Metric-matched fallbacks, so the Google fonts swap in without moving text.
+ * Measured in Chromium against the loaded fonts: advance width of a pangram for
+ * size-adjust, font-bounding-box ascent/descent (divided by size-adjust) for the overrides.
+ */
+@font-face {
+  font-family: 'Cormorant Garamond Fallback';
+  src: local('Times New Roman'), local('TimesNewRomanPSMT'), local('Liberation Serif');
+  size-adjust: 94.4%;
+  ascent-override: 97.5%;
+  descent-override: 30.7%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Cormorant Garamond Fallback';
+  font-style: italic;
+  src: local('Times New Roman Italic'), local('TimesNewRomanPS-ItalicMT'),
+    local('Liberation Serif Italic');
+  size-adjust: 86.2%;
+  ascent-override: 106.7%;
+  descent-override: 33.6%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans');
+  size-adjust: 106.6%;
+  ascent-override: 91%;
+  descent-override: 22.5%;
+  line-gap-override: 0%;
+}
+
+/*
  * Fragrance Discovery Engine — theme
  * Source of truth: docs/design-direction.md v0.1 (bone default, one night section,
  * ten note-family pigments, hairlines over shadows, radius ≤ 4px, no pure black).
@@ -47,8 +79,8 @@
   --color-pig-leather: var(--pig-leather);
   --color-pig-amber: var(--pig-amber);
 
-  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
-  --font-display: 'Cormorant Garamond', ui-serif, Georgia, serif;
+  --font-sans: 'Inter', 'Inter Fallback', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Cormorant Garamond', 'Cormorant Garamond Fallback', ui-serif, Georgia, serif;
   --font-mark: 'UnifrakturMaguntia', serif;
 
   --radius-sm: calc(var(--radius) - 4px);

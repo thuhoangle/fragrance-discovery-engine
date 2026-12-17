@@ -196,10 +196,24 @@ function StarterState({ status, error }: { status: ListStatus; error: Error | nu
   if (status === 'ready') return null
   const copy = STATE_COPY[status]
   const body = status === 'error' ? String(error) : copy.body
+  const waiting = status === 'loading' || status === 'checking-session'
   return (
     <div className="mt-4" role={status === 'error' ? 'alert' : undefined}>
       <h1 className="font-display text-4xl font-medium">{copy.title}</h1>
       {body && <p className="mt-3 text-xs italic text-muted-foreground">{body}</p>}
+      {waiting && (
+        // The rating row and tracker's own size, so the copy below holds still when they land.
+        <div aria-hidden="true" className="invisible">
+          <div className="mt-4">
+            <Rating value={null} onRate={() => {}} label="" skippable disabled />
+          </div>
+          <div className="mt-5 flex gap-2">
+            {STARTER_SLUGS.map((slug) => (
+              <span key={slug} className="h-9 w-9" />
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

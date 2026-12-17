@@ -45,3 +45,46 @@ Left:
 Held up: profile pulls and wear patterns with long names (wrap cleanly); CJK and Vietnamese
 diacritics (no clipping); null family (hollow dot); `1 perfume` / `1 match` plurals; similar
 rows with long names; trait chips with long note names; the wardrobe `Y` card.
+
+## 2. fix-layout-shift
+
+`e2e/perf/layout-shift.spec.ts` loads each route signed in, with every data reply held
+900 ms and the real Google fonts held 1.5 s, at 390px and 1440px, and records the Layout
+Instability API's entries. Reports: `layout-shift/before.md`, `layout-shift/after.md`.
+
+| # | Severity | Where | What moved | Cause | Fix |
+|---|---|---|---|---|---|
+| 1 | Mis-tap | every page, first load | the nav links, 57px down (mobile) or onto a new row (desktop) | `NameSearch` rendered nothing until the session restored, then the header grew | Draw the search box while the session restores; hide it only once signed out is known (`name-search.tsx`) |
+| 2 | Jump | `/profile` | "your wears" appeared, then the profile pushed it off screen | the wear section rendered before the profile above it had a height | Place the wear section once the profile has loaded (`profile.tsx`) |
+| 3 | Mis-tap | `/perfume/:slug` desktop | the "see all / show numbers / like this, but…" links, 152px down | the similar list was empty until data arrived | Four rows of the same box (hairline bar, no text) while loading (`similar-panel.tsx`) |
+| 4 | Mis-tap | `/onboarding` mobile | "skip for now →" and the copy, 126px down | the loading state was one heading; the rating row and tracker came later | The loading state carries an invisible rating row and tracker of the same size (`onboarding.tsx`) |
+| 5 | Jump | `/wardrobe` | each card grew 24px | the "worn 3× · last 1 Dec" line arrived with the wear counts | The line keeps its height while counts load (`wardrobe.tsx`) |
+| 6 | Jump | `/map` | legend and caption, 39px down | the keyboard hint under the plot only rendered with data | `MapKeys` renders in the loading state too (`map-plot.tsx`, `map.tsx`) |
+| 7 | Jitter | every page | italic lines 20–30px narrower, nav labels 1–6px, at font swap | `display=swap` over Times/Arial with different widths | Metric-matched `@font-face` fallbacks: Cormorant 94.4% of Times (86.2% italic), Inter 106.6% of Arial, ascent/descent from the loaded fonts (`index.css`) |
+
+CLS, before → after (390px / 1440px):
+
+| Route | 390px | 1440px |
+|---|---|---|
+| `/` | 0.059 → 0.001 | 0.148 → 0.000 |
+| `/perfume/:slug` | 0.155 → 0.154 | 0.026 → 0.014 |
+| `/discover` | 0.171 → 0.120 | 0.020 → 0.020 |
+| `/wardrobe` | 0.061 → 0.061 | 0.001 → 0.000 |
+| `/onboarding` | 0.025 → 0.001 | 0.003 → 0.000 |
+| `/profile` | 0.287 → 0.118 | 0.054 → 0.007 |
+| `/map` | 0.000 → 0.000 | 0.004 → 0.014* |
+| `/compare` | 0.084 → 0.083 | 0.009 → 0.009 |
+
+\* the 39px legend step is gone; what is left is the zoom control narrowing 4px when Inter
+swaps in (a box over the plot, so its area counts) and a 27px step when "yours on the map"
+arrives with the wardrobe, which only exists when there is something to list.
+
+Left: what remains at 390px on `/perfume`, `/discover`, `/wardrobe`, `/profile` and
+`/compare` is one source in every report: the footer, visible under a short "opening…"
+state, leaving the viewport when the page's content arrives. Nothing the user reads or taps
+moves. Removing it would mean a full-page skeleton per screen or pinning the footer below
+the fold with `min-height`, which the skill counts as hiding the symptom. The footer is
+still the M0 dev line, so it is better handled when it gets real content.
+
+The skill's side-by-side videos are replaced by the before/after reports and the showcase
+images at the end of this file; the shifts are listed with their elements and pixel moves.

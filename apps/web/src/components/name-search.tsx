@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils'
 
 /** Header search: suggestions while typing, Enter opens the highlighted perfume or the results page. */
 export function NameSearch() {
-  const { session } = useSession()
+  const { session, loading } = useSession()
   const navigate = useNavigate()
   const listId = useId()
   const [text, setText] = useState('')
@@ -25,7 +25,8 @@ export function NameSearch() {
   const results = text.trim() === '' ? [] : (data?.results ?? [])
   const expanded = open && results.length > 0
 
-  if (!userId) return null
+  // Drawn while the session is still restoring, so a signed-in header never grows a row.
+  if (!loading && !userId) return null
 
   const close = () => {
     setOpen(false)

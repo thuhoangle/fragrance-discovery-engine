@@ -28,6 +28,16 @@ import { placePoints, type MapMark, type MapSize, type PlacedPoint } from '@/lib
 import { MAX_ZOOM, useMapZoom, type MapZoom } from '@/lib/use-map-zoom'
 
 export const MAP_HEIGHT = 480
+
+/** How to drive the plot. The loading state draws it too, so the legend below never moves. */
+export function MapKeys() {
+  return (
+    <p id="map-keys" className="mt-3 text-[9px] uppercase tracking-[0.18em] text-stone-night">
+      drag to pan · ctrl/⌘ + scroll to zoom · shift-drag to gather a region · click empty
+      space to see what lives there · arrow keys move between perfumes, enter opens
+    </p>
+  )
+}
 /** Screen pixels: how close the pointer must be to a dot, and the size of a clicked region. */
 const HIT_RADIUS = 10
 const REGION_RADIUS = 40
@@ -307,10 +317,7 @@ export function MapPlot({ map, marks }: { map: MapApi; marks: ReadonlyMap<string
       <p className="sr-only" aria-live="polite">
         {selection.announced ? describe(selection.announced) : ''}
       </p>
-      <p id="map-keys" className="mt-3 text-[9px] uppercase tracking-[0.18em] text-stone-night">
-        drag to pan · ctrl/⌘ + scroll to zoom · shift-drag to gather a region · click empty
-        space to see what lives there · arrow keys move between perfumes, enter opens
-      </p>
+      <MapKeys />
       {marked.length > 0 && (
         <YoursOnMap
           points={marked}
