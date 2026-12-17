@@ -24,6 +24,9 @@ spike/data/
 # Scento harvest output — regenerable via `pnpm harvest:scento`; not committed
 data/scento/*.jsonl
 
+# Local git worktrees
+.worktrees/
+
 # Testing / coverage
 coverage/
 playwright-report/

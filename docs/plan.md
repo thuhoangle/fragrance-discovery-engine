@@ -12,8 +12,6 @@ Solo side project for a frontend/design engineer (~1–2 yrs) who wants to grow 
 Legend used below: **[F]** verified fact · **[A]** assumption to validate · **[R]** recommendation.
 Not legal advice — anything marked as a licensing risk is worth a 10-min check before relying on it.
 
-> Note: this repo (`hconfig`) is a dotfiles repo. The project should live in a new repo; nothing here gets modified.
-
 ---
 
 ## 1. Product Definition
