@@ -38,6 +38,7 @@ export function NameSearch() {
     void navigate({ to: '/perfume/$slug', params: { slug } })
   }
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (!userId) return
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault()
       setOpen(true)
@@ -66,6 +67,8 @@ export function NameSearch() {
         aria-autocomplete="list"
         aria-activedescendant={expanded && highlight >= 0 ? `${listId}-${highlight}` : undefined}
         placeholder="search perfumes"
+        readOnly={!userId}
+        aria-busy={!userId}
         maxLength={MAX_QUERY_LENGTH}
         value={text}
         onChange={(event) => {
