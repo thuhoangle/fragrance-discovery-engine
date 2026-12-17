@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseQuery, queryVocab, type QueryVocab } from '../src/parse-query'
+import { noteAdjusts, parseQuery, queryVocab, type QueryVocab } from '../src/parse-query'
 import { MAX_ADJUSTS } from '../src/query'
 import { buildNameIndex } from '../src/search'
 import type { FeatureVector } from '../src/types'
@@ -167,5 +167,32 @@ describe('parseQuery honesty', () => {
     const { query } = parse('香水 like 香水')
     expect(query.anchor).toBeUndefined()
     expect(query.adjust).toEqual([])
+  })
+})
+
+describe('noteAdjusts', () => {
+  it('stands a note in for its strongest accord this corpus has', () => {
+    expect(noteAdjusts('oud', 'less', VOCAB)).toEqual([{ accord: 'woody', dir: 'less' }])
+    expect(noteAdjusts('vanilla', 'more', VOCAB)).toEqual([{ accord: 'sweet', dir: 'more' }])
+  })
+
+  it('skips accords the corpus lacks and links below the floor', () => {
+    const noWoody = queryVocab([vec('x', 'X', ['smoky', 'resinous'], ['oud'])])
+    expect(noteAdjusts('oud', 'less', noWoody)).toEqual([{ accord: 'resinous', dir: 'less' }])
+    const smokyOnly = queryVocab([vec('x', 'X', ['smoky'], ['oud'])])
+    expect(noteAdjusts('oud', 'less', smokyOnly)).toEqual([])
+  })
+
+  it('returns nothing for a note the map does not know', () => {
+    expect(noteAdjusts('rosewood', 'less', VOCAB)).toEqual([])
+  })
+
+  it('turns "no oud" into an adjustment instead of an unknown word', () => {
+    const { query, ignored } = parse('no oud, more fresh')
+    expect(query.adjust).toEqual([
+      { accord: 'woody', dir: 'less' },
+      { accord: 'fresh', dir: 'more' },
+    ])
+    expect(ignored).toEqual([])
   })
 })

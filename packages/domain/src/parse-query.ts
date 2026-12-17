@@ -2,6 +2,7 @@
 // concentration it emits comes from the corpus vocabulary, and the anchor is a
 // slug the name search returned or the user's own words, never an invented id.
 
+import { NOTE_ACCORD_MAP } from './accords'
 import { facetsOf } from './filters'
 import { normalizeNote, normalizeToken } from './normalize'
 import {
@@ -249,16 +250,20 @@ function bareAnchor(segments: Segment[], index: NameIndex): string | undefined {
   return undefined
 }
 
+/** a note must carry an accord at least this strongly before it stands in for it */
+export const NOTE_ACCORD_FLOOR = 0.6
+
 /**
  * What "less oud" or "more oud" becomes when oud is a note, not an accord the
- * engine can push on. An empty list sends the word to "didn't understand".
+ * engine can push on: its strongest accord in this corpus ("less woody"), which
+ * the chips then show. A note with no strong accord sends the word to "didn't
+ * understand" rather than a loose guess.
  */
 export function noteAdjusts(note: string, dir: AdjustDir, vocab: QueryVocab): Adjust[] {
-  // TODO(human)
-  void note
-  void dir
-  void vocab
-  return []
+  const best = (NOTE_ACCORD_MAP[note] ?? [])
+    .filter(({ accord, weight }) => weight >= NOTE_ACCORD_FLOOR && vocab.accords.has(accord))
+    .sort((a, b) => b.weight - a.weight)[0]
+  return best ? [{ accord: best.accord, dir }] : []
 }
 
 interface Draft {
