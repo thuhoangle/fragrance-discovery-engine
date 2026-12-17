@@ -324,7 +324,7 @@ function ResultList({ rows }: { rows: DiscoverRowApi[] }) {
               </Link>
             </span>
             <span className={LEDGER_DETAIL}>
-              {card.brand} · {row?.accords.slice(0, 3).join(', ')}
+              {[card.brand, row?.accords.slice(0, 3).join(', ')].filter(Boolean).join(' · ')}
               {row?.adjusted.map((line) => (
                 <span
                   key={line.accord}
