@@ -60,3 +60,37 @@ export const MAP_DETAILS: readonly PerfumeApi[] = [
     ],
   }),
 ]
+
+const PERF_PIGMENTS = [
+  'woods',
+  'citrus',
+  'floral',
+  'fruity',
+  'spices',
+  'leather',
+  'gourmand',
+  'fresh',
+]
+
+/** The fixture map plus `count` seeded random dots: seed size is ~781 active perfumes. */
+export function seedSizedMap(count: number): MapApi {
+  let state = 7
+  const random = () => {
+    state = (state * 48_271) % 2_147_483_647
+    return state / 2_147_483_647
+  }
+  const filler = Array.from({ length: count }, (_, i) =>
+    extra(
+      `perf-${i}`,
+      `Perf ${i}`,
+      PERF_PIGMENTS[i % PERF_PIGMENTS.length] ?? 'woods',
+      random() * 2 - 1,
+      random() * 2 - 1,
+    ),
+  )
+  return {
+    points: [...MAP.points, ...filler],
+    extent: { freshWarm: [-1, 1], cleanSensual: [-1, 1] },
+    unplaced: 0,
+  }
+}
