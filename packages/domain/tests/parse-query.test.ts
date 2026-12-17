@@ -196,3 +196,17 @@ describe('noteAdjusts', () => {
     expect(ignored).toEqual([])
   })
 })
+
+describe('parseQuery review fixes', () => {
+  it('keeps known words after an unresolved "like X" name', () => {
+    const { query } = parse('like colonia summer')
+    expect(query.anchor).toBe('colonia')
+    expect(query.context).toEqual({ season: 'summer' })
+  })
+
+  it('reports a second season, time or concentration it cannot use', () => {
+    expect(parse('summer or winter').ignored).toEqual(['winter'])
+    expect(parse('day or night').ignored).toEqual(['night'])
+    expect(parse('edp or edt').ignored).toEqual(['edt'])
+  })
+})

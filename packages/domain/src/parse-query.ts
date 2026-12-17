@@ -228,8 +228,16 @@ function triggerAnchor(segments: Segment[], index: NameIndex): string | undefine
     }
   }
   if (span[0]?.term !== null) return undefined
-  for (const s of span) s.used = true
-  return spanText(span)
+  // Only the leading unknown words are the name; known words after it ("summer") still apply.
+  let nameEnd = 0
+  for (let i = 0; i < span.length; i++) {
+    const kind = span[i]?.term?.kind
+    if (kind === undefined) nameEnd = i + 1
+    else if (kind !== 'stop') break
+  }
+  const name = span.slice(0, nameEnd)
+  for (const s of name) s.used = true
+  return spanText(name)
 }
 
 /** A name typed without "like": the longest run of free words that confidently names a perfume. */
@@ -274,29 +282,35 @@ interface Draft {
   ignored: string[]
 }
 
-function addAdjust(draft: Draft, adjust: Adjust) {
-  if (draft.adjust.length >= MAX_ADJUSTS) return
-  if (draft.adjust.some((a) => a.accord === adjust.accord)) return
+/** False when the adjustment cannot be kept: the cap is reached or the accord already points the other way. */
+function addAdjust(draft: Draft, adjust: Adjust): boolean {
+  const existing = draft.adjust.find((a) => a.accord === adjust.accord)
+  if (existing) return existing.dir === adjust.dir
+  if (draft.adjust.length >= MAX_ADJUSTS) return false
   draft.adjust.push(adjust)
+  return true
+}
+
+/** Fills an empty slot; false when it already holds a different value. */
+function setOnce<T>(current: T | undefined, value: T, set: (v: T) => void): boolean {
+  if (current === undefined) set(value)
+  return current === undefined || current === value
 }
 
 /** Applies one known term; false when the term means nothing in this position. */
 function apply(term: Term, dir: AdjustDir | null, draft: Draft, vocab: QueryVocab): boolean {
   switch (term.kind) {
     case 'season':
-      draft.season ??= term.season
-      return true
+      return setOnce(draft.season, term.season, (v) => (draft.season = v))
     case 'time':
-      draft.time ??= term.time
-      return true
+      return setOnce(draft.time, term.time, (v) => (draft.time = v))
     case 'concentration': {
       const value = vocab.concentrations.get(term.key)
-      if (value) draft.filters.concentration ??= value
-      return value !== undefined
+      if (!value) return false
+      return setOnce(draft.filters.concentration, value, (v) => (draft.filters.concentration = v))
     }
     case 'accord':
-      addAdjust(draft, { accord: term.accord, dir: dir ?? 'more' })
-      return true
+      return addAdjust(draft, { accord: term.accord, dir: dir ?? 'more' })
     case 'family':
       if (dir === 'less' || draft.filters.family) return false
       draft.filters.family = term.family
@@ -314,8 +328,7 @@ function applyNote(note: string, dir: AdjustDir | null, draft: Draft, vocab: Que
     return true
   }
   const adjusts = noteAdjusts(note, dir ?? 'more', vocab)
-  for (const adjust of adjusts) addAdjust(draft, adjust)
-  return adjusts.length > 0
+  return adjusts.length > 0 && adjusts.every((adjust) => addAdjust(draft, adjust))
 }
 
 /** Left to right; a "less"/"more" carries over "and"/"or" to the next words. */
