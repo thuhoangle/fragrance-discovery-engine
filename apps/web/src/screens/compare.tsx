@@ -84,7 +84,7 @@ function CompareBody({ a, b }: { a: PerfumeApi; b: PerfumeApi }) {
 function Heading({ perfume, side, other }: { perfume: PerfumeApi; side: 'a' | 'b'; other: string }) {
   const family = pigmentOf(perfume.family)
   return (
-    <div className={side === 'b' ? 'text-right' : ''}>
+    <div className={side === 'b' ? 'text-end' : ''}>
       <p className={`flex items-center gap-2 ${LABEL} ${side === 'b' ? 'justify-end' : ''}`}>
         <SideMark side={side} />
         {family ? FAMILY_BY_ID[family].label : 'unknown family'}
@@ -147,10 +147,10 @@ function AxisBar({ delta, nameA, nameB }: { delta: AxisDelta; nameA: string; nam
         <Marker at={delta.a} side="a" />
         <Marker at={delta.b} side="b" />
       </div>
-      <span className={`${LABEL} text-right`}>{words.high}</span>
+      <span className={`${LABEL} text-end`}>{words.high}</span>
       <figcaption className="col-span-3 text-center font-display text-sm italic">
         {deltaWords(delta, nameB)}
-        <span className="ml-2 not-italic text-[9px] tracking-[0.2em] text-muted-foreground">
+        <span className="ms-2 not-italic text-[9px] tracking-[0.2em] text-muted-foreground">
           {sign}
           {Math.abs(delta.delta).toFixed(2)}
         </span>
@@ -202,7 +202,7 @@ function AccordMirror({ a, b }: { a: PerfumeApi; b: PerfumeApi }) {
               {row.name}
               <span className="sr-only">: {mirrorLabel(row, a.name, b.name)}</span>
               {row.kind === 'shared' && (
-                <span aria-hidden="true" className="ml-1 text-[8px] uppercase tracking-[0.2em]">both</span>
+                <span aria-hidden="true" className="ms-1 text-[8px] uppercase tracking-[0.2em]">both</span>
               )}
             </span>
             <StrengthBar value={row.b} align="left" />
@@ -309,9 +309,9 @@ function ChooseSide({
       <ul className="mt-3">
         {results.map(({ point: p }) => (
           <li key={p.slug} className="border-b border-border">
-            <button type="button" onClick={() => pick(p.slug)} className="flex w-full items-baseline gap-3 py-2 text-left hover:underline">
+            <button type="button" onClick={() => pick(p.slug)} className="flex w-full items-baseline gap-3 py-2 text-start hover:underline">
               <span className="font-display text-lg">{p.name}</span>
-              <span className="ml-auto text-[9px] uppercase tracking-[0.22em] text-muted-foreground">{p.brand}</span>
+              <span className="ms-auto text-[9px] uppercase tracking-[0.22em] text-muted-foreground">{p.brand}</span>
             </button>
           </li>
         ))}

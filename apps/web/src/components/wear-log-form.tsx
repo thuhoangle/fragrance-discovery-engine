@@ -56,7 +56,7 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
     <fieldset className="flex flex-col gap-2">
       <legend className="mb-2 text-[10px] uppercase tracking-[0.26em] text-muted-foreground">
         {label}
-        {hint && <span className="ml-2 normal-case tracking-normal italic">{hint}</span>}
+        {hint && <span className="ms-2 normal-case tracking-normal italic">{hint}</span>}
       </legend>
       {children}
     </fieldset>

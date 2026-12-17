@@ -64,6 +64,7 @@ test('a failed profile request says so', async ({ page, backend }) => {
   await backend.signIn(page)
   await page.goto('/profile')
   await expect(page.getByRole('alert')).toContainText('profile unavailable')
+  await expect(page.getByRole('alert').getByRole('button', { name: 'try again' })).toBeVisible()
 })
 
 test('with only dislikes, the profile shows what to steer away from and no empty list', async ({

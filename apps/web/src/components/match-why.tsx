@@ -29,7 +29,7 @@ function DivergingBar({ bar }: { bar: DimBar }) {
     <div className="mt-2">
       <p className="text-[10px] text-ink">{bar.text}</p>
       <div className="mt-1 flex items-center gap-2 text-[8.5px] uppercase tracking-[0.16em] text-muted-foreground">
-        <span className="w-12 text-right">{bar.low}</span>
+        <span className="w-12 text-end">{bar.low}</span>
         <div
           role="img"
           aria-label={`${bar.low} to ${bar.high}: ${bar.text}`}

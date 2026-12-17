@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { ErrorDetail } from '@/components/error-detail'
 import { Card } from '@/components/ui/card'
 import { SignInCard } from '@/components/sign-in-card'
 import {
@@ -51,9 +52,7 @@ function AdminState({ status, error }: { status: AdminStatus; error: Error | nul
           this account is not an admin. the owner can change roles in Supabase.
         </p>
       )}
-      {status === 'error' && (
-        <p className="mt-3 text-xs italic text-muted-foreground">{String(error)}</p>
-      )}
+      {status === 'error' && <ErrorDetail error={error} />}
       {status === 'signed-out' && (
         <div className="mt-6 max-w-[300px]">
           <SignInCard />

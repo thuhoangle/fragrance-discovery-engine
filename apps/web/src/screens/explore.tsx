@@ -43,7 +43,7 @@ export function ExploreScreen({ onSeeFamily }: { onSeeFamily: (family: FamilyId)
                   {note.role}
                 </span>
               </span>
-              <span className="max-w-[170px] text-right font-display text-sm italic leading-snug text-muted-foreground">
+              <span className="max-w-[170px] text-end font-display text-sm italic leading-snug text-muted-foreground">
                 {note.def}
               </span>
             </div>

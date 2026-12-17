@@ -8,6 +8,7 @@ import {
   type WornPerfume,
 } from '@fde/domain'
 import { Link } from '@tanstack/react-router'
+import { ErrorDetail } from '@/components/error-detail'
 import { SignInCard } from '@/components/sign-in-card'
 import { pigmentOf } from '@/lib/api'
 import { accordPatternWords, favouriteWords, useWearInsights } from '@/lib/insights'
@@ -63,9 +64,9 @@ function WearSection() {
         your wears
       </h2>
       {status === 'error' || !insights ? (
-        <p role="alert" className="mt-3 text-xs italic text-muted-foreground">
-          wear patterns unavailable: {String(error)}
-        </p>
+        <div role="alert">
+          <ErrorDetail error={`wear patterns unavailable: ${String(error)}`} />
+        </div>
       ) : (
         <WearPatterns insights={insights} />
       )}
@@ -170,7 +171,7 @@ function RateMore({ profile }: { profile: TasteProfile }) {
         <Link to="/onboarding" className="underline underline-offset-4">
           rate the starter perfumes →
         </Link>
-        <span className="ml-2 text-muted-foreground">
+        <span className="ms-2 text-muted-foreground">
           or give your verdict on any perfume page.
         </span>
       </p>
@@ -337,9 +338,7 @@ function ProfileState({ status, error }: { status: ProfileStatus; error: Error |
   return (
     <div className="mt-8 max-w-[60ch]" role={status === 'error' ? 'alert' : undefined}>
       <p className="font-display text-2xl font-medium">{STATE_TITLE[status]}</p>
-      {status === 'error' && (
-        <p className="mt-3 text-xs italic text-muted-foreground">{String(error)}</p>
-      )}
+      {status === 'error' && <ErrorDetail error={error} />}
       {status === 'signed-out' && (
         <div className="mt-6 max-w-[300px]">
           <SignInCard />
