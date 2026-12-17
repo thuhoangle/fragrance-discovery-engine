@@ -26,6 +26,17 @@ const CHIP =
   'border border-border px-2 py-0.5 text-[9px] uppercase tracking-[0.16em] hover:border-ink'
 const EYEBROW = 'text-[10px] uppercase tracking-[0.24em] text-muted-foreground'
 
+const LEDGER_ROW = cn(
+  'grid grid-cols-[1.5rem_1fr_auto] items-baseline gap-x-3 py-1.5',
+  'border-b border-border/60 last:border-b-0',
+  'sm:grid-cols-[1.5rem_minmax(0,14rem)_minmax(0,1fr)_auto]',
+)
+const LEDGER_DETAIL = cn(
+  'col-start-2 row-start-2 min-w-0 truncate',
+  'text-[10px] uppercase tracking-[0.14em] text-muted-foreground',
+  'sm:col-start-auto sm:row-start-auto',
+)
+
 type OptionalKey = 'season' | 'time' | (typeof FILTER_KEYS)[number]
 
 function without(params: DiscoverParams, key: OptionalKey): DiscoverParams {
@@ -282,44 +293,53 @@ function adjustLabel({ accord, dir, met }: DiscoverRowApi['adjusted'][number]): 
   return met ? `has ${accord}` : `no ${accord}`
 }
 
+/** Ranked, one tight line each: rank, name, brand, top accords, adjustments, match. */
 function ResultList({ rows }: { rows: DiscoverRowApi[] }) {
   const cards = toPerfumeCards(rows)
   return (
-    <ul className="mt-4 divide-y divide-border border-y border-border">
-      {cards.map((card, i) => (
-        <li key={card.slug} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
-          <i
-            aria-hidden="true"
-            className={cn(
-              'size-3 shrink-0 rounded-full ring-1 ring-ink/35',
-              card.family ? FAMILY_PIGMENT_BG[card.family] : 'bg-transparent',
-            )}
-          />
-          <Link
-            to="/perfume/$slug"
-            params={{ slug: card.slug }}
-            className="font-display text-xl leading-tight hover:underline"
-          >
-            {card.name}
-          </Link>
-          <span className="flex gap-2">
-            {rows[i]?.adjusted.map((line) => (
-              <span
-                key={line.accord}
+    <ol className="mt-4 border-y border-border text-[13px]">
+      {cards.map((card, i) => {
+        const row = rows[i]
+        return (
+          <li key={card.slug} className={LEDGER_ROW}>
+            <span className="text-[10px] tabular-nums text-muted-foreground">{i + 1}</span>
+            <span className="flex min-w-0 items-baseline gap-2">
+              <i
+                aria-hidden="true"
                 className={cn(
-                  'text-[9px] uppercase tracking-[0.16em]',
-                  line.met ? 'text-ink' : 'text-muted-foreground italic',
+                  'size-2 shrink-0 self-center rounded-full ring-1 ring-ink/35',
+                  card.family ? FAMILY_PIGMENT_BG[card.family] : 'bg-transparent',
                 )}
+              />
+              <Link
+                to="/perfume/$slug"
+                params={{ slug: card.slug }}
+                className="truncate font-display text-base hover:underline"
               >
-                {adjustLabel(line)}
-              </span>
-            ))}
-          </span>
-          <span className={cn('ml-auto', EYEBROW)}>{card.byline}</span>
-        </li>
-      ))}
-    </ul>
+                {card.name}
+              </Link>
+            </span>
+            <span className={LEDGER_DETAIL}>
+              {card.brand} · {row?.accords.slice(0, 3).join(', ')}
+              {row?.adjusted.map((line) => (
+                <span key={line.accord} className={cn('ml-2', line.met ? 'text-ink' : 'italic')}>
+                  {adjustLabel(line)}
+                </span>
+              ))}
+            </span>
+            <span className="text-right text-[11px] tabular-nums text-ink">
+              {row && <MatchPercent score={row.score} />}
+            </span>
+          </li>
+        )
+      })}
+    </ol>
   )
+}
+
+function MatchPercent({ score }: { score: number }) {
+  const percent = Math.round(score * 100)
+  return <span aria-label={`match ${percent} percent`}>{percent}%</span>
 }
 
 interface QueryBoxProps extends DiscoverScreenProps {
