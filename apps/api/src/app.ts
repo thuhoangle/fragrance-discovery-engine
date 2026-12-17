@@ -19,7 +19,7 @@ import { parseFilter } from './filters'
 import { parseInsightsRequest } from './insights'
 import { parseProfileRequest } from './profile'
 import { parseSlugs, summariesFor } from './perfumes'
-import { parseQueryBody, queryFor } from './query'
+import { parseQueryBody, parseTextParam, queryFor, textParseFor } from './query'
 import { nameSearchFor, parseNameQuery } from './search'
 import { mapFor } from './map'
 
@@ -60,6 +60,13 @@ app.get('/api/search/names', authGuard, withCorpus, (c) => {
   const parsed = parseNameQuery(c.req.query())
   if (!parsed.ok) return c.json({ error: parsed.error }, 400)
   return c.json(nameSearchFor(c.get('corpus'), parsed.query))
+})
+
+/** Free text read as a typed query by the rule-based parser; nothing is ranked here. */
+app.get('/api/search/parse', authGuard, withCorpus, (c) => {
+  const text = parseTextParam(c.req.query('q'))
+  if (!text.ok) return c.json({ error: text.error }, 400)
+  return c.json(textParseFor(c.get('corpus'), text.value))
 })
 
 /**

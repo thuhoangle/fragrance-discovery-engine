@@ -1,0 +1,353 @@
+// Rule-based parser: free text → ParsedQuery. Every accord, note, family and
+// concentration it emits comes from the corpus vocabulary, and the anchor is a
+// slug the name search returned or the user's own words, never an invented id.
+
+import { facetsOf } from './filters'
+import { normalizeNote, normalizeToken } from './normalize'
+import {
+  MAX_ADJUSTS,
+  type Adjust,
+  type AdjustDir,
+  type ParsedQuery,
+  type Season,
+  type TimeOfDay,
+} from './query'
+import { nameWords, searchNames, type NameIndex } from './search'
+import type { FeatureVector } from './types'
+
+export interface QueryVocab {
+  accords: ReadonlySet<string>
+  /** canonical note keys, as normalizeNote returns them */
+  notes: ReadonlySet<string>
+  families: ReadonlySet<string>
+  /** canonical concentration key ('edp') → this corpus's spelling ('EDP' or 'Eau de Parfum') */
+  concentrations: ReadonlyMap<string, string>
+}
+
+export interface QueryParse {
+  query: ParsedQuery
+  /** the user's words the parser could not use, in the order typed */
+  ignored: string[]
+}
+
+type Term =
+  | { kind: 'stop' }
+  | { kind: 'boundary' }
+  | { kind: 'trigger' }
+  | { kind: 'dir'; dir: AdjustDir }
+  | { kind: 'season'; season: Season }
+  | { kind: 'time'; time: TimeOfDay }
+  | { kind: 'concentration'; key: string }
+  | { kind: 'accord'; accord: string }
+  | { kind: 'family'; family: string }
+  | { kind: 'note'; note: string }
+
+interface Segment {
+  words: string[]
+  term: Term | null
+  used: boolean
+}
+
+/** the longest free text the parser accepts */
+export const MAX_QUERY_TEXT = 200
+const PUNCTUATION = /[,;.!?]+/
+const MAX_PHRASE = 3
+const MAX_ANCHOR_WORDS = 6
+
+const CONCENTRATION_ALIASES: Record<string, string> = {
+  edp: 'edp',
+  'eau de parfum': 'edp',
+  edt: 'edt',
+  'eau de toilette': 'edt',
+  edc: 'cologne',
+  cologne: 'cologne',
+  'eau de cologne': 'cologne',
+  parfum: 'parfum',
+  'pure parfum': 'parfum',
+  extrait: 'extrait',
+  'extrait de parfum': 'extrait',
+  elixir: 'elixir',
+}
+
+/** Everyday words for an accord; the first candidate this corpus knows wins. */
+const ACCORD_ALIASES: Record<string, readonly string[]> = {
+  smoke: ['smoky'],
+  smokey: ['smoky'],
+  wood: ['woody'],
+  woods: ['woody'],
+  woodsy: ['woody'],
+  fruit: ['fruity'],
+  fruits: ['fruity'],
+  sweet: ['sweet', 'gourmand'],
+  sweetness: ['sweet', 'gourmand'],
+  sugary: ['sweet', 'gourmand'],
+  flower: ['floral'],
+  flowers: ['floral'],
+  flowery: ['floral'],
+  florals: ['floral'],
+  citrusy: ['citrus'],
+  marine: ['aquatic'],
+  ocean: ['aquatic'],
+  oceanic: ['aquatic'],
+  watery: ['aquatic'],
+  powder: ['powdery'],
+  spice: ['spicy'],
+  musky: ['animal'],
+  cream: ['creamy'],
+  resin: ['resinous'],
+}
+
+const STOP_WORDS = (
+  'a an the some something one i im want need looking me my please which is it its ' +
+  'smells smell smelling scent scents perfume perfumes fragrance fragrances to of on out ' +
+  't s too so very much bit little slightly really just also kind sort any as'
+).split(' ')
+
+const STATIC_TERMS: Record<string, Term> = {
+  ...wordsTo(['like', 'similar to', 'dupe of', 'dupe for', 'alternative to', 'close to'], {
+    kind: 'trigger',
+  }),
+  ...wordsTo(['but', 'for', 'with', 'and', 'or', 'in', 'that', 'at'], { kind: 'boundary' }),
+  ...wordsTo(['less', 'fewer', 'without', 'no', 'not', 'minus', 'avoid', 'isn', 'aren', 'nothing'], {
+    kind: 'dir',
+    dir: 'less',
+  }),
+  ...wordsTo(['more', 'extra', 'plus'], { kind: 'dir', dir: 'more' }),
+  ...wordsTo(['summer', 'summery', 'hot', 'humid', 'beach'], { kind: 'season', season: 'summer' }),
+  ...wordsTo(['winter', 'cold', 'chilly', 'snow'], { kind: 'season', season: 'winter' }),
+  ...wordsTo(['spring', 'springtime'], { kind: 'season', season: 'spring' }),
+  ...wordsTo(['autumn', 'fall'], { kind: 'season', season: 'autumn' }),
+  ...wordsTo(['day', 'days', 'daytime', 'morning', 'mornings', 'afternoon'], {
+    kind: 'time',
+    time: 'day',
+  }),
+  ...wordsTo(['night', 'nights', 'nighttime', 'evening', 'evenings', 'date night', 'clubbing'], {
+    kind: 'time',
+    time: 'night',
+  }),
+  ...Object.fromEntries(
+    Object.entries(CONCENTRATION_ALIASES).map(([alias, key]) => [alias, { kind: 'concentration', key }]),
+  ),
+  ...wordsTo(STOP_WORDS, { kind: 'stop' }),
+}
+
+function wordsTo(words: readonly string[], term: Term): Record<string, Term> {
+  return Object.fromEntries(words.map((word) => [word, term]))
+}
+
+export function canonicalConcentration(value: string): string | undefined {
+  return CONCENTRATION_ALIASES[normalizeToken(value)]
+}
+
+/** The words this corpus can answer for; build once per corpus load. */
+export function queryVocab(vectors: readonly FeatureVector[]): QueryVocab {
+  const facets = facetsOf(vectors)
+  const concentrations = new Map<string, string>()
+  for (const { value } of facets.concentrations) {
+    const key = canonicalConcentration(value)
+    if (key && !concentrations.has(key)) concentrations.set(key, value)
+  }
+  return {
+    accords: new Set(facets.accords.map((f) => f.value)),
+    notes: new Set(facets.notes.map((f) => f.value)),
+    families: new Set(facets.families.map((f) => f.value)),
+    concentrations,
+  }
+}
+
+function vocabTerm(phrase: string, vocab: QueryVocab): Term | null {
+  if (vocab.accords.has(phrase)) return { kind: 'accord', accord: phrase }
+  const alias = ACCORD_ALIASES[phrase]?.find((accord) => vocab.accords.has(accord))
+  if (alias) return { kind: 'accord', accord: alias }
+  if (vocab.families.has(phrase)) return { kind: 'family', family: phrase }
+  const note = normalizeNote(phrase)
+  return vocab.notes.has(note) ? { kind: 'note', note } : null
+}
+
+function lookup(phrase: string, vocab: QueryVocab): Term | null {
+  return STATIC_TERMS[phrase] ?? vocabTerm(phrase, vocab)
+}
+
+/** Words grouped into the longest known phrases; an unknown word is its own segment. */
+function segment(text: string, vocab: QueryVocab): Segment[] {
+  const out: Segment[] = []
+  text.split(PUNCTUATION).forEach((part, index) => {
+    if (index > 0) out.push({ words: [], term: { kind: 'boundary' }, used: false })
+    const words = normalizeToken(part).split(' ').filter((w) => w !== '')
+    let i = 0
+    while (i < words.length) {
+      let found: Segment | null = null
+      for (let len = Math.min(MAX_PHRASE, words.length - i); len > 0 && !found; len--) {
+        const term = lookup(words.slice(i, i + len).join(' '), vocab)
+        if (term) found = { words: words.slice(i, i + len), term, used: false }
+      }
+      const next = found ?? { words: [words[i] ?? ''], term: null, used: false }
+      out.push(next)
+      i += next.words.length
+    }
+  })
+  return out
+}
+
+const spanText = (segments: readonly Segment[]) => segments.flatMap((s) => s.words).join(' ')
+
+/**
+ * A confident name match. A span made only of vocabulary words ("woody") counts
+ * only when it is the perfume's whole name ("oud wood"), never a near-miss.
+ */
+function confidentSlug(segments: readonly Segment[], index: NameIndex): string | null {
+  const text = spanText(segments)
+  const search = searchNames(index, text, { limit: 2 })
+  const slug = search.confident ? search.matches[0]?.slug : undefined
+  if (!slug) return null
+  if (segments.some((s) => s.term === null)) return slug
+  const entry = index.find((item) => item.entry.slug === slug)?.entry
+  return entry && nameWords(entry.name).join(' ') === nameWords(text).join(' ') ? slug : null
+}
+
+const endsSpan = (s: Segment) =>
+  s.term?.kind === 'boundary' || s.term?.kind === 'dir' || s.term?.kind === 'trigger'
+
+/**
+ * "like X": the longest confident prefix of X. Otherwise X itself, so the user
+ * picks, but only when X starts with a word the vocabulary does not know.
+ */
+function triggerAnchor(segments: Segment[], index: NameIndex): string | undefined {
+  const at = segments.findIndex((s) => s.term?.kind === 'trigger')
+  if (at < 0) return undefined
+  segments[at]!.used = true
+  let end = at + 1
+  while (end < segments.length && !endsSpan(segments[end]!) && end - at <= MAX_ANCHOR_WORDS) end++
+  const span = segments.slice(at + 1, end)
+  for (let len = span.length; len > 0; len--) {
+    const slug = confidentSlug(span.slice(0, len), index)
+    if (slug) {
+      for (const s of span.slice(0, len)) s.used = true
+      return slug
+    }
+  }
+  if (span[0]?.term !== null) return undefined
+  for (const s of span) s.used = true
+  return spanText(span)
+}
+
+/** A name typed without "like": the longest run of free words that confidently names a perfume. */
+function bareAnchor(segments: Segment[], index: NameIndex): string | undefined {
+  const free = (s: Segment) => !s.used && !endsSpan(s)
+  for (let len = Math.min(MAX_ANCHOR_WORDS, segments.length); len > 0; len--) {
+    for (let start = 0; start + len <= segments.length; start++) {
+      const span = segments.slice(start, start + len)
+      if (!span.every(free)) continue
+      if (span[0]?.term?.kind === 'stop' || span.at(-1)?.term?.kind === 'stop') continue
+      const slug = confidentSlug(span, index)
+      if (slug) {
+        for (const s of span) s.used = true
+        return slug
+      }
+    }
+  }
+  return undefined
+}
+
+/**
+ * What "less oud" or "more oud" becomes when oud is a note, not an accord the
+ * engine can push on. An empty list sends the word to "didn't understand".
+ */
+export function noteAdjusts(note: string, dir: AdjustDir, vocab: QueryVocab): Adjust[] {
+  // TODO(human)
+  void note
+  void dir
+  void vocab
+  return []
+}
+
+interface Draft {
+  adjust: Adjust[]
+  season?: Season
+  time?: TimeOfDay
+  filters: ParsedQuery['filters']
+  ignored: string[]
+}
+
+function addAdjust(draft: Draft, adjust: Adjust) {
+  if (draft.adjust.length >= MAX_ADJUSTS) return
+  if (draft.adjust.some((a) => a.accord === adjust.accord)) return
+  draft.adjust.push(adjust)
+}
+
+/** Applies one known term; false when the term means nothing in this position. */
+function apply(term: Term, dir: AdjustDir | null, draft: Draft, vocab: QueryVocab): boolean {
+  switch (term.kind) {
+    case 'season':
+      draft.season ??= term.season
+      return true
+    case 'time':
+      draft.time ??= term.time
+      return true
+    case 'concentration': {
+      const value = vocab.concentrations.get(term.key)
+      if (value) draft.filters.concentration ??= value
+      return value !== undefined
+    }
+    case 'accord':
+      addAdjust(draft, { accord: term.accord, dir: dir ?? 'more' })
+      return true
+    case 'family':
+      if (dir === 'less' || draft.filters.family) return false
+      draft.filters.family = term.family
+      return true
+    case 'note':
+      return applyNote(term.note, dir, draft, vocab)
+    default:
+      return true
+  }
+}
+
+function applyNote(note: string, dir: AdjustDir | null, draft: Draft, vocab: QueryVocab) {
+  if (dir !== 'less' && !draft.filters.note) {
+    draft.filters.note = note
+    return true
+  }
+  const adjusts = noteAdjusts(note, dir ?? 'more', vocab)
+  for (const adjust of adjusts) addAdjust(draft, adjust)
+  return adjusts.length > 0
+}
+
+/** Left to right; a "less"/"more" carries over "and"/"or" to the next words. */
+function scan(segments: readonly Segment[], draft: Draft, vocab: QueryVocab) {
+  let dir: AdjustDir | null = null
+  for (const s of segments) {
+    if (s.used) continue
+    const term = s.term
+    if (term?.kind === 'dir') dir = term.dir
+    else if (term?.kind === 'boundary') {
+      const joins = s.words.length > 0 && s.words.every((w) => w === 'and' || w === 'or')
+      if (!joins) dir = null
+    } else if (term === null || !apply(term, dir, draft, vocab)) {
+      draft.ignored.push(...s.words)
+      dir = null
+    }
+  }
+}
+
+/** Free text → a ParsedQuery the engine can run, plus the words it could not use. */
+export function parseQuery(text: string, vocab: QueryVocab, index: NameIndex): QueryParse {
+  const segments = segment(text, vocab)
+  const anchor = triggerAnchor(segments, index) ?? bareAnchor(segments, index)
+  const draft: Draft = { adjust: [], filters: {}, ignored: [] }
+  scan(segments, draft, vocab)
+  const context = {
+    ...(draft.season && { season: draft.season }),
+    ...(draft.time && { time: draft.time }),
+  }
+  return {
+    query: {
+      ...(anchor && { anchor }),
+      adjust: draft.adjust,
+      ...(Object.keys(context).length > 0 && { context }),
+      filters: draft.filters,
+      vibes: [],
+    },
+    ignored: [...new Set(draft.ignored)],
+  }
+}

@@ -1,12 +1,18 @@
-import type { AdjustDir } from '@fde/domain'
+import { FILTER_KEYS, MAX_QUERY_TEXT, type AdjustDir } from '@fde/domain'
+import { useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import { useState, type FormEvent } from 'react'
 import { QuietLink } from '@/components/quiet-link'
 import { SignInCard } from '@/components/sign-in-card'
 import { useSession } from '@/lib/auth'
 import {
+  fetchTextParse,
+  fromParsedQuery,
   suggestAdjusts,
+  textParseKey,
   toggleAdjust,
   useDiscover,
+  useTextParse,
   type DiscoverApi,
   type DiscoverParams,
   type DiscoverRowApi,
@@ -19,7 +25,9 @@ const CHIP =
   'border border-border px-2 py-0.5 text-[9px] uppercase tracking-[0.16em] hover:border-ink'
 const EYEBROW = 'text-[10px] uppercase tracking-[0.24em] text-muted-foreground'
 
-function without(params: DiscoverParams, key: 'season' | 'time'): DiscoverParams {
+type OptionalKey = 'season' | 'time' | (typeof FILTER_KEYS)[number]
+
+function without(params: DiscoverParams, key: OptionalKey): DiscoverParams {
   const { [key]: _dropped, ...rest } = params
   return rest
 }
@@ -46,7 +54,13 @@ export function DiscoverScreen({ params, onChange }: DiscoverScreenProps) {
         <Quiet title="opening…" />
       ) : userId === null ? (
         <SignedOut />
-      ) : result.isError ? (
+      ) : (
+        <>
+          <QueryBox key={params.q ?? ''} params={params} onChange={onChange} userId={userId} />
+          <Ignored q={params.q} userId={userId} />
+        </>
+      )}
+      {userId === null || loading ? null : result.isError ? (
         <Quiet title="search unavailable" detail={String(result.error)} alert />
       ) : !data ? (
         <Quiet title="searching…" />
@@ -87,7 +101,7 @@ function DiscoverResult({ data, params, onChange }: DiscoverScreenProps & { data
       return (
         <Quiet
           title="start from a perfume"
-          detail="open any perfume and choose “like this, but…”, or add a “more” accord."
+          detail="type what you want above, or open any perfume and choose “like this, but…”."
         />
       )
   }
@@ -129,9 +143,14 @@ function ActiveChips(props: DiscoverScreenProps & { toggle: (a: string, d: Adjus
     ...params.more.map((accord) => ({ accord, dir: 'more' as const })),
     ...params.less.map((accord) => ({ accord, dir: 'less' as const })),
   ]
-  if (adjusts.length === 0 && !params.season && !params.time) return null
+  const filters = FILTER_KEYS.flatMap((key) => {
+    const value = params[key]
+    return value ? [{ key, value }] : []
+  })
+  if (adjusts.length === 0 && filters.length === 0 && !params.season && !params.time) return null
   return (
-    <div role="group" aria-label="your adjustments" className="mt-6 flex flex-wrap gap-2">
+    <div role="group" aria-label="your adjustments" className="mt-6 flex flex-wrap items-center gap-2">
+      {params.q && <span className={cn('mr-2', EYEBROW)}>interpreted as</span>}
       {adjusts.map(({ accord, dir }) => (
         <button
           key={`${dir}-${accord}`}
@@ -141,6 +160,17 @@ function ActiveChips(props: DiscoverScreenProps & { toggle: (a: string, d: Adjus
           onClick={() => toggle(accord, dir)}
         >
           {dir} {accord} ×
+        </button>
+      ))}
+      {filters.map(({ key, value }) => (
+        <button
+          key={key}
+          type="button"
+          className={cn(CHIP, 'border-ink')}
+          aria-label={`remove ${key} ${value}`}
+          onClick={() => onChange(without(params, key))}
+        >
+          {key} {value} ×
         </button>
       ))}
       {params.season && (
@@ -254,6 +284,77 @@ function ResultList({ rows }: { rows: DiscoverRowApi[] }) {
         </li>
       ))}
     </ul>
+  )
+}
+
+interface QueryBoxProps extends DiscoverScreenProps {
+  userId: string
+}
+
+/** Free text → the parser → page params; the chips below then edit what it read. */
+function QueryBox({ params, onChange, userId }: QueryBoxProps) {
+  const queryClient = useQueryClient()
+  const [text, setText] = useState(params.q ?? '')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function submit(event: FormEvent) {
+    event.preventDefault()
+    const q = text.trim()
+    if (q === '') return
+    setBusy(true)
+    setError(null)
+    try {
+      const parse = await queryClient.fetchQuery({
+        queryKey: textParseKey(userId, q),
+        queryFn: () => fetchTextParse(q),
+        staleTime: Infinity,
+      })
+      onChange(fromParsedQuery(parse.query, q))
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form role="search" onSubmit={(event) => void submit(event)} className="mb-10">
+      <div className="flex gap-4">
+        <input
+          type="search"
+          aria-label="Describe what you want"
+          placeholder="like aventus but less smoky, for summer"
+          maxLength={MAX_QUERY_TEXT}
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          className={cn(
+            'min-w-0 flex-1 border-b border-border bg-transparent py-2 font-display text-xl outline-none',
+            'placeholder:text-muted-foreground/70 focus-visible:border-ink',
+          )}
+        />
+        <button type="submit" disabled={busy} className={cn(CHIP, 'self-end py-1.5')}>
+          {busy ? 'reading…' : 'search'}
+        </button>
+      </div>
+      {error && (
+        <p role="alert" className="mt-2 text-xs italic text-muted-foreground">
+          could not read that: {error}
+        </p>
+      )}
+    </form>
+  )
+}
+
+/** Words of the typed text the parser could not use, so the user can rephrase or edit chips. */
+function Ignored({ q, userId }: { q: string | undefined; userId: string }) {
+  const parse = useTextParse(q, userId)
+  const ignored = parse.data?.ignored ?? []
+  if (ignored.length === 0) return null
+  return (
+    <p className="-mt-8 mb-10 text-xs italic text-muted-foreground">
+      didn’t understand: {ignored.map((word) => `“${word}”`).join(', ')}
+    </p>
   )
 }
 

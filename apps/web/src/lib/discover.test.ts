@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { MAX_QUERY_TEXT } from '@fde/domain'
 import {
+  fromParsedQuery,
   parseDiscoverSearch,
   suggestAdjusts,
   toDiscoverParams,
@@ -95,5 +97,41 @@ describe('suggestAdjusts', () => {
       less: ['vanilla'],
       more: ['woody', 'citrus'],
     })
+  })
+})
+
+describe('fromParsedQuery', () => {
+  it('turns a parse into page params that round-trip through the URL', () => {
+    const next = fromParsedQuery(
+      {
+        anchor: 'aventus-creed',
+        adjust: [
+          { accord: 'woody', dir: 'less' },
+          { accord: 'citrus', dir: 'more' },
+        ],
+        context: { season: 'summer', time: 'day' },
+        filters: { concentration: 'EDP' },
+        vibes: [],
+      },
+      'like aventus but less woody',
+    )
+    expect(next).toEqual({
+      q: 'like aventus but less woody',
+      like: 'aventus-creed',
+      more: ['citrus'],
+      less: ['woody'],
+      season: 'summer',
+      time: 'day',
+      concentration: 'EDP',
+    })
+    expect(toDiscoverParams(parseDiscoverSearch(toDiscoverSearch(next)))).toEqual(next)
+  })
+
+  it('keeps the typed text out of the engine query', () => {
+    expect(toParsedQuery(params({ q: 'woody' }))).toEqual(toParsedQuery(params()))
+  })
+
+  it('drops typed text past the parser cap from the URL', () => {
+    expect(parseDiscoverSearch({ q: 'x'.repeat(MAX_QUERY_TEXT + 1) })).toEqual({})
   })
 })

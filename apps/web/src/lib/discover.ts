@@ -3,21 +3,25 @@ import {
   MAX_ADJUSTS,
   MAX_ANCHOR_LENGTH,
   MAX_FILTER_LENGTH,
+  MAX_QUERY_TEXT,
   SEASONS,
   TIMES,
   type AdjustDir,
   type MatchExplanation,
   type ParsedQuery,
   type PerfumeFilter,
+  type QueryParse,
   type Season,
   type TimeOfDay,
 } from '@fde/domain'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { isUnauthorized, postJson, type PerfumeSummaryApi } from '@/lib/api'
+import { getJson, isUnauthorized, postJson, type PerfumeSummaryApi } from '@/lib/api'
 
 export const MAX_SUGGESTIONS = 4
 
 export interface DiscoverParams extends PerfumeFilter {
+  /** the free text the parser read these params from */
+  q?: string
   like?: string
   more: string[]
   less: string[]
@@ -76,6 +80,8 @@ export function parseDiscoverSearch(search: Record<string, unknown>): DiscoverSe
     ...(more.length > 0 && { more }),
     ...(less.length > 0 && { less }),
   }
+  const q = text(search['q'], MAX_QUERY_TEXT)
+  if (q) params.q = q
   const like = text(search['like'], MAX_ANCHOR_LENGTH)
   if (like) params.like = like
   const season = oneOf(SEASONS, search['season'])
@@ -117,6 +123,40 @@ export function toParsedQuery(params: DiscoverParams): ParsedQuery {
     filters,
     vibes: [],
   }
+}
+
+/** What the parser read, as page params; the typed text stays so the box can show it. */
+export function fromParsedQuery(query: ParsedQuery, q: string): DiscoverParams {
+  const params: DiscoverParams = {
+    q,
+    more: query.adjust.filter((a) => a.dir === 'more').map((a) => a.accord),
+    less: query.adjust.filter((a) => a.dir === 'less').map((a) => a.accord),
+  }
+  if (query.anchor) params.like = query.anchor
+  if (query.context?.season) params.season = query.context.season
+  if (query.context?.time) params.time = query.context.time
+  for (const key of FILTER_KEYS) {
+    const value = query.filters[key]
+    if (value) params[key] = value
+  }
+  return params
+}
+
+export const textParseKey = (userId: string | null, q: string) => ['text-parse', userId, q] as const
+
+export function fetchTextParse(q: string): Promise<QueryParse> {
+  return getJson<QueryParse>(`/search/parse?${new URLSearchParams({ q }).toString()}`)
+}
+
+/** The parse behind `q`, for the words it could not use; cached from the submit. */
+export function useTextParse(q: string | undefined, userId: string | null) {
+  return useQuery({
+    queryKey: textParseKey(userId, q ?? ''),
+    queryFn: () => fetchTextParse(q ?? ''),
+    enabled: userId !== null && q !== undefined,
+    staleTime: Infinity,
+    retry: (count, error) => !isUnauthorized(error) && count < 1,
+  })
 }
 
 /** Tapping a chip: adds the accord in that direction, or takes it off if it is already there. */

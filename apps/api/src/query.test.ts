@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { toCorpus, type FragranceRow } from './corpus'
-import { MAX_ADJUSTS } from '@fde/domain'
-import { parseQueryBody, queryFor } from './query'
+import { MAX_ADJUSTS, MAX_QUERY_TEXT } from '@fde/domain'
+import { parseQueryBody, parseTextParam, queryFor, textParseFor } from './query'
 
 function row(slug: string, name: string, accords: string[], notes: string[]): FragranceRow {
   return {
@@ -86,5 +86,29 @@ describe('queryFor', () => {
     if (result.status === 'pick-anchor') {
       expect(result.choices.map((c) => c.name)).toEqual(['Colonia', 'Colonia'])
     }
+  })
+})
+
+describe('parseTextParam', () => {
+  it('trims the text and rejects empty or overlong input', () => {
+    expect(parseTextParam('  like colonia ')).toEqual({ ok: true, value: 'like colonia' })
+    expect(parseTextParam(undefined)).toMatchObject({ ok: false })
+    expect(parseTextParam('   ')).toMatchObject({ ok: false })
+    expect(parseTextParam('x'.repeat(MAX_QUERY_TEXT + 1))).toMatchObject({ ok: false })
+  })
+})
+
+describe('textParseFor', () => {
+  it('reads the corpus spelling of concentrations and its pigment families', () => {
+    expect(textParseFor(corpus, 'eau de parfum').query.filters).toEqual({ concentration: 'EDP' })
+    expect(corpus.vocab.families.has('woods')).toBe(true)
+  })
+
+  it('resolves a confident name to its slug and passes an ambiguous one through', () => {
+    const { query, ignored } = textParseFor(corpus, 'like eau duelle but less vanilla, cheaper')
+    expect(query.anchor).toBe('eau-duelle')
+    expect(query.adjust).toEqual([{ accord: 'vanilla', dir: 'less' }])
+    expect(ignored).toEqual(['cheaper'])
+    expect(textParseFor(corpus, 'like colonia').query.anchor).toBe('colonia')
   })
 })
