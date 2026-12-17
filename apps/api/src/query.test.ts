@@ -112,3 +112,19 @@ describe('textParseFor', () => {
     expect(textParseFor(corpus, 'like colonia').query.anchor).toBe('colonia')
   })
 })
+
+describe('queryFor vibes', () => {
+  it('passes matched vibes through and reports unknown ones', () => {
+    const result = queryFor(corpus, {
+      anchor: 'eau-duelle',
+      adjust: [],
+      filters: {},
+      vibes: ['earthy', 'gloomy'],
+    })
+    expect(result).toMatchObject({
+      status: 'ok',
+      vibes: [{ vibe: 'earthy', accords: ['woody'] }],
+      unsupported: ['gloomy'],
+    })
+  })
+})

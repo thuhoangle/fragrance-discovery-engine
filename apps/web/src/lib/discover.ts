@@ -4,6 +4,7 @@ import {
   MAX_ANCHOR_LENGTH,
   MAX_FILTER_LENGTH,
   MAX_QUERY_TEXT,
+  MAX_VIBES,
   SEASONS,
   TIMES,
   type AdjustDir,
@@ -13,6 +14,7 @@ import {
   type QueryParse,
   type Season,
   type TimeOfDay,
+  type VibeMatch,
 } from '@fde/domain'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { getJson, isUnauthorized, postJson, type PerfumeSummaryApi } from '@/lib/api'
@@ -25,14 +27,17 @@ export interface DiscoverParams extends PerfumeFilter {
   like?: string
   more: string[]
   less: string[]
+  /** mood words; the engine turns each into "more" for its accords */
+  vibe: string[]
   season?: Season
   time?: TimeOfDay
 }
 
 /** The URL shape: empty lists stay out of the address bar. */
-export type DiscoverSearch = Omit<DiscoverParams, 'more' | 'less'> & {
+export type DiscoverSearch = Omit<DiscoverParams, 'more' | 'less' | 'vibe'> & {
   more?: string[]
   less?: string[]
+  vibe?: string[]
 }
 
 export type DiscoverCard = PerfumeSummaryApi & { accords: string[] }
@@ -49,6 +54,7 @@ export type DiscoverApi =
       anchor: DiscoverCard | null
       rows: DiscoverRowApi[]
       candidates: number
+      vibes: VibeMatch[]
       unsupported: string[]
     }
   | { status: 'pick-anchor'; anchor: string; choices: (DiscoverCard & { score: number })[] }
@@ -76,9 +82,11 @@ export function parseDiscoverSearch(search: Record<string, unknown>): DiscoverSe
   const less = textList(search['less'])
     .filter((accord) => !more.includes(accord))
     .slice(0, MAX_ADJUSTS - more.length)
+  const vibe = textList(search['vibe']).slice(0, MAX_VIBES)
   const params: DiscoverSearch = {
     ...(more.length > 0 && { more }),
     ...(less.length > 0 && { less }),
+    ...(vibe.length > 0 && { vibe }),
   }
   const q = text(search['q'], MAX_QUERY_TEXT)
   if (q) params.q = q
@@ -95,12 +103,22 @@ export function parseDiscoverSearch(search: Record<string, unknown>): DiscoverSe
   return params
 }
 
-export function toDiscoverParams({ more = [], less = [], ...rest }: DiscoverSearch): DiscoverParams {
-  return { ...rest, more, less }
+export function toDiscoverParams({
+  more = [],
+  less = [],
+  vibe = [],
+  ...rest
+}: DiscoverSearch): DiscoverParams {
+  return { ...rest, more, less, vibe }
 }
 
-export function toDiscoverSearch({ more, less, ...rest }: DiscoverParams): DiscoverSearch {
-  return { ...rest, ...(more.length > 0 && { more }), ...(less.length > 0 && { less }) }
+export function toDiscoverSearch({ more, less, vibe, ...rest }: DiscoverParams): DiscoverSearch {
+  return {
+    ...rest,
+    ...(more.length > 0 && { more }),
+    ...(less.length > 0 && { less }),
+    ...(vibe.length > 0 && { vibe }),
+  }
 }
 
 export function toParsedQuery(params: DiscoverParams): ParsedQuery {
@@ -121,7 +139,7 @@ export function toParsedQuery(params: DiscoverParams): ParsedQuery {
     ],
     ...(Object.keys(context).length > 0 && { context }),
     filters,
-    vibes: [],
+    vibes: params.vibe,
   }
 }
 
@@ -131,6 +149,7 @@ export function fromParsedQuery(query: ParsedQuery, q: string): DiscoverParams {
     q,
     more: query.adjust.filter((a) => a.dir === 'more').map((a) => a.accord),
     less: query.adjust.filter((a) => a.dir === 'less').map((a) => a.accord),
+    vibe: query.vibes,
   }
   if (query.anchor) params.like = query.anchor
   if (query.context?.season) params.season = query.context.season

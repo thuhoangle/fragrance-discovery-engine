@@ -123,6 +123,13 @@ function QueryResults({ data, params, onChange }: DiscoverScreenProps & { data: 
       <SuggestRow label="less" accords={suggested.less} onPick={(a) => toggle(a, 'less')} />
       <SuggestRow label="more" accords={suggested.more} onPick={(a) => toggle(a, 'more')} />
       <ContextRow params={params} onChange={onChange} />
+      {data.vibes.length > 0 && (
+        <p className="mt-4 text-xs italic text-muted-foreground">
+          {data.vibes
+            .map(({ vibe, accords }) => `matched vibe: ${vibe} (${accords.join(', ')})`)
+            .join(' · ')}
+        </p>
+      )}
       {data.unsupported.length > 0 && (
         <p role="status" className="mt-4 text-xs italic text-muted-foreground">
           can’t search by {data.unsupported.join(', ')} yet; showing results without it.
@@ -148,7 +155,8 @@ function ActiveChips(props: DiscoverScreenProps & { toggle: (a: string, d: Adjus
     const value = params[key]
     return value ? [{ key, value }] : []
   })
-  if (adjusts.length === 0 && filters.length === 0 && !params.season && !params.time) return null
+  const empty = adjusts.length === 0 && filters.length === 0 && params.vibe.length === 0
+  if (empty && !params.season && !params.time) return null
   return (
     <div role="group" aria-label="your adjustments" className="mt-6 flex flex-wrap items-center gap-2">
       {params.q && <span className={cn('mr-2', EYEBROW)}>interpreted as</span>}
@@ -161,6 +169,17 @@ function ActiveChips(props: DiscoverScreenProps & { toggle: (a: string, d: Adjus
           onClick={() => toggle(accord, dir)}
         >
           {dir} {accord} ×
+        </button>
+      ))}
+      {params.vibe.map((vibe) => (
+        <button
+          key={`vibe-${vibe}`}
+          type="button"
+          className={cn(CHIP, 'border-ink')}
+          aria-label={`remove vibe ${vibe}`}
+          onClick={() => onChange({ ...params, vibe: params.vibe.filter((v) => v !== vibe) })}
+        >
+          vibe {vibe} ×
         </button>
       ))}
       {filters.map(({ key, value }) => (

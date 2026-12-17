@@ -157,7 +157,30 @@ describe('runQuery', () => {
     expect(runQuery(query({ adjust: [{ accord: 'vanilla', dir: 'less' }] }), CORPUS)).toEqual({
       status: 'empty',
     })
-    expect(runQuery(query({ vibes: ['clean'] }), CORPUS).status).toBe('empty')
+    expect(runQuery(query({ vibes: ['mysterious'] }), CORPUS).status).toBe('empty')
+  })
+
+  it('turns a vibe into "more" for the accords this corpus has', () => {
+    const result = ok(query({ vibes: ['clean'] }))
+    expect(result.vibes).toEqual([{ vibe: 'clean', accords: ['fresh', 'citrus'] }])
+    expect(result.unsupported).toEqual([])
+    expect(result.rows[0]?.slug).toBe('c-fresh')
+  })
+
+  it('lets a hand-made adjustment win over a vibe on the same accord', () => {
+    const result = ok(query({ vibes: ['clean'], adjust: [{ accord: 'citrus', dir: 'less' }] }))
+    expect(result.vibes).toEqual([{ vibe: 'clean', accords: ['fresh', 'citrus'] }])
+    expect(result.rows.find((r) => r.slug === 'c-fresh')?.adjusted).toEqual([
+      { accord: 'citrus', dir: 'less', met: false },
+    ])
+    const score = (r: ReturnType<typeof ok>) => r.rows.find((row) => row.slug === 'c-fresh')?.score
+    expect(score(result)).toBeLessThan(score(ok(query({ vibes: ['clean'] }))) ?? 0)
+  })
+
+  it('reports a word outside the lexicon, prototype keys included', () => {
+    const result = ok(query({ anchor: 'w-only', vibes: ['constructor', 'gloomy'] }))
+    expect(result.vibes).toEqual([])
+    expect(result.unsupported).toEqual(['constructor', 'gloomy'])
   })
 
   it('moves toward fresher perfumes for summer days and warmer ones for winter nights', () => {

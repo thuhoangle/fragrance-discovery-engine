@@ -7,6 +7,7 @@ import { filterPredicate, type PerfumeFilter } from './filters'
 import { searchNames, type NameIndex, type NameMatch } from './search'
 import { similarity } from './similarity'
 import type { FeatureVector } from './types'
+import { VIBE_ACCORDS } from './vibes'
 
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'] as const
 export type Season = (typeof SEASONS)[number]
@@ -31,7 +32,7 @@ export interface ParsedQuery {
   adjust: Adjust[]
   context?: QueryContext
   filters: PerfumeFilter
-  /** mood words; the lexicon arrives in M6 slice ④, so for now they come back unsupported */
+  /** mood words from VIBE_ACCORDS; each adds "more" for its accords this corpus has */
   vibes: string[]
 }
 
@@ -63,6 +64,12 @@ export interface QueryRow {
   adjusted: AdjustLine[]
 }
 
+export interface VibeMatch {
+  vibe: string
+  /** the vibe's accords this corpus has, strongest-fitting first */
+  accords: string[]
+}
+
 export interface QueryCorpus {
   vectors: readonly FeatureVector[]
   vectorBySlug: ReadonlyMap<string, FeatureVector>
@@ -76,6 +83,7 @@ export type QueryResult =
       rows: QueryRow[]
       /** perfumes that passed the filters, before the limit */
       candidates: number
+      vibes: VibeMatch[]
       unsupported: string[]
     }
   | { status: 'pick-anchor'; anchor: string; choices: NameMatch[] }
@@ -173,10 +181,39 @@ function rankTarget(
   return { rows, candidates: pool.length }
 }
 
-/** Adjust accords the corpus has never seen. */
-function unknownAccords(query: ParsedQuery, corpus: QueryCorpus): Set<string> {
-  const known = new Set(corpus.vectors.flatMap((v) => Object.keys(v.accords)))
-  return new Set(query.adjust.filter((a) => !known.has(a.accord)).map((a) => a.accord))
+function knownAccords(corpus: QueryCorpus): Set<string> {
+  return new Set(corpus.vectors.flatMap((v) => Object.keys(v.accords)))
+}
+
+/**
+ * Each vibe as the accords it pushes in this corpus. A vibe that is not in the
+ * lexicon, or none of whose accords the corpus has, comes back unsupported.
+ */
+export function matchVibes(
+  vibes: readonly string[],
+  known: ReadonlySet<string>,
+): { matched: VibeMatch[]; unsupported: string[] } {
+  const matched: VibeMatch[] = []
+  const unsupported: string[] = []
+  for (const vibe of new Set(vibes)) {
+    const targets = Object.hasOwn(VIBE_ACCORDS, vibe) ? (VIBE_ACCORDS[vibe] ?? []) : []
+    const accords = targets.filter((accord) => known.has(accord))
+    if (accords.length === 0) unsupported.push(vibe)
+    else matched.push({ vibe, accords })
+  }
+  return { matched, unsupported }
+}
+
+/** "More" for each vibe accord, once; an accord the user adjusted by hand keeps their direction. */
+function vibePushes(matched: readonly VibeMatch[], explicit: readonly Adjust[]): Adjust[] {
+  const taken = new Set(explicit.map((a) => a.accord))
+  const out: Adjust[] = []
+  for (const accord of matched.flatMap((m) => m.accords)) {
+    if (taken.has(accord)) continue
+    taken.add(accord)
+    out.push({ accord, dir: 'more' })
+  }
+  return out
 }
 
 /**
@@ -192,14 +229,23 @@ export function runQuery(query: ParsedQuery, corpus: QueryCorpus): QueryResult {
   }
 
   const anchor = resolved.kind === 'found' ? resolved.vector : null
-  const unknown = unknownAccords(query, corpus)
-  // Vibes come back unsupported until the lexicon lands; they never cancel an adjustment.
-  const unsupported = [...new Set([...unknown, ...query.vibes])]
+  const known = knownAccords(corpus)
+  const unknown = new Set(query.adjust.filter((a) => !known.has(a.accord)).map((a) => a.accord))
   const usable = query.adjust.filter((a) => !unknown.has(a.accord))
+  const vibes = matchVibes(query.vibes, known)
+  const unsupported = [...new Set([...unknown, ...vibes.unsupported])]
+  const pushed = vibePushes(vibes.matched, usable)
   const warmth = contextWarmth(query.context)
-  if (!hasSignal(anchor, { ...query, adjust: usable }, warmth)) return { status: 'empty' }
+  const signal = { ...query, adjust: [...usable, ...pushed] }
+  if (!hasSignal(anchor, signal, warmth)) return { status: 'empty' }
 
-  const target = buildTarget(anchor, usable, warmth)
+  const target = buildTarget(anchor, signal.adjust, warmth)
   const ranked = rankTarget(target, anchor, { ...query, adjust: usable }, corpus)
-  return { status: 'ok', anchor: anchor?.perfume.id ?? null, ...ranked, unsupported }
+  return {
+    status: 'ok',
+    anchor: anchor?.perfume.id ?? null,
+    ...ranked,
+    vibes: vibes.matched,
+    unsupported,
+  }
 }
