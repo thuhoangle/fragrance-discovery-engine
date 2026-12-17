@@ -266,8 +266,23 @@ describe('parseQuery keeps words after a name that would still match with them',
     vectors.map((v) => ({ slug: v.perfume.id, name: v.perfume.name, brand: 'House', family: null })),
   )
   it('releases "for autumn mornings" back to the scan', () => {
-    const { query } = parseQuery('like grey vetiver for autumn mornings', queryVocab(vectors), index)
+    const text = 'like grey vetiver for autumn mornings'
+    const { query } = parseQuery(text, queryVocab(vectors), index)
     expect(query.anchor).toBe('grey-vetiver')
     expect(query.context).toEqual({ season: 'autumn', time: 'day' })
+  })
+})
+
+describe('parseQuery brand after the name', () => {
+  it('keeps "by <brand>" inside the anchor instead of listing it as not understood', () => {
+    const vectors = [vec('aventus', 'Aventus', ['fruity'], ['pineapple'])]
+    const index = buildNameIndex([
+      { slug: 'aventus', name: 'Aventus', brand: 'Creed', family: null },
+    ])
+    const text = 'like aventus by creed, for summer'
+    const { query, ignored } = parseQuery(text, queryVocab(vectors), index)
+    expect(query.anchor).toBe('aventus')
+    expect(query.context).toEqual({ season: 'summer' })
+    expect(ignored).toEqual([])
   })
 })

@@ -235,21 +235,33 @@ function claim(span: readonly Segment[]) {
   for (const s of span) s.used = true
 }
 
+const wordsOf = (segment: Segment | undefined) => nameWords(segment?.words.join(' ') ?? '')
+
 /**
- * The matched span cut back to the shortest prefix that still holds every word of
- * the perfume's name, so a trailing "for autumn" goes back to the scan instead of
- * into the name. A typo'd name keeps the whole span.
+ * The matched span cut back to the shortest prefix that holds every word of the
+ * perfume's name, plus a brand typed after it ("aventus by creed"), so a trailing
+ * "for autumn" goes back to the scan instead of into the name. A typo'd name keeps
+ * the whole span.
  */
 function tighten(span: readonly Segment[], slug: string, index: NameIndex): readonly Segment[] {
   const entry = index.find((item) => item.entry.slug === slug)?.entry
   if (!entry) return span
   const need = new Set(nameWords(entry.name))
   const have = new Set<string>()
-  for (let len = 1; len <= span.length; len++) {
-    for (const word of nameWords(span[len - 1]?.words.join(' ') ?? '')) have.add(word)
-    if ([...need].every((word) => have.has(word))) return span.slice(0, len)
+  let len = 0
+  while (len < span.length && ![...need].every((word) => have.has(word))) {
+    for (const word of wordsOf(span[len])) have.add(word)
+    len++
   }
-  return span
+  if (![...need].every((word) => have.has(word))) return span
+  const brand = new Set(nameWords(entry.brand))
+  let end = len
+  for (let i = len; i < span.length; i++) {
+    const words = wordsOf(span[i])
+    if (!words.every((word) => brand.has(word))) break
+    if (words.length > 0) end = i + 1
+  }
+  return span.slice(0, end)
 }
 
 /**

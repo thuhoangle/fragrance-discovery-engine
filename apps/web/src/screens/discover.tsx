@@ -301,10 +301,9 @@ function QueryBox({ params, onChange, userId }: QueryBoxProps) {
   // A parse that lands after the user has moved on (a chip, back, a newer submit) is dropped.
   const page = JSON.stringify(toDiscoverSearch(params))
   const pageRef = useRef(page)
+  // Set during render, not in an effect, so a resolving parse never reads a stale page.
+  pageRef.current = page
   const submitRef = useRef(0)
-  useEffect(() => {
-    pageRef.current = page
-  }, [page])
   useEffect(
     () => () => {
       submitRef.current++
