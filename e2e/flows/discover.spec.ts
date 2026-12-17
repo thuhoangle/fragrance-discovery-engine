@@ -76,3 +76,28 @@ test('typed text becomes editable chips, and unknown words are listed', async ({
   await expect(page).not.toHaveURL(/less=/)
   await expect(page.getByRole('heading', { name: 'like Aventus' })).toBeVisible()
 })
+
+test('a parse that lands after a chip edit does not undo the edit', async ({ page, backend }) => {
+  await backend.signIn(page)
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route('**/api/search/parse**', async (route) => {
+    await held
+    await route.fallback()
+  })
+  await page.goto('/discover?like=aventus-creed')
+  await expect(page.getByRole('heading', { name: 'like Aventus' })).toBeVisible()
+
+  const box = page.getByRole('searchbox', { name: 'Describe what you want' })
+  await box.fill('like colonia')
+  await box.press('Enter')
+  await expect(page.getByRole('button', { name: 'reading…' })).toBeVisible()
+  await page.getByRole('button', { name: 'summer', exact: true }).click()
+  await expect(page).toHaveURL(/season=summer/)
+
+  release()
+  await expect(page.getByRole('button', { name: 'search', exact: true })).toBeVisible()
+  await expect(page).toHaveURL(/like=aventus-creed/)
+  await expect(page).toHaveURL(/season=summer/)
+  await expect(page).not.toHaveURL(/q=/)
+})

@@ -1,7 +1,7 @@
 import { FILTER_KEYS, MAX_QUERY_TEXT, type AdjustDir } from '@fde/domain'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { QuietLink } from '@/components/quiet-link'
 import { SignInCard } from '@/components/sign-in-card'
 import { useSession } from '@/lib/auth'
@@ -10,6 +10,7 @@ import {
   fromParsedQuery,
   suggestAdjusts,
   textParseKey,
+  toDiscoverSearch,
   toggleAdjust,
   useDiscover,
   useTextParse,
@@ -297,11 +298,25 @@ function QueryBox({ params, onChange, userId }: QueryBoxProps) {
   const [text, setText] = useState(params.q ?? '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // A parse that lands after the user has moved on (a chip, back, a newer submit) is dropped.
+  const page = JSON.stringify(toDiscoverSearch(params))
+  const pageRef = useRef(page)
+  // Set during render, not in an effect, so a resolving parse never reads a stale page.
+  pageRef.current = page
+  const submitRef = useRef(0)
+  useEffect(
+    () => () => {
+      submitRef.current++
+    },
+    [],
+  )
 
   async function submit(event: FormEvent) {
     event.preventDefault()
     const q = text.trim()
     if (q === '') return
+    const id = ++submitRef.current
+    const startedOn = pageRef.current
     setBusy(true)
     setError(null)
     try {
@@ -310,9 +325,11 @@ function QueryBox({ params, onChange, userId }: QueryBoxProps) {
         queryFn: () => fetchTextParse(q),
         staleTime: Infinity,
       })
-      onChange(fromParsedQuery(parse.query, q))
+      if (id === submitRef.current && pageRef.current === startedOn) {
+        onChange(fromParsedQuery(parse.query, q))
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      if (id === submitRef.current) setError(err instanceof Error ? err.message : String(err))
     } finally {
       setBusy(false)
     }

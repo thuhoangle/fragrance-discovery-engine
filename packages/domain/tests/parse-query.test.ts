@@ -210,3 +210,79 @@ describe('parseQuery review fixes', () => {
     expect(parse('edp or edt').ignored).toEqual(['edt'])
   })
 })
+
+describe('parseQuery names with connector words', () => {
+  const vectors = [
+    vec('no5', 'No 5', ['floral', 'powdery'], ['rose']),
+    vec('ofg', 'Oud for Greatness', ['woody', 'smoky'], ['oud']),
+    vec('lip', 'Lost in Paradise', ['fruity'], ['pear']),
+    vec('aventus', 'Aventus', ['fruity', 'woody'], ['pineapple']),
+    // The tail of each name alone is ambiguous, so only the whole name resolves.
+    vec('5-pop', '5 Pop', ['fruity'], ['pear']),
+    vec('greatness-intense', 'Greatness Intense', ['woody'], ['oud']),
+    vec('paradise-found', 'Paradise Found', ['floral'], ['rose']),
+  ]
+  const vocab = queryVocab(vectors)
+  const index = buildNameIndex(
+    vectors.map((v) => ({ slug: v.perfume.id, name: v.perfume.name, brand: 'House', family: null })),
+  )
+  const read = (text: string) => parseQuery(text, vocab, index)
+
+  it.each([
+    ['like no 5', 'no5'],
+    ['like no 5 but less floral', 'no5'],
+    ['like oud for greatness, for winter', 'ofg'],
+    ['lost in paradise but less fruity', 'lip'],
+  ])('%s → %s', (text, slug) => {
+    expect(read(text).query.anchor).toBe(slug)
+  })
+
+  it('still reads the connector words that are not part of the name', () => {
+    const { query } = read('like aventus but less fruity for summer')
+    expect(query.anchor).toBe('aventus')
+    expect(query.adjust).toEqual([{ accord: 'fruity', dir: 'less' }])
+    expect(query.context).toEqual({ season: 'summer' })
+  })
+
+  it('parses a long query of tiny words without failing', () => {
+    const text = `${'q '.repeat(95)}aventus`.slice(0, 200)
+    const { query, ignored } = read(text)
+    expect(query.adjust).toEqual([])
+    expect(ignored).toContain('q')
+  })
+
+  it('finds a name late in an ordinary-length query', () => {
+    const text = 'something fresh and clean for hot summer days at the office, like aventus'
+    expect(read(text).query.anchor).toBe('aventus')
+  })
+})
+
+describe('parseQuery keeps words after a name that would still match with them', () => {
+  const vectors = [
+    vec('grey-vetiver', 'Grey Vetiver', ['woody', 'fresh'], ['vetiver']),
+    vec('vetiver', 'Vetiver', ['woody'], ['vetiver']),
+  ]
+  const index = buildNameIndex(
+    vectors.map((v) => ({ slug: v.perfume.id, name: v.perfume.name, brand: 'House', family: null })),
+  )
+  it('releases "for autumn mornings" back to the scan', () => {
+    const text = 'like grey vetiver for autumn mornings'
+    const { query } = parseQuery(text, queryVocab(vectors), index)
+    expect(query.anchor).toBe('grey-vetiver')
+    expect(query.context).toEqual({ season: 'autumn', time: 'day' })
+  })
+})
+
+describe('parseQuery brand after the name', () => {
+  it('keeps "by <brand>" inside the anchor instead of listing it as not understood', () => {
+    const vectors = [vec('aventus', 'Aventus', ['fruity'], ['pineapple'])]
+    const index = buildNameIndex([
+      { slug: 'aventus', name: 'Aventus', brand: 'Creed', family: null },
+    ])
+    const text = 'like aventus by creed, for summer'
+    const { query, ignored } = parseQuery(text, queryVocab(vectors), index)
+    expect(query.anchor).toBe('aventus')
+    expect(query.context).toEqual({ season: 'summer' })
+    expect(ignored).toEqual([])
+  })
+})

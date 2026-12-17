@@ -109,10 +109,10 @@ const STATIC_TERMS: Record<string, Term> = {
     kind: 'trigger',
   }),
   ...wordsTo(['but', 'for', 'with', 'and', 'or', 'in', 'that', 'at'], { kind: 'boundary' }),
-  ...wordsTo(['less', 'fewer', 'without', 'no', 'not', 'minus', 'avoid', 'isn', 'aren', 'nothing'], {
-    kind: 'dir',
-    dir: 'less',
-  }),
+  ...wordsTo(
+    ['less', 'fewer', 'without', 'no', 'not', 'minus', 'avoid', 'isn', 'aren', 'nothing'],
+    { kind: 'dir', dir: 'less' },
+  ),
   ...wordsTo(['more', 'extra', 'plus'], { kind: 'dir', dir: 'more' }),
   ...wordsTo(['summer', 'summery', 'hot', 'humid', 'beach'], { kind: 'season', season: 'summer' }),
   ...wordsTo(['winter', 'cold', 'chilly', 'snow'], { kind: 'season', season: 'winter' }),
@@ -127,7 +127,10 @@ const STATIC_TERMS: Record<string, Term> = {
     time: 'night',
   }),
   ...Object.fromEntries(
-    Object.entries(CONCENTRATION_ALIASES).map(([alias, key]) => [alias, { kind: 'concentration', key }]),
+    Object.entries(CONCENTRATION_ALIASES).map(([alias, key]) => [
+      alias,
+      { kind: 'concentration', key },
+    ]),
   ),
   ...wordsTo(STOP_WORDS, { kind: 'stop' }),
 }
@@ -192,38 +195,95 @@ function segment(text: string, vocab: QueryVocab): Segment[] {
 
 const spanText = (segments: readonly Segment[]) => segments.flatMap((s) => s.words).join(' ')
 
+/** name-index scans one parse may make; each scans the whole corpus */
+export const MAX_NAME_LOOKUPS = 80
+
+/** A confident name match for a span, or null. */
+type NameLookup = (segments: readonly Segment[]) => string | null
+
 /**
- * A confident name match. A span made only of vocabulary words ("woody") counts
- * only when it is the perfume's whole name ("oud wood"), never a near-miss.
+ * Confident matches, memoised per span and capped at MAX_NAME_LOOKUPS, so a long
+ * query of tiny words cannot make hundreds of corpus scans. A span made only of
+ * vocabulary words ("woody") counts only when it is the perfume's whole name
+ * ("oud wood"), never a near-miss.
  */
-function confidentSlug(segments: readonly Segment[], index: NameIndex): string | null {
-  const text = spanText(segments)
-  const search = searchNames(index, text, { limit: 2 })
-  const slug = search.confident ? search.matches[0]?.slug : undefined
-  if (!slug) return null
-  if (segments.some((s) => s.term === null)) return slug
-  const entry = index.find((item) => item.entry.slug === slug)?.entry
-  return entry && nameWords(entry.name).join(' ') === nameWords(text).join(' ') ? slug : null
+function nameLookup(index: NameIndex): NameLookup {
+  const seen = new Map<string, string | null>()
+  return (segments) => {
+    const text = spanText(segments)
+    const cached = seen.get(text)
+    if (cached !== undefined) return cached
+    if (seen.size >= MAX_NAME_LOOKUPS) return null
+    const search = searchNames(index, text, { limit: 2 })
+    let slug = search.confident ? (search.matches[0]?.slug ?? null) : null
+    if (slug && !segments.some((s) => s.term === null)) {
+      const entry = index.find((item) => item.entry.slug === slug)?.entry
+      if (!entry || nameWords(entry.name).join(' ') !== nameWords(text).join(' ')) slug = null
+    }
+    seen.set(text, slug)
+    return slug
+  }
 }
 
-const endsSpan = (s: Segment) =>
-  s.term?.kind === 'boundary' || s.term?.kind === 'dir' || s.term?.kind === 'trigger'
+/** A comma ends a name; "no", "in" or "for" may sit inside one ("Chanel No 5"). */
+const inName = (s: Segment) => s.words.length > 0 && s.term?.kind !== 'trigger'
+/** ...but a name never starts or ends on such a word. */
+const isEdge = (s: Segment | undefined) =>
+  s?.term?.kind === 'stop' || s?.term?.kind === 'boundary' || s?.term?.kind === 'dir'
+
+function claim(span: readonly Segment[]) {
+  for (const s of span) s.used = true
+}
+
+const wordsOf = (segment: Segment | undefined) => nameWords(segment?.words.join(' ') ?? '')
+
+/**
+ * The matched span cut back to the shortest prefix that holds every word of the
+ * perfume's name, plus a brand typed after it ("aventus by creed"), so a trailing
+ * "for autumn" goes back to the scan instead of into the name. A typo'd name keeps
+ * the whole span.
+ */
+function tighten(span: readonly Segment[], slug: string, index: NameIndex): readonly Segment[] {
+  const entry = index.find((item) => item.entry.slug === slug)?.entry
+  if (!entry) return span
+  const need = new Set(nameWords(entry.name))
+  const have = new Set<string>()
+  let len = 0
+  while (len < span.length && ![...need].every((word) => have.has(word))) {
+    for (const word of wordsOf(span[len])) have.add(word)
+    len++
+  }
+  if (![...need].every((word) => have.has(word))) return span
+  const brand = new Set(nameWords(entry.brand))
+  let end = len
+  for (let i = len; i < span.length; i++) {
+    const words = wordsOf(span[i])
+    if (!words.every((word) => brand.has(word))) break
+    if (words.length > 0) end = i + 1
+  }
+  return span.slice(0, end)
+}
 
 /**
  * "like X": the longest confident prefix of X. Otherwise X itself, so the user
  * picks, but only when X starts with a word the vocabulary does not know.
  */
-function triggerAnchor(segments: Segment[], index: NameIndex): string | undefined {
+function triggerAnchor(
+  segments: Segment[],
+  lookup: NameLookup,
+  index: NameIndex,
+): string | undefined {
   const at = segments.findIndex((s) => s.term?.kind === 'trigger')
   if (at < 0) return undefined
   segments[at]!.used = true
   let end = at + 1
-  while (end < segments.length && !endsSpan(segments[end]!) && end - at <= MAX_ANCHOR_WORDS) end++
+  while (end < segments.length && inName(segments[end]!) && end - at <= MAX_ANCHOR_WORDS) end++
   const span = segments.slice(at + 1, end)
   for (let len = span.length; len > 0; len--) {
-    const slug = confidentSlug(span.slice(0, len), index)
+    if (isEdge(span[len - 1])) continue
+    const slug = lookup(span.slice(0, len))
     if (slug) {
-      for (const s of span.slice(0, len)) s.used = true
+      claim(tighten(span.slice(0, len), slug, index))
       return slug
     }
   }
@@ -235,22 +295,20 @@ function triggerAnchor(segments: Segment[], index: NameIndex): string | undefine
     if (kind === undefined) nameEnd = i + 1
     else if (kind !== 'stop') break
   }
-  const name = span.slice(0, nameEnd)
-  for (const s of name) s.used = true
-  return spanText(name)
+  claim(span.slice(0, nameEnd))
+  return spanText(span.slice(0, nameEnd))
 }
 
 /** A name typed without "like": the longest run of free words that confidently names a perfume. */
-function bareAnchor(segments: Segment[], index: NameIndex): string | undefined {
-  const free = (s: Segment) => !s.used && !endsSpan(s)
+function bareAnchor(segments: Segment[], lookup: NameLookup, index: NameIndex): string | undefined {
+  const free = (s: Segment) => !s.used && inName(s)
   for (let len = Math.min(MAX_ANCHOR_WORDS, segments.length); len > 0; len--) {
     for (let start = 0; start + len <= segments.length; start++) {
       const span = segments.slice(start, start + len)
-      if (!span.every(free)) continue
-      if (span[0]?.term?.kind === 'stop' || span.at(-1)?.term?.kind === 'stop') continue
-      const slug = confidentSlug(span, index)
+      if (isEdge(span[0]) || isEdge(span.at(-1)) || !span.every(free)) continue
+      const slug = lookup(span)
       if (slug) {
-        for (const s of span) s.used = true
+        claim(tighten(span, slug, index))
         return slug
       }
     }
@@ -282,7 +340,7 @@ interface Draft {
   ignored: string[]
 }
 
-/** False when the adjustment cannot be kept: the cap is reached or the accord already points the other way. */
+/** False when the adjustment can't be kept: cap hit, or the accord already points the other way. */
 function addAdjust(draft: Draft, adjust: Adjust): boolean {
   const existing = draft.adjust.find((a) => a.accord === adjust.accord)
   if (existing) return existing.dir === adjust.dir
@@ -351,7 +409,8 @@ function scan(segments: readonly Segment[], draft: Draft, vocab: QueryVocab) {
 /** Free text → a ParsedQuery the engine can run, plus the words it could not use. */
 export function parseQuery(text: string, vocab: QueryVocab, index: NameIndex): QueryParse {
   const segments = segment(text, vocab)
-  const anchor = triggerAnchor(segments, index) ?? bareAnchor(segments, index)
+  const lookup = nameLookup(index)
+  const anchor = triggerAnchor(segments, lookup, index) ?? bareAnchor(segments, lookup, index)
   const draft: Draft = { adjust: [], filters: {}, ignored: [] }
   scan(segments, draft, vocab)
   const context = {
