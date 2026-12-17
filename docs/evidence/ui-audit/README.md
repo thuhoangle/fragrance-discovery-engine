@@ -145,3 +145,22 @@ interrupt on a new zoom or a drag, and drop to 0ms under reduced motion.
 
 Not done: the design doc's ~12s wheel rotation and ~9s map-point float are not built. They
 are new atmosphere, not corrections, so they are outside an audit pass.
+
+## 5. emil-design-eng
+
+Reviewed against the skill's checklist and the design direction's own rules (radius ≤ 4px,
+no shadows, no gradients except the silver line, hover as ink-shift, motion as atmosphere).
+
+| Before | After | Why |
+| --- | --- | --- |
+| `rounded-full` wear-log chips and member badge (`wear-log-form.tsx`, `sign-in-card.tsx`) | `rounded-md` (2px) | pill corners are on the design's don't list |
+| `shadow-sm` on the header search suggestions; `shadow-xs` on every `Button` variant | hairline border only | "hairlines over shadows" |
+| Onboarding tracker squares in a grey `bg-gradient-to-br` | each square in its perfume's flat family pigment, paper-2 when unknown | no gradients; colour comes from the data |
+| `hover:text-stone` on wardrobe, similar and admin perfume links | `hover:decoration-ink` on the underline | hover is an ink-shift (the hairline darkens); fading to stone read as disabled |
+| Discover's `search` button became `reading…` and changed width mid-click | both labels share one grid cell; the inactive one is `invisible` | the button keeps its size, and the accessible name still flips |
+
+Considered and left, because the design direction settles them:
+- No `scale(0.97)` press on buttons: the doc keeps motion as atmosphere and makes press and
+  hover an ink-shift (pass 3 added that for touch).
+- No stagger on result lists: they re-render on every chip toggle, tens of times a session.
+- The header suggestions open without animation: typed into constantly, so instant is right.

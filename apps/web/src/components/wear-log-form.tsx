@@ -15,7 +15,7 @@ import {
 } from '@/lib/wear-log-draft'
 
 const CHIP = cn(
-  'min-h-11 min-w-11 rounded-full border px-3 text-[11px] uppercase tracking-[0.18em]',
+  'min-h-11 min-w-11 rounded-md border px-3 text-[11px] uppercase tracking-[0.18em]',
   'transition-colors disabled:opacity-50',
 )
 

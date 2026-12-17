@@ -78,7 +78,7 @@ export function SimilarPanel({
                 <Link
                   to="/perfume/$slug"
                   params={{ slug: row.slug }}
-                  className="flex-1 font-display text-lg leading-tight hover:text-stone"
+                  className="flex-1 font-display text-lg leading-tight underline decoration-transparent underline-offset-4 transition-colors hover:decoration-ink"
                 >
                   {row.name}
                 </Link>

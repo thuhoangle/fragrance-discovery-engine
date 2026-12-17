@@ -385,8 +385,10 @@ function QueryBox({ params, onChange, userId }: QueryBoxProps) {
             'placeholder:text-muted-foreground/70 focus-visible:border-ink',
           )}
         />
-        <button type="submit" disabled={busy} className={cn(CHIP, 'self-end py-1.5')}>
-          {busy ? 'reading…' : 'search'}
+        <button type="submit" disabled={busy} className={cn(CHIP, 'grid self-end py-1.5')}>
+          {/* Both labels share one cell, so the button keeps its width while it reads. */}
+          <span className={cn('col-start-1 row-start-1', busy && 'invisible')}>search</span>
+          <span className={cn('col-start-1 row-start-1', !busy && 'invisible')}>reading…</span>
         </button>
       </div>
       {error && (

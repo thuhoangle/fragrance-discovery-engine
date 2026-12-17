@@ -86,7 +86,7 @@ export function NameSearch() {
         role="listbox"
         aria-label="Matching perfumes"
         hidden={!expanded}
-        className="absolute inset-x-0 top-full z-20 mt-1 border border-border bg-background shadow-sm"
+        className="absolute inset-x-0 top-full z-20 mt-1 border border-border bg-background"
       >
         {results.map((row, i) => (
           <li

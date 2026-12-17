@@ -5,6 +5,7 @@ import { QuietLink } from '@/components/quiet-link'
 import { SignInCard } from '@/components/sign-in-card'
 import { Still } from '@/components/still'
 import { usePerfumeList, type ListStatus, type PerfumeCard } from '@/lib/perfume-list'
+import { FAMILY_PIGMENT_BG } from '@/lib/pigments'
 import { useRatingMutations, useRatings } from '@/lib/ratings'
 import { cn } from '@/lib/utils'
 
@@ -171,7 +172,8 @@ function Tracker({ perfumes, index }: { perfumes: PerfumeCard[]; index: number }
         <span
           key={item.slug}
           className={cn(
-            'h-9 w-9 border border-border bg-gradient-to-br from-[#D8D2C4] to-[#A79E8F]',
+            'h-9 w-9 border border-border',
+            item.family ? FAMILY_PIGMENT_BG[item.family] : 'bg-paper-2',
             'opacity-55',
             i === index && 'border-ink opacity-100',
           )}

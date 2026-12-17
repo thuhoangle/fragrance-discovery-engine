@@ -108,7 +108,7 @@ function WardrobeCard({
               params={{ slug: item.slug }}
               className={cn(
                 'underline decoration-border underline-offset-4 transition-colors',
-                'hover:text-stone',
+                'hover:decoration-ink',
               )}
             >
               {item.name}
