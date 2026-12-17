@@ -39,6 +39,11 @@ for (const [label, viewport] of [
     for (let i = 0; i < 12; i++) backend.seedWear(LONG, 'winter', 'evening')
     backend.seedWear(EXTRAIT, null, null)
     await backend.signIn(page)
+    // The real Google fonts, so the shots show the faces users get, not the mock's fallback.
+    await page.route(
+      (url) => url.hostname.startsWith('fonts.g'),
+      (route) => route.continue(),
+    )
     await page.route('**/api/similarity?**', (route) => {
       const base = new URL(route.request().url()).searchParams.get('base') ?? ''
       return route.fulfill({ json: worstSimilar(base) })

@@ -15,6 +15,20 @@ The skill asks for an in-app "Demo / Worst case" toggle. The SPA has no mock lay
 own (it always talks to Supabase and the API), so the toggle lives at the e2e data boundary
 instead: the catalogue fixture option. It never ships.
 
+## Showcase
+
+`showcase/` holds one before/after image per visible change, built from the `before/` and
+`after/` captures with the showcase skill (phone frame for 320px, browser frame for 1280px):
+
+| Image | Change |
+|---|---|
+| `pyramid-compare.png` | note pyramid tiers wrap instead of pushing the page sideways |
+| `search-compare.png` | `/search` byline drops under a long name on a phone |
+| `wardrobe-compare.png` | wardrobe controls stack under the name on a phone |
+| `discover-compare.png` | a filter set that matches nothing says so and points at the chips |
+| `wearlog-compare.png` | a long wear log shows the last five and a "see all" link |
+| `nonotes-compare.png` | a perfume with no notes says so instead of an empty pyramid |
+
 ## 1. break-ui
 
 Worst-case catalogue: a 45-character name with `&` (`L'Eau d'Issey Pour Homme Wood & Wood
