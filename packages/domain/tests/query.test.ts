@@ -169,7 +169,7 @@ describe('runQuery', () => {
 
   it('lets a hand-made adjustment win over a vibe on the same accord', () => {
     const result = ok(query({ vibes: ['clean'], adjust: [{ accord: 'citrus', dir: 'less' }] }))
-    expect(result.vibes).toEqual([{ vibe: 'clean', accords: ['fresh', 'citrus'] }])
+    expect(result.vibes).toEqual([{ vibe: 'clean', accords: ['fresh'] }])
     expect(result.rows.find((r) => r.slug === 'c-fresh')?.adjusted).toEqual([
       { accord: 'citrus', dir: 'less', met: false },
     ])

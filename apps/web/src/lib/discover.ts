@@ -201,15 +201,17 @@ export function suggestAdjusts(
   anchor: DiscoverCard | null,
   rows: readonly DiscoverRowApi[],
   params: DiscoverParams,
+  vibes: readonly VibeMatch[] = [],
 ): { less: string[]; more: string[] } {
   const used = new Set([...params.more, ...params.less])
+  const pushed = new Set(vibes.flatMap((v) => v.accords))
   const own = new Set(anchor?.accords ?? [])
   const counts = new Map<string, number>()
   for (const row of rows) {
     for (const accord of row.accords) counts.set(accord, (counts.get(accord) ?? 0) + 1)
   }
   const more = [...counts]
-    .filter(([accord]) => !own.has(accord) && !used.has(accord))
+    .filter(([accord]) => !own.has(accord) && !used.has(accord) && !pushed.has(accord))
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     .map(([accord]) => accord)
   return {

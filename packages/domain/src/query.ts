@@ -66,7 +66,7 @@ export interface QueryRow {
 
 export interface VibeMatch {
   vibe: string
-  /** the vibe's accords this corpus has, strongest-fitting first */
+  /** the vibe's accords it pushed: in this corpus and not adjusted by hand */
   accords: string[]
 }
 
@@ -204,16 +204,13 @@ export function matchVibes(
   return { matched, unsupported }
 }
 
-/** "More" for each vibe accord, once; an accord the user adjusted by hand keeps their direction. */
-function vibePushes(matched: readonly VibeMatch[], explicit: readonly Adjust[]): Adjust[] {
+/** Drop from each vibe the accords the user adjusted by hand: their direction wins. */
+function withoutExplicit(matched: readonly VibeMatch[], explicit: readonly Adjust[]): VibeMatch[] {
   const taken = new Set(explicit.map((a) => a.accord))
-  const out: Adjust[] = []
-  for (const accord of matched.flatMap((m) => m.accords)) {
-    if (taken.has(accord)) continue
-    taken.add(accord)
-    out.push({ accord, dir: 'more' })
-  }
-  return out
+  return matched.map(({ vibe, accords }) => ({
+    vibe,
+    accords: accords.filter((accord) => !taken.has(accord)),
+  }))
 }
 
 /**
@@ -234,7 +231,11 @@ export function runQuery(query: ParsedQuery, corpus: QueryCorpus): QueryResult {
   const usable = query.adjust.filter((a) => !unknown.has(a.accord))
   const vibes = matchVibes(query.vibes, known)
   const unsupported = [...new Set([...unknown, ...vibes.unsupported])]
-  const pushed = vibePushes(vibes.matched, usable)
+  const applied = withoutExplicit(vibes.matched, usable)
+  const pushed = [...new Set(applied.flatMap((m) => m.accords))].map((accord) => ({
+    accord,
+    dir: 'more' as const,
+  }))
   const warmth = contextWarmth(query.context)
   const signal = { ...query, adjust: [...usable, ...pushed] }
   if (!hasSignal(anchor, signal, warmth)) return { status: 'empty' }
@@ -245,7 +246,7 @@ export function runQuery(query: ParsedQuery, corpus: QueryCorpus): QueryResult {
     status: 'ok',
     anchor: anchor?.perfume.id ?? null,
     ...ranked,
-    vibes: vibes.matched,
+    vibes: applied,
     unsupported,
   }
 }

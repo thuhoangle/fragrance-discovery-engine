@@ -112,7 +112,7 @@ type OkData = Extract<DiscoverApi, { status: 'ok' }>
 
 function QueryResults({ data, params, onChange }: DiscoverScreenProps & { data: OkData }) {
   const toggle = (accord: string, dir: AdjustDir) => onChange(toggleAdjust(params, accord, dir))
-  const suggested = suggestAdjusts(data.anchor, data.rows, params)
+  const suggested = suggestAdjusts(data.anchor, data.rows, params, data.vibes)
   return (
     <>
       <h1 className="font-display text-5xl font-medium tracking-tight sm:text-6xl">
@@ -126,7 +126,11 @@ function QueryResults({ data, params, onChange }: DiscoverScreenProps & { data: 
       {data.vibes.length > 0 && (
         <p className="mt-4 text-xs italic text-muted-foreground">
           {data.vibes
-            .map(({ vibe, accords }) => `matched vibe: ${vibe} (${accords.join(', ')})`)
+            .map(({ vibe, accords }) =>
+              accords.length > 0
+                ? `matched vibe: ${vibe} (${accords.join(', ')})`
+                : `matched vibe: ${vibe}`,
+            )
             .join(' · ')}
         </p>
       )}

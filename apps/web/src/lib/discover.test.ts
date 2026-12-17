@@ -99,6 +99,12 @@ describe('suggestAdjusts', () => {
       more: ['woody', 'citrus'],
     })
   })
+
+  it('does not offer "more" of an accord a vibe already pushes', () => {
+    const rows = [row('a', ['woody', 'smoky']), row('b', ['woody', 'smoky'])]
+    const vibes = [{ vibe: 'edgy', accords: ['smoky'] }]
+    expect(suggestAdjusts(null, rows, params(), vibes).more).toEqual(['woody'])
+  })
 })
 
 describe('fromParsedQuery', () => {
