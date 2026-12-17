@@ -4,7 +4,7 @@ import type { Perfume } from '../src/types'
 /**
  * Owner-reviewed eval set for the rule-based parser (M6 slice ③). It runs on SEED
  * plus EVAL_EXTRA, so concentrations use SEED's spelling ("Eau de Toilette").
- * A case is correct when anchor, more, less, season, time and filters all match;
+ * A case is correct when anchor, more, less, season, time, filters and vibes all match;
  * `ignored` is reported, not graded.
  */
 export interface EvalExpect {
@@ -15,6 +15,8 @@ export interface EvalExpect {
   season?: 'spring' | 'summer' | 'autumn' | 'winter'
   time?: 'day' | 'night'
   filters?: { note?: string; concentration?: string; accord?: string; family?: string }
+  /** mood words from VIBE_ACCORDS (M6 slice ④) */
+  vibes?: string[]
 }
 
 export interface EvalCase {
@@ -107,6 +109,21 @@ export const EVAL_CASES: EvalCase[] = [
     expect: { more: ['gourmand'] },
     ignored: ['heavy'],
   },
+
+  // vibes (M6 slice ④)
+  {
+    text: 'something mysterious for winter nights',
+    expect: { vibes: ['mysterious'], season: 'winter', time: 'night' },
+  },
+  { text: 'like aventus but more playful', expect: { anchor: 'aventus', vibes: ['playful'] } },
+  { text: 'clean and fresh', expect: { vibes: ['clean'], more: ['fresh'] } },
+  { text: 'a cozy gourmand', expect: { vibes: ['cozy'], more: ['gourmand'] } },
+  { text: 'sexy evening scent', expect: { vibes: ['sexy'], time: 'night' } },
+  {
+    text: 'dreamy floral, not too sweet',
+    expect: { vibes: ['dreamy'], more: ['floral'], less: ['gourmand'] },
+  },
+  { text: 'elegant, office-safe', expect: { vibes: ['elegant'] }, ignored: ['office', 'safe'] },
 ]
 
 export interface EvalOutcome {
@@ -128,6 +145,7 @@ export function grade(text: string, expect: EvalExpect, query: ParsedQuery, igno
     season: query.context?.season ?? '',
     time: query.context?.time ?? '',
     filters: JSON.stringify(Object.entries(query.filters).sort()),
+    vibes: sorted(query.vibes),
   }
   const want = {
     anchor: expect.anchor ?? '',
@@ -136,6 +154,7 @@ export function grade(text: string, expect: EvalExpect, query: ParsedQuery, igno
     season: expect.season ?? '',
     time: expect.time ?? '',
     filters: JSON.stringify(Object.entries(expect.filters ?? {}).sort()),
+    vibes: sorted(expect.vibes),
   }
   const misses = (Object.keys(want) as (keyof typeof want)[])
     .filter((key) => want[key] !== got[key])

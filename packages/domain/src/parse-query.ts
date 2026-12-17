@@ -7,6 +7,7 @@ import { facetsOf } from './filters'
 import { normalizeNote, normalizeToken } from './normalize'
 import {
   MAX_ADJUSTS,
+  MAX_VIBES,
   type Adjust,
   type AdjustDir,
   type ParsedQuery,
@@ -15,6 +16,7 @@ import {
 } from './query'
 import { nameWords, searchNames, type NameIndex } from './search'
 import type { FeatureVector } from './types'
+import { VIBE_ACCORDS } from './vibes'
 
 export interface QueryVocab {
   accords: ReadonlySet<string>
@@ -42,6 +44,7 @@ type Term =
   | { kind: 'accord'; accord: string }
   | { kind: 'family'; family: string }
   | { kind: 'note'; note: string }
+  | { kind: 'vibe'; vibe: string }
 
 interface Segment {
   words: string[]
@@ -165,7 +168,8 @@ function vocabTerm(phrase: string, vocab: QueryVocab): Term | null {
   if (alias) return { kind: 'accord', accord: alias }
   if (vocab.families.has(phrase)) return { kind: 'family', family: phrase }
   const note = normalizeNote(phrase)
-  return vocab.notes.has(note) ? { kind: 'note', note } : null
+  if (vocab.notes.has(note)) return { kind: 'note', note }
+  return Object.hasOwn(VIBE_ACCORDS, phrase) ? { kind: 'vibe', vibe: phrase } : null
 }
 
 function lookup(phrase: string, vocab: QueryVocab): Term | null {
@@ -334,6 +338,7 @@ export function noteAdjusts(note: string, dir: AdjustDir, vocab: QueryVocab): Ad
 
 interface Draft {
   adjust: Adjust[]
+  vibes: string[]
   season?: Season
   time?: TimeOfDay
   filters: ParsedQuery['filters']
@@ -375,9 +380,20 @@ function apply(term: Term, dir: AdjustDir | null, draft: Draft, vocab: QueryVoca
       return true
     case 'note':
       return applyNote(term.note, dir, draft, vocab)
+    case 'vibe':
+      return applyVibe(term.vibe, dir, draft)
     default:
       return true
   }
+}
+
+/** A vibe only adds; "less mysterious" is reported, not guessed. */
+function applyVibe(vibe: string, dir: AdjustDir | null, draft: Draft): boolean {
+  if (dir === 'less') return false
+  if (draft.vibes.includes(vibe)) return true
+  if (draft.vibes.length >= MAX_VIBES) return false
+  draft.vibes.push(vibe)
+  return true
 }
 
 function applyNote(note: string, dir: AdjustDir | null, draft: Draft, vocab: QueryVocab) {
@@ -411,7 +427,7 @@ export function parseQuery(text: string, vocab: QueryVocab, index: NameIndex): Q
   const segments = segment(text, vocab)
   const lookup = nameLookup(index)
   const anchor = triggerAnchor(segments, lookup, index) ?? bareAnchor(segments, lookup, index)
-  const draft: Draft = { adjust: [], filters: {}, ignored: [] }
+  const draft: Draft = { adjust: [], vibes: [], filters: {}, ignored: [] }
   scan(segments, draft, vocab)
   const context = {
     ...(draft.season && { season: draft.season }),
@@ -423,7 +439,7 @@ export function parseQuery(text: string, vocab: QueryVocab, index: NameIndex): Q
       adjust: draft.adjust,
       ...(Object.keys(context).length > 0 && { context }),
       filters: draft.filters,
-      vibes: [],
+      vibes: draft.vibes,
     },
     ignored: [...new Set(draft.ignored)],
   }

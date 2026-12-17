@@ -101,3 +101,22 @@ test('a parse that lands after a chip edit does not undo the edit', async ({ pag
   await expect(page).toHaveURL(/season=summer/)
   await expect(page).not.toHaveURL(/q=/)
 })
+
+test('a mood word becomes a removable vibe that names the accords it pushed', async ({
+  page,
+  backend,
+}) => {
+  await backend.signIn(page)
+  await page.goto('/discover')
+  const box = page.getByRole('searchbox', { name: 'Describe what you want' })
+  await box.fill('something mysterious and gloomy for winter nights')
+  await box.press('Enter')
+
+  await expect(page).toHaveURL(/vibe=/)
+  await expect(page.getByText(/matched vibe: mysterious \(/)).toBeVisible()
+  await expect(page.getByText('didn’t understand: “gloomy”')).toBeVisible()
+  const adjustments = page.getByRole('group', { name: 'your adjustments' })
+  await adjustments.getByRole('button', { name: 'remove vibe mysterious' }).click()
+  await expect(page).not.toHaveURL(/vibe=/)
+  await expect(page.getByText(/matched vibe/)).toHaveCount(0)
+})

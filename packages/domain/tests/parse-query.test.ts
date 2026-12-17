@@ -286,3 +286,33 @@ describe('parseQuery brand after the name', () => {
     expect(ignored).toEqual([])
   })
 })
+
+describe('parseQuery vibes', () => {
+  it('reads a mood word as a vibe next to accords and context', () => {
+    const { query } = parse('dark woods for winter')
+    expect(query.vibes).toEqual(['dark'])
+    expect(query.adjust).toEqual([{ accord: 'woody', dir: 'more' }])
+    expect(query.context).toEqual({ season: 'winter' })
+  })
+
+  it('prefers an accord over a vibe of the same name', () => {
+    expect(parse('fresh').query).toMatchObject({
+      vibes: [],
+      adjust: [{ accord: 'fresh', dir: 'more' }],
+    })
+  })
+
+  it('reports a negated vibe instead of guessing what "less" means for it', () => {
+    const { query, ignored } = parse('less dark')
+    expect(query.vibes).toEqual([])
+    expect(ignored).toEqual(['dark'])
+  })
+
+  it('keeps each vibe once and reports those past the cap', () => {
+    const { query, ignored } = parse('dark dark moody edgy bold intense rich opulent exotic cozy')
+    expect(query.vibes).toEqual(
+      ['dark', 'moody', 'edgy', 'bold', 'intense', 'rich', 'opulent', 'exotic'],
+    )
+    expect(ignored).toEqual(['cozy'])
+  })
+})

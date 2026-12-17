@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_QUERY_TEXT } from '@fde/domain'
+import { MAX_QUERY_TEXT, MAX_VIBES } from '@fde/domain'
 import {
   fromParsedQuery,
   parseDiscoverSearch,
@@ -30,6 +30,7 @@ const row = (slug: string, accords: string[]): DiscoverRowApi => ({
 const params = (parts: Partial<DiscoverParams> = {}): DiscoverParams => ({
   more: [],
   less: [],
+  vibe: [],
   ...parts,
 })
 
@@ -98,6 +99,12 @@ describe('suggestAdjusts', () => {
       more: ['woody', 'citrus'],
     })
   })
+
+  it('does not offer "more" of an accord a vibe already pushes', () => {
+    const rows = [row('a', ['woody', 'smoky']), row('b', ['woody', 'smoky'])]
+    const vibes = [{ vibe: 'edgy', accords: ['smoky'] }]
+    expect(suggestAdjusts(null, rows, params(), vibes).more).toEqual(['woody'])
+  })
 })
 
 describe('fromParsedQuery', () => {
@@ -111,7 +118,7 @@ describe('fromParsedQuery', () => {
         ],
         context: { season: 'summer', time: 'day' },
         filters: { concentration: 'EDP' },
-        vibes: [],
+        vibes: ['playful'],
       },
       'like aventus but less woody',
     )
@@ -120,6 +127,7 @@ describe('fromParsedQuery', () => {
       like: 'aventus-creed',
       more: ['citrus'],
       less: ['woody'],
+      vibe: ['playful'],
       season: 'summer',
       time: 'day',
       concentration: 'EDP',
@@ -129,6 +137,12 @@ describe('fromParsedQuery', () => {
 
   it('keeps the typed text out of the engine query', () => {
     expect(toParsedQuery(params({ q: 'woody' }))).toEqual(toParsedQuery(params()))
+  })
+
+  it('sends the vibes to the engine and caps them like the API does', () => {
+    expect(toParsedQuery(params({ vibe: ['dark', 'cozy'] })).vibes).toEqual(['dark', 'cozy'])
+    const many = Array.from({ length: MAX_VIBES + 2 }, (_, i) => `v${i}`)
+    expect(parseDiscoverSearch({ vibe: many }).vibe).toHaveLength(MAX_VIBES)
   })
 
   it('drops typed text past the parser cap from the URL', () => {
