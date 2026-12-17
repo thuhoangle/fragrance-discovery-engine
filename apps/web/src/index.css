@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Phones and tablets report a coarse pointer; dense desktop sizes apply to a mouse only. */
+@custom-variant pointer-fine (@media (pointer: fine));
+
 /*
  * Metric-matched fallbacks, so the Google fonts swap in without moving text.
  * Measured in Chromium against the loaded fonts: advance width of a pangram for
@@ -138,8 +141,30 @@
   * {
     @apply border-border outline-ring/50;
   }
+  html {
+    /* No grey flash on tap: every control carries its own :active ink-shift below. */
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
   body {
     @apply bg-background text-foreground font-sans antialiased;
+  }
+  /* Click fires on tap without the double-tap-zoom wait. */
+  :where(a, button, select, [role='button'], [role='radio'], [role='option']) {
+    touch-action: manipulation;
+  }
+  /* A long press on a control must not select its label or open the link callout. */
+  :where(button, [role='button'], [role='radio'], [role='option']) {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  /* Touch has no hover, so the hover ink-shift shows on press instead. */
+  @media (hover: none) {
+    :where(a, button, [role='radio']):active {
+      color: var(--ink);
+      text-decoration-color: var(--ink);
+    }
   }
 
   /* WCAG 2.2: visible focus everywhere — ink ring on bone, paper ring on night */

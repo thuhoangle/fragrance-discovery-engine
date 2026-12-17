@@ -374,6 +374,7 @@ function QueryBox({ params, onChange, userId }: QueryBoxProps) {
       <div className="flex gap-4">
         <input
           type="search"
+          enterKeyHint="search"
           aria-label="Describe what you want"
           placeholder="like aventus but less smoky, for summer"
           maxLength={MAX_QUERY_TEXT}

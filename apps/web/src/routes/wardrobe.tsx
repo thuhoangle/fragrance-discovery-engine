@@ -128,7 +128,7 @@ function WardrobeCard({
             value={item.status}
             disabled={disabled}
             onChange={(e) => onStatus(e.target.value as WardrobeStatus)}
-            className="rounded-md border border-border bg-transparent px-2 py-1 text-xs"
+            className="rounded-md border border-border bg-transparent px-2 py-1 text-base pointer-fine:text-xs"
           >
             {WARDROBE_STATUSES.map((status) => (
               <option key={status} value={status}>

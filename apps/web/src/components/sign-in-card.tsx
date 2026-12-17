@@ -82,6 +82,10 @@ export function SignInCard() {
         id="magic-email"
         type="email"
         autoComplete="email"
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
+        enterKeyHint="send"
         placeholder="you@example.com"
         value={email}
         onChange={(e) => setEmail(e.target.value)}

@@ -58,6 +58,7 @@ export function NameSearch() {
     <div className="relative w-full sm:w-64">
       <input
         type="search"
+        enterKeyHint="search"
         role="combobox"
         aria-label="Search perfumes by name or brand"
         aria-expanded={expanded}
@@ -75,7 +76,7 @@ export function NameSearch() {
         onKeyDown={onKeyDown}
         onBlur={close}
         className={cn(
-          'w-full border-b border-border bg-transparent py-1.5 text-sm outline-none',
+          'w-full border-b border-border bg-transparent py-1.5 text-base outline-none pointer-fine:text-sm',
           'placeholder:text-[11px] placeholder:uppercase placeholder:tracking-[0.24em]',
           'focus-visible:border-ink',
         )}

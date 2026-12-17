@@ -88,3 +88,33 @@ still the M0 dev line, so it is better handled when it gets real content.
 
 The skill's side-by-side videos are replaced by the before/after reports and the showcase
 images at the end of this file; the shifts are listed with their elements and pixel moves.
+
+## 3. mobile-native
+
+| Symptom | Why | Change |
+|---|---|---|
+| Page zooms into the header search, the sign-in email, the wardrobe status select and (on iPad) the similar filters | iOS zooms into any field under 16px: they were 14px, 14px (`md:` only), 12px and 12px (`sm:` only) | 16px everywhere, the dense size only under a new `pointer-fine:` variant (`index.css`, `name-search.tsx`, `ui/input.tsx`, `wardrobe.tsx`, `similar-filters.tsx`) |
+| Grey flash on every tap | the browser's tap highlight | `-webkit-tap-highlight-color: transparent` on `html`, with an ink-shift `:active` state for touch so there is still press feedback (`index.css`) |
+| Tap feels late | double-tap-zoom wait | `touch-action: manipulation` on links, buttons, selects, radios, options |
+| Long-press selects a button label | text selection on controls | `user-select: none` + no touch callout on buttons, radios, options; body text stays selectable |
+| `remove`, `edit`, `see all →` hard to hit | 10px quiet links were 15px tall, under the design's 24px minimum | a pseudo-element takes every `QuietLink` to 27px without touching its neighbours (`quiet-link.tsx`) |
+| Return key says "return" in search and sign-in | no `enterkeyhint` | `search` on the three search boxes; `send`, no autocapitalise/autocorrect on the email |
+
+Checked and left alone:
+- Hover: Tailwind v4's `hover:` already compiles to `@media (hover: hover)`, and there are no
+  hand-written `:hover` rules.
+- Height: the shell uses `min-h-dvh`; there is no `100vh`.
+- `viewport-fit=cover`: nothing is fixed or edge to edge, so the default safe-area letterbox is
+  right. Pull-to-refresh stays: this is a scrolling document, and no inner scroller chains.
+- `theme-color`: the app has one light scheme and the tag matches the paper surface.
+
+Decision for the owner — the scent map on a phone: d3-zoom takes one-finger drags on the
+480px plot (it calls `preventDefault` on `touchmove`), so a swipe that starts on the map pans
+it instead of scrolling the page. On a 390×844 screen there is 270–360px left to scroll from.
+The native-feeling fix is cooperative gestures (one finger scrolls, two fingers pan and
+zoom, as embedded Google Maps does). d3-zoom cannot do that through its `filter`: it starts
+tracking from `changedTouches`, so the gesture needs its own touch handling. Left for a
+separate change.
+
+Needs a phone: input zoom, tap highlight, the tap delay and the long-press callout do not
+reproduce in Playwright's iPhone emulation. The CSS is verified in the build output only.
