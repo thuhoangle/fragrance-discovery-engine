@@ -35,6 +35,7 @@ export function SimilarPanel({
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null)
   const visible = expanded ? rows : rows.slice(0, 4)
   const selected = rows.find((r) => r.slug === selectedSlug) ?? rows[0]
+  const waiting = candidates === null && rows.length === 0
   // While a new filter's answer is on its way, the old count would describe the wrong filter.
   const summary = refreshing
     ? 'updating…'
@@ -44,9 +45,14 @@ export function SimilarPanel({
 
   return (
     <div className="flex flex-col border-t border-border pt-6 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
-      <div className="mb-3 flex items-baseline justify-between text-[10px] uppercase tracking-[0.28em] text-muted-foreground">
+      <div
+        className={cn(
+          'mb-3 flex items-baseline justify-between gap-4',
+          'text-[10px] uppercase tracking-[0.28em] text-muted-foreground',
+        )}
+      >
         <span>Similar — closest first</span>
-        <span>
+        <span className="shrink-0 whitespace-nowrap">
           {rows.length} {rows.length === 1 ? 'match' : 'matches'}
         </span>
       </div>
@@ -56,7 +62,8 @@ export function SimilarPanel({
           {summary}
         </p>
       )}
-      <div aria-busy={refreshing} className={cn(refreshing && 'opacity-60')}>
+      <div aria-busy={refreshing || waiting} className={cn('transition-opacity duration-300', refreshing && 'opacity-60')}>
+        {waiting && Array.from({ length: 4 }, (_, i) => <PendingRow key={i} />)}
         {visible.map((row) => {
           const isSelected = row.slug === selected?.slug
           return (
@@ -71,7 +78,7 @@ export function SimilarPanel({
                 <Link
                   to="/perfume/$slug"
                   params={{ slug: row.slug }}
-                  className="flex-1 font-display text-lg leading-tight hover:text-stone"
+                  className="flex-1 font-display text-lg leading-tight underline decoration-transparent underline-offset-4 transition-colors hover:decoration-ink"
                 >
                   {row.name}
                 </Link>
@@ -107,7 +114,9 @@ export function SimilarPanel({
         {selected ? (
           <MatchWhy row={selected} baseName={baseName} />
         ) : (
-          <p className="text-xs italic text-muted-foreground">no neighbours to compare yet.</p>
+          !waiting && (
+            <p className="text-xs italic text-muted-foreground">no neighbours to compare yet.</p>
+          )
         )}
         <div className="mt-4 flex flex-wrap gap-5">
           <QuietLink onClick={() => setExpanded((v) => !v)} expanded={expanded}>
@@ -125,6 +134,20 @@ export function SimilarPanel({
           </Link>
         </div>
       </div>
+    </div>
+  )
+}
+
+/** A neighbour row's exact box while the list loads: hairline bar, no text. */
+function PendingRow() {
+  return (
+    <div aria-hidden="true" className="border-b border-border py-3">
+      <div className="flex items-center gap-3">
+        <i className="size-[11px] shrink-0 rounded-full ring-1 ring-ink/15" />
+        <span className="flex-1 font-display text-lg leading-tight">{'\u00a0'}</span>
+      </div>
+      <div className="ml-6 mt-2 h-[3px] bg-border" />
+      <p className="ml-6 mt-1 text-[9px] uppercase tracking-[0.18em]">{'\u00a0'}</p>
     </div>
   )
 }

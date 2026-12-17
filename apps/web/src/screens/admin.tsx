@@ -256,7 +256,7 @@ function IssueList({
                 <Link
                   to="/perfume/$slug"
                   params={{ slug: row.slug }}
-                  className="truncate underline decoration-border underline-offset-4 hover:text-stone"
+                  className="truncate underline decoration-border underline-offset-4 transition-colors hover:decoration-ink"
                 >
                   {row.name}
                 </Link>

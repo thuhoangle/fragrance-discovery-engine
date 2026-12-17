@@ -47,7 +47,7 @@ export function SearchScreen({ q, family }: { q: string; family?: string | undef
           </p>
           <ul className="mt-4 divide-y divide-border border-y border-border">
             {cards.map((card) => (
-              <li key={card.slug} className="flex items-center gap-4 py-3">
+              <li key={card.slug} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
                 <i
                   aria-hidden="true"
                   className={cn(
@@ -58,11 +58,16 @@ export function SearchScreen({ q, family }: { q: string; family?: string | undef
                 <Link
                   to="/perfume/$slug"
                   params={{ slug: card.slug }}
-                  className="font-display text-xl leading-tight hover:underline"
+                  className="min-w-0 flex-1 font-display text-xl leading-tight hover:underline"
                 >
                   {card.name}
                 </Link>
-                <span className="ml-auto text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
+                <span
+                  className={cn(
+                    'basis-full pl-7 text-[10px] uppercase tracking-[0.22em] text-muted-foreground',
+                    'sm:basis-auto sm:pl-0 sm:text-right',
+                  )}
+                >
                   {card.byline}
                 </span>
               </li>

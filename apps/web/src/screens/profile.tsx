@@ -48,7 +48,8 @@ export function ProfileScreen() {
       ) : (
         <ProfileState status={status} error={error} />
       )}
-      <WearSection />
+      {/* Placed once the profile above has its final height, so it is never pushed down. */}
+      {status !== 'loading' && status !== 'checking-session' && <WearSection />}
     </div>
   )
 }

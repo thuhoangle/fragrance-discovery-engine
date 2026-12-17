@@ -295,6 +295,7 @@ function ChooseSide({
       <input
         id="compare-search"
         type="search"
+        enterKeyHint="search"
         autoComplete="off"
         value={query}
         onChange={(event) => setQuery(event.target.value)}

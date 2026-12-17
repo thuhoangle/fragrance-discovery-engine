@@ -8,6 +8,8 @@ import type { Spot } from '@/lib/map-nav'
 export const MAX_ZOOM = 12
 const STEP = 1.6
 const EASE_MS = 450
+// The design's "wax" curve, cubic-bezier(.22, 1, .36, 1), is close to a quintic ease-out.
+const easeWax = (t: number) => 1 - (1 - t) ** 5
 
 export function usePrefersReducedMotion(): boolean {
   const query = '(prefers-reduced-motion: reduce)'
@@ -72,11 +74,11 @@ export function useMapZoom(svgRef: RefObject<SVGSVGElement | null>, size: MapSiz
 
   const zoomBy = useCallback(
     (factor: number) =>
-      run((z, svg) => z.scaleBy(select(svg).transition().duration(duration), factor)),
+      run((z, svg) => z.scaleBy(select(svg).transition().duration(duration).ease(easeWax), factor)),
     [run, duration],
   )
   const reset = useCallback(
-    () => run((z, svg) => z.transform(select(svg).transition().duration(duration), zoomIdentity)),
+    () => run((z, svg) => z.transform(select(svg).transition().duration(duration).ease(easeWax), zoomIdentity)),
     [run, duration],
   )
   /** Pan so a base-space point is on screen; leaves it alone when it already is. */
@@ -88,14 +90,13 @@ export function useMapZoom(svgRef: RefObject<SVGSVGElement | null>, size: MapSiz
       const visible =
         sx >= margin && sx <= size.width - margin && sy >= margin && sy <= size.height - margin
       if (visible) return
-      run((z, svg) => z.translateTo(select(svg).transition().duration(duration), spot.x, spot.y))
+      run((z, svg) => z.translateTo(select(svg).transition().duration(duration).ease(easeWax), spot.x, spot.y))
     },
     [run, duration, transform, size.width, size.height],
   )
 
   return {
     transform,
-    reduced,
     zoomIn: () => zoomBy(STEP),
     zoomOut: () => zoomBy(1 / STEP),
     reset,

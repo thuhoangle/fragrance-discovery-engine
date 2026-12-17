@@ -97,31 +97,49 @@ const WARDROBE_SELECT = 'id,status,created_at,fragrances(slug,name,brands(name),
 const RATINGS_SELECT = 'fragrance_id,score,updated_at,fragrances(slug)'
 const SUBMISSIONS_SELECT = 'id,name,brand,base_notes,submitted_accords,status,created_at'
 
-const NAME_INDEX = buildNameIndex(
-  CORPUS.map(({ api }) => ({ slug: api.slug, name: api.name, brand: api.brand, family: api.family })),
-)
+interface CorpusIndex {
+  nameIndex: ReturnType<typeof buildNameIndex>
+  vectors: ReadonlyMap<string, FeatureVector>
+  vocab: ReturnType<typeof queryVocab>
+}
 
-const VECTORS: ReadonlyMap<string, FeatureVector> = new Map(
-  buildFeatures(
-    CORPUS.map(({ api }) => ({
-      id: api.slug,
-      brand: api.brand,
+const INDEXES = new WeakMap<readonly CorpusPerfume[], CorpusIndex>()
+
+/** The name index, feature vectors and parser vocab the API would build over this corpus. */
+function indexOf(corpus: readonly CorpusPerfume[]): CorpusIndex {
+  const cached = INDEXES.get(corpus)
+  if (cached) return cached
+  const nameIndex = buildNameIndex(
+    corpus.map(({ api }) => ({
+      slug: api.slug,
       name: api.name,
-      notes: {
-        top: api.notes.top,
-        middle: [...api.notes.middle, ...api.notes.unspecified],
-        base: api.notes.base,
-      },
-      accords: api.accords.map((a) => a.name),
+      brand: api.brand,
+      family: api.family,
     })),
-  ).vectors.map((v, i) => {
-    // As the API does: the DB pigment, not the accord-derived guess.
-    const family = CORPUS[i]?.api.family
-    return [v.perfume.id, { ...v, family: family ?? undefined }]
-  }),
-)
-
-const VOCAB = queryVocab([...VECTORS.values()])
+  )
+  const vectors: ReadonlyMap<string, FeatureVector> = new Map(
+    buildFeatures(
+      corpus.map(({ api }) => ({
+        id: api.slug,
+        brand: api.brand,
+        name: api.name,
+        notes: {
+          top: api.notes.top,
+          middle: [...api.notes.middle, ...api.notes.unspecified],
+          base: api.notes.base,
+        },
+        accords: api.accords.map((a) => a.name),
+      })),
+    ).vectors.map((v, i) => {
+      // As the API does: the DB pigment, not the accord-derived guess.
+      const family = corpus[i]?.api.family
+      return [v.perfume.id, { ...v, family: family ?? undefined }]
+    }),
+  )
+  const index = { nameIndex, vectors, vocab: queryVocab([...vectors.values()]) }
+  INDEXES.set(corpus, index)
+  return index
+}
 
 /** `max_rows` in supabase/config.jsonc: PostgREST never answers more per request. */
 const MAX_ROWS = 1000
@@ -137,6 +155,11 @@ export class MockBackend {
   readonly userId = '00000000-0000-4000-8000-0000000000e2'
   readonly email = 'e2e@example.test'
   readonly session = fakeSession(this.userId, this.email)
+  private readonly index: CorpusIndex
+
+  constructor(private readonly corpus: readonly CorpusPerfume[] = CORPUS) {
+    this.index = indexOf(corpus)
+  }
 
   wardrobe: WardrobeDbRow[] = []
   ratings: RatingDbRow[] = []
@@ -329,16 +352,17 @@ export class MockBackend {
     if (path === 'map') return { status: 200, body: MAP }
     if (path === 'search/names') return this.nameSearch(req)
     if (path === 'search/parse') {
-      return { status: 200, body: parseQuery(req.params.get('q') ?? '', VOCAB, NAME_INDEX) }
+      const { vocab, nameIndex } = this.index
+      return { status: 200, body: parseQuery(req.params.get('q') ?? '', vocab, nameIndex) }
     }
     if (path === 'perfumes') {
       const slugs = (req.params.get('slugs') ?? '').split(',').filter(Boolean)
-      return { status: 200, body: perfumesFor(slugs) }
+      return { status: 200, body: perfumesFor(slugs, this.corpus) }
     }
     const slug = decodeURIComponent(path.replace(/^perfumes\//, ''))
     const mapDetail = MAP_DETAILS.find((p) => p.slug === slug)
     if (mapDetail) return { status: 200, body: mapDetail }
-    const perfume = CORPUS.find((p) => p.api.slug === slug)
+    const perfume = this.corpus.find((p) => p.api.slug === slug)
     return perfume ? { status: 200, body: perfume.api } : API_NOT_FOUND
   }
 
@@ -346,11 +370,14 @@ export class MockBackend {
   private nameSearch(req: RecordedRequest): Reply {
     const family = req.params.get('family') ?? undefined
     const limit = Number(req.params.get('limit') ?? '10')
-    const search = searchNames(NAME_INDEX, req.params.get('q') ?? '', {
+    const search = searchNames(this.index.nameIndex, req.params.get('q') ?? '', {
       limit,
       ...(family && { family }),
     })
-    const summaries = perfumesFor(search.matches.map((m) => m.slug)).perfumes
+    const summaries = perfumesFor(
+      search.matches.map((m) => m.slug),
+      this.corpus,
+    ).perfumes
     const results = search.matches.flatMap(({ slug, score }) => {
       const summary = summaries.find((p) => p.slug === slug)
       return summary ? [{ ...summary, score }] : []
@@ -361,13 +388,13 @@ export class MockBackend {
   /** The domain query engine over the fixture corpus, shaped like `POST /api/search`. */
   private discover(req: RecordedRequest): Reply {
     const result = runQuery(req.body as ParsedQuery, {
-      vectors: [...VECTORS.values()],
-      vectorBySlug: VECTORS,
-      nameIndex: NAME_INDEX,
+      vectors: [...this.index.vectors.values()],
+      vectorBySlug: this.index.vectors,
+      nameIndex: this.index.nameIndex,
     })
     const cardOf = (slug: string) => {
-      const summary = perfumesFor([slug]).perfumes[0]
-      const vector = VECTORS.get(slug)
+      const summary = perfumesFor([slug], this.corpus).perfumes[0]
+      const vector = this.index.vectors.get(slug)
       return summary && vector ? { ...summary, accords: Object.keys(vector.accords) } : null
     }
     const withCards = <T extends { slug: string }>(rows: T[]) =>
@@ -393,12 +420,12 @@ export class MockBackend {
       wardrobe: string[]
     }
     const ratings = body.ratings.map((r) => ({ id: r.slug, score: r.score }))
-    const lookup = (id: string) => VECTORS.get(id)
+    const lookup = (id: string) => this.index.vectors.get(id)
     const profile = tasteProfile(
       ratings,
       body.wishlist,
       lookup,
-      [...VECTORS.values()],
+      [...this.index.vectors.values()],
       body.wardrobe,
     )
     return { status: 200, body: profile }
@@ -409,7 +436,7 @@ export class MockBackend {
       wears: { slug: string; season: string | null; occasion: string | null }[]
     }
     const inputs = wears.map((w) => ({ id: w.slug, season: w.season, occasion: w.occasion }))
-    return { status: 200, body: wearInsights(inputs, (id) => VECTORS.get(id)) }
+    return { status: 200, body: wearInsights(inputs, (id) => this.index.vectors.get(id)) }
   }
 
   private auth(req: RecordedRequest, path: string, signedIn: boolean): Reply {
@@ -427,7 +454,7 @@ export class MockBackend {
   private fragrances(req: RecordedRequest, filters: Map<string, string>): Reply {
     const slug = filters.get('slug')
     if (req.method !== 'GET' || req.params.get('select') !== 'id' || !slug) return NOT_FOUND
-    const rows = CORPUS.filter((p) => p.api.slug === slug).map((p) => ({ id: p.id }))
+    const rows = this.corpus.filter((p) => p.api.slug === slug).map((p) => ({ id: p.id }))
     return { status: 200, body: rows }
   }
 
@@ -607,7 +634,7 @@ export class MockBackend {
   }
 
   private perfume(fragranceId: string): CorpusPerfume | undefined {
-    return CORPUS.find((p) => p.id === fragranceId)
+    return this.corpus.find((p) => p.id === fragranceId)
   }
 
   private slugOf(fragranceId: string): { slug: string } | null {
@@ -622,9 +649,16 @@ export class MockBackend {
   }
 }
 
-export const test = base.extend<{ backend: MockBackend }>({
-  backend: async ({ page }, use) => {
-    const backend = new MockBackend()
+// An object, not the bare array: Playwright reads an array option as `[value, options]`.
+interface Catalogue {
+  perfumes: readonly CorpusPerfume[]
+}
+
+export const test = base.extend<{ catalogue: Catalogue; backend: MockBackend }>({
+  // `test.use({ catalogue: { perfumes: WORST_CASE } })` swaps the corpus at the data boundary.
+  catalogue: [{ perfumes: CORPUS }, { option: true }],
+  backend: async ({ page, catalogue }, use) => {
+    const backend = new MockBackend(catalogue.perfumes)
     await backend.install(page)
     await use(backend)
     // Let in-flight route handlers record before checking what went unanswered.

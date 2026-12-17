@@ -7,6 +7,7 @@ import { useWearLogMutations, useWearLogs } from '@/lib/wear-logs'
 type Editing = { kind: 'closed' } | { kind: 'new' } | { kind: 'edit'; log: WearLog }
 
 const MUTED = 'text-xs italic text-muted-foreground'
+const RECENT_WEARS = 5
 const EYEBROW = 'text-[10px] uppercase tracking-[0.26em] text-muted-foreground'
 
 const WORN_FORMAT = new Intl.DateTimeFormat('en-GB', {
@@ -119,46 +120,58 @@ function WearHistory({
   onDelete: (id: string) => void
 }) {
   const [confirming, setConfirming] = useState<string | null>(null)
+  const [showAll, setShowAll] = useState(false)
+  // The wear being edited stays listed even when it is older than the recent few.
+  const shown = showAll
+    ? logs
+    : logs.filter((log, i) => i < RECENT_WEARS || log.id === editingId)
   return (
-    <ol className="flex flex-col divide-y divide-border border-t border-border">
-      {logs.map((log) => (
-        <li key={log.id} className="flex flex-col gap-1 py-3">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <time dateTime={log.wornAt} className="font-display text-base">
-              {WORN_FORMAT.format(new Date(log.wornAt))}
-            </time>
-            <div className="flex gap-4">
-              {confirming === log.id ? (
-                <>
-                  <QuietLink disabled={busy} onClick={() => onDelete(log.id)}>
-                    confirm delete
-                  </QuietLink>
-                  <QuietLink disabled={busy} onClick={() => setConfirming(null)}>
-                    keep
-                  </QuietLink>
-                </>
-              ) : (
-                <>
-                  <QuietLink
-                    disabled={busy || editingId === log.id}
-                    onClick={() => onEdit(log)}
-                  >
-                    edit
-                  </QuietLink>
-                  <QuietLink
-                    disabled={busy || editingId === log.id}
-                    onClick={() => setConfirming(log.id)}
-                  >
-                    delete
-                  </QuietLink>
-                </>
-              )}
+    <>
+      <ol className="flex flex-col divide-y divide-border border-t border-border">
+        {shown.map((log) => (
+          <li key={log.id} className="flex flex-col gap-1 py-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+              <time dateTime={log.wornAt} className="font-display text-base">
+                {WORN_FORMAT.format(new Date(log.wornAt))}
+              </time>
+              <div className="flex gap-4">
+                {confirming === log.id ? (
+                  <>
+                    <QuietLink disabled={busy} onClick={() => onDelete(log.id)}>
+                      confirm delete
+                    </QuietLink>
+                    <QuietLink disabled={busy} onClick={() => setConfirming(null)}>
+                      keep
+                    </QuietLink>
+                  </>
+                ) : (
+                  <>
+                    <QuietLink
+                      disabled={busy || editingId === log.id}
+                      onClick={() => onEdit(log)}
+                    >
+                      edit
+                    </QuietLink>
+                    <QuietLink
+                      disabled={busy || editingId === log.id}
+                      onClick={() => setConfirming(log.id)}
+                    >
+                      delete
+                    </QuietLink>
+                  </>
+                )}
+              </div>
             </div>
-          </div>
-          {logFacts(log) && <p className="text-xs text-muted-foreground">{logFacts(log)}</p>}
-          {log.notes && <p className="font-display text-sm italic">“{log.notes}”</p>}
-        </li>
-      ))}
-    </ol>
+            {logFacts(log) && <p className="text-xs text-muted-foreground">{logFacts(log)}</p>}
+            {log.notes && <p className="font-display text-sm italic">“{log.notes}”</p>}
+          </li>
+        ))}
+      </ol>
+      {logs.length > RECENT_WEARS && (
+        <QuietLink className="self-start" onClick={() => setShowAll((v) => !v)} expanded={showAll}>
+          {showAll ? 'show recent only' : `see all ${logs.length} wears`} →
+        </QuietLink>
+      )}
+    </>
   )
 }

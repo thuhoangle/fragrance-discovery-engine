@@ -1,6 +1,6 @@
 import { FAMILIES } from '@fde/domain'
 import { useMemo } from 'react'
-import { AxisLabels, MAP_HEIGHT, MapPlot } from '@/components/map-plot'
+import { AxisLabels, MAP_HEIGHT, MapKeys, MapPlot } from '@/components/map-plot'
 import type { MapApi } from '@/lib/api'
 import type { ListStatus } from '@/lib/perfume-list'
 import { useScentMap, wardrobeMarks, type MapMark } from '@/lib/scent-map'
@@ -32,10 +32,13 @@ export function MapScreen() {
         {scent.map ? (
           <MapPlot map={scent.map} marks={marks} />
         ) : (
-          <div className="relative" style={{ height: MAP_HEIGHT }}>
-            <MapState status={scent.status} error={scent.error} />
-            <AxisLabels />
-          </div>
+          <>
+            <div className="relative" style={{ height: MAP_HEIGHT }}>
+              <MapState status={scent.status} error={scent.error} />
+              <AxisLabels />
+            </div>
+            <MapKeys />
+          </>
         )}
       </div>
 

@@ -12,7 +12,7 @@ import { familyLabel, filterChips, setFilterField, type FilterKey } from '@/lib/
 
 const FIELD = 'flex flex-col gap-1 text-[9px] uppercase tracking-[0.2em] text-muted-foreground'
 const CONTROL =
-  'h-8 min-w-0 border border-border bg-transparent px-2 text-base normal-case tracking-normal text-ink sm:text-xs'
+  'h-8 min-w-0 border border-border bg-transparent px-2 text-base normal-case tracking-normal text-ink pointer-fine:text-xs'
 
 interface SimilarFiltersProps {
   filter: PerfumeFilter

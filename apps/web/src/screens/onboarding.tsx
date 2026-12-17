@@ -5,6 +5,7 @@ import { QuietLink } from '@/components/quiet-link'
 import { SignInCard } from '@/components/sign-in-card'
 import { Still } from '@/components/still'
 import { usePerfumeList, type ListStatus, type PerfumeCard } from '@/lib/perfume-list'
+import { FAMILY_PIGMENT_BG } from '@/lib/pigments'
 import { useRatingMutations, useRatings } from '@/lib/ratings'
 import { cn } from '@/lib/utils'
 
@@ -21,6 +22,14 @@ export const STARTER_SLUGS = [
 ] as const
 
 const pad = (n: number) => String(n).padStart(2, '0')
+
+const FLOWER_AT = 3
+const COUNT_WORDS = ['', 'one', 'two', 'three'] as const
+
+function bloomLine(rated: number): string {
+  const left = FLOWER_AT - rated
+  return left > 0 ? `${COUNT_WORDS[left]} more and it's a flower.` : "it's a flower now."
+}
 
 export function OnboardingScreen({ onFinish }: { onFinish: () => void }) {
   const starter = usePerfumeList(STARTER_SLUGS)
@@ -140,7 +149,7 @@ export function OnboardingScreen({ onFinish }: { onFinish: () => void }) {
         <p className="mt-6 text-center font-display text-base italic text-muted-foreground">
           each rating drips a pigment in.
           <br />
-          three more and it's a flower.
+          {bloomLine(rated)}
         </p>
       </aside>
     </div>
@@ -163,7 +172,8 @@ function Tracker({ perfumes, index }: { perfumes: PerfumeCard[]; index: number }
         <span
           key={item.slug}
           className={cn(
-            'h-9 w-9 border border-border bg-gradient-to-br from-[#D8D2C4] to-[#A79E8F]',
+            'h-9 w-9 border border-border',
+            item.family ? FAMILY_PIGMENT_BG[item.family] : 'bg-paper-2',
             'opacity-55',
             i === index && 'border-ink opacity-100',
           )}
@@ -188,10 +198,24 @@ function StarterState({ status, error }: { status: ListStatus; error: Error | nu
   if (status === 'ready') return null
   const copy = STATE_COPY[status]
   const body = status === 'error' ? String(error) : copy.body
+  const waiting = status === 'loading' || status === 'checking-session'
   return (
     <div className="mt-4" role={status === 'error' ? 'alert' : undefined}>
       <h1 className="font-display text-4xl font-medium">{copy.title}</h1>
       {body && <p className="mt-3 text-xs italic text-muted-foreground">{body}</p>}
+      {waiting && (
+        // The rating row and tracker's own size, so the copy below holds still when they land.
+        <div aria-hidden="true" className="invisible">
+          <div className="mt-4">
+            <Rating value={null} onRate={() => {}} label="" skippable disabled />
+          </div>
+          <div className="mt-5 flex gap-2">
+            {STARTER_SLUGS.map((slug) => (
+              <span key={slug} className="h-9 w-9" />
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

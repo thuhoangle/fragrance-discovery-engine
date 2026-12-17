@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils'
 
 /** Header search: suggestions while typing, Enter opens the highlighted perfume or the results page. */
 export function NameSearch() {
-  const { session } = useSession()
+  const { session, loading } = useSession()
   const navigate = useNavigate()
   const listId = useId()
   const [text, setText] = useState('')
@@ -25,7 +25,8 @@ export function NameSearch() {
   const results = text.trim() === '' ? [] : (data?.results ?? [])
   const expanded = open && results.length > 0
 
-  if (!userId) return null
+  // Drawn while the session is still restoring, so a signed-in header never grows a row.
+  if (!loading && !userId) return null
 
   const close = () => {
     setOpen(false)
@@ -37,6 +38,7 @@ export function NameSearch() {
     void navigate({ to: '/perfume/$slug', params: { slug } })
   }
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (!userId) return
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault()
       setOpen(true)
@@ -57,6 +59,7 @@ export function NameSearch() {
     <div className="relative w-full sm:w-64">
       <input
         type="search"
+        enterKeyHint="search"
         role="combobox"
         aria-label="Search perfumes by name or brand"
         aria-expanded={expanded}
@@ -64,6 +67,8 @@ export function NameSearch() {
         aria-autocomplete="list"
         aria-activedescendant={expanded && highlight >= 0 ? `${listId}-${highlight}` : undefined}
         placeholder="search perfumes"
+        readOnly={!userId}
+        aria-busy={!userId}
         maxLength={MAX_QUERY_LENGTH}
         value={text}
         onChange={(event) => {
@@ -74,7 +79,7 @@ export function NameSearch() {
         onKeyDown={onKeyDown}
         onBlur={close}
         className={cn(
-          'w-full border-b border-border bg-transparent py-1.5 text-sm outline-none',
+          'w-full border-b border-border bg-transparent py-1.5 text-base outline-none pointer-fine:text-sm',
           'placeholder:text-[11px] placeholder:uppercase placeholder:tracking-[0.24em]',
           'focus-visible:border-ink',
         )}
@@ -84,7 +89,7 @@ export function NameSearch() {
         role="listbox"
         aria-label="Matching perfumes"
         hidden={!expanded}
-        className="absolute inset-x-0 top-full z-20 mt-1 border border-border bg-background shadow-sm"
+        className="absolute inset-x-0 top-full z-20 mt-1 border border-border bg-background"
       >
         {results.map((row, i) => (
           <li

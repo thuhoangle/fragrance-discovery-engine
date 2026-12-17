@@ -85,7 +85,7 @@ function WardrobeCard({
   const selectId = `wardrobe-status-${item.id}`
   return (
     <Card>
-      <div className="flex items-start justify-between gap-4 p-6">
+      <div className="flex flex-col gap-4 p-6 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <p
             className={cn(
@@ -108,17 +108,18 @@ function WardrobeCard({
               params={{ slug: item.slug }}
               className={cn(
                 'underline decoration-border underline-offset-4 transition-colors',
-                'hover:text-stone',
+                'hover:decoration-ink',
               )}
             >
               {item.name}
             </Link>
           </h3>
-          {wears !== undefined && (
-            <p className="mt-2 text-xs text-muted-foreground">{wearLine(wears)}</p>
-          )}
+          {/* The line keeps its height while the counts load, so the card never grows. */}
+          <p className="mt-2 text-xs text-muted-foreground" aria-hidden={wears === undefined}>
+            {wears === undefined ? '\u00a0' : wearLine(wears)}
+          </p>
         </div>
-        <div className="flex shrink-0 flex-col items-end gap-2">
+        <div className="flex shrink-0 items-center gap-4 sm:flex-col sm:items-end sm:gap-2">
           <label htmlFor={selectId} className="sr-only">
             Status of {item.name}
           </label>
@@ -127,7 +128,7 @@ function WardrobeCard({
             value={item.status}
             disabled={disabled}
             onChange={(e) => onStatus(e.target.value as WardrobeStatus)}
-            className="rounded-md border border-border bg-transparent px-2 py-1 text-xs"
+            className="rounded-md border border-border bg-transparent px-2 py-1 text-base pointer-fine:text-xs"
           >
             {WARDROBE_STATUSES.map((status) => (
               <option key={status} value={status}>
