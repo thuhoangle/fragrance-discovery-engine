@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ErrorDetail } from '@/components/error-detail'
 import { Bloom } from '@/components/bloom'
 import { Rating, type RatingValue } from '@/components/rating'
 import { QuietLink } from '@/components/quiet-link'
@@ -197,12 +198,13 @@ const STATE_COPY: Record<Exclude<ListStatus, 'ready'>, { title: string; body: st
 function StarterState({ status, error }: { status: ListStatus; error: Error | null }) {
   if (status === 'ready') return null
   const copy = STATE_COPY[status]
-  const body = status === 'error' ? String(error) : copy.body
+  const body = copy.body
   const waiting = status === 'loading' || status === 'checking-session'
   return (
     <div className="mt-4" role={status === 'error' ? 'alert' : undefined}>
       <h1 className="font-display text-4xl font-medium">{copy.title}</h1>
       {body && <p className="mt-3 text-xs italic text-muted-foreground">{body}</p>}
+      {status === 'error' && <ErrorDetail error={error} />}
       {waiting && (
         // The rating row and tracker's own size, so the copy below holds still when they land.
         <div aria-hidden="true" className="invisible">

@@ -1,5 +1,6 @@
 import { FAMILIES } from '@fde/domain'
 import { useMemo } from 'react'
+import { ErrorDetail } from '@/components/error-detail'
 import { AxisLabels, MAP_HEIGHT, MapKeys, MapPlot } from '@/components/map-plot'
 import type { MapApi } from '@/lib/api'
 import type { ListStatus } from '@/lib/perfume-list'
@@ -101,7 +102,7 @@ function MapState({ status, error }: { status: ListStatus; error: Error | null }
       role={status === 'error' ? 'alert' : 'status'}
     >
       <p className="font-display text-lg italic text-paper/80">{message}</p>
-      {status === 'error' && <p className="text-xs italic text-paper/60">{String(error)}</p>}
+      {status === 'error' && <ErrorDetail error={error} className="mt-0 text-paper/60" />}
     </div>
   )
 }

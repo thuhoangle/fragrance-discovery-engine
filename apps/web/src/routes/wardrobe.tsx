@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
+import { ErrorDetail } from '@/components/error-detail'
 import { Card } from '@/components/ui/card'
 import { SignInCard } from '@/components/sign-in-card'
 import type { ListStatus } from '@/lib/perfume-list'
@@ -168,11 +169,12 @@ const STATE_COPY: Record<Exclude<ListStatus, 'ready'>, { title: string; body: st
 function WardrobeState({ status, error }: { status: ListStatus; error: Error | null }) {
   if (status === 'ready') return null
   const copy = STATE_COPY[status]
-  const body = status === 'error' ? String(error) : copy.body
+  const body = copy.body
   return (
     <div className="mt-8 max-w-[60ch]" role={status === 'error' ? 'alert' : undefined}>
       <p className="font-display text-2xl font-medium">{copy.title}</p>
       {body && <p className="mt-3 text-xs italic text-muted-foreground">{body}</p>}
+      {status === 'error' && <ErrorDetail error={error} />}
       {status === 'signed-out' && (
         <div className="mt-6 max-w-[300px]">
           <SignInCard />

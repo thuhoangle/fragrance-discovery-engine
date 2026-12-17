@@ -1,5 +1,6 @@
 import { FAMILY_BY_ID, type PigmentFamily } from '@fde/domain'
 import { Link } from '@tanstack/react-router'
+import { ErrorDetail } from '@/components/error-detail'
 import { SignInCard } from '@/components/sign-in-card'
 import { useSession } from '@/lib/auth'
 import { listStatus, toPerfumeCards, type ListStatus } from '@/lib/perfume-list'
@@ -94,7 +95,7 @@ function SearchState(props: { status: ListStatus; error: Error | null; hasReques
   return (
     <div className="mt-8 max-w-[60ch]" role={status === 'error' ? 'alert' : undefined}>
       <p className="font-display text-2xl font-medium">{title[status]}</p>
-      {status === 'error' && <p className="mt-3 text-xs italic text-muted-foreground">{String(error)}</p>}
+      {status === 'error' && <ErrorDetail error={error} />}
       {status === 'empty' && hasRequest && (
         <p className="mt-3 text-xs italic text-muted-foreground">
           try fewer words, or just the brand.

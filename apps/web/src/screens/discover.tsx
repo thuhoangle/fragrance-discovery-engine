@@ -2,6 +2,7 @@ import { FILTER_KEYS, MAX_QUERY_TEXT, type AdjustDir } from '@fde/domain'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { ErrorDetail } from '@/components/error-detail'
 import { QuietLink } from '@/components/quiet-link'
 import { SignInCard } from '@/components/sign-in-card'
 import { useSession } from '@/lib/auth'
@@ -32,7 +33,7 @@ const LEDGER_ROW = cn(
   'sm:grid-cols-[1.5rem_minmax(0,14rem)_minmax(0,1fr)_auto]',
 )
 const LEDGER_DETAIL = cn(
-  'col-start-2 row-start-2 min-w-0 truncate',
+  'col-start-2 row-start-2 min-w-0',
   'text-[10px] uppercase tracking-[0.14em] text-muted-foreground',
   'sm:col-start-auto sm:row-start-auto',
 )
@@ -73,7 +74,10 @@ export function DiscoverScreen({ params, onChange }: DiscoverScreenProps) {
         </>
       )}
       {userId === null || loading ? null : result.isError ? (
-        <Quiet title="search unavailable" detail={String(result.error)} alert />
+        <div role="alert" className="max-w-[60ch]">
+          <Quiet title="search unavailable" />
+          <ErrorDetail error={result.error} />
+        </div>
       ) : !data ? (
         <Quiet title="searching…" />
       ) : (
@@ -314,7 +318,7 @@ function ResultList({ rows }: { rows: DiscoverRowApi[] }) {
               <Link
                 to="/perfume/$slug"
                 params={{ slug: card.slug }}
-                className="truncate font-display text-base hover:underline"
+                className="font-display text-base [overflow-wrap:anywhere] hover:underline"
               >
                 {card.name}
               </Link>
@@ -322,7 +326,13 @@ function ResultList({ rows }: { rows: DiscoverRowApi[] }) {
             <span className={LEDGER_DETAIL}>
               {card.brand} · {row?.accords.slice(0, 3).join(', ')}
               {row?.adjusted.map((line) => (
-                <span key={line.accord} className={cn('ms-2', line.met ? 'text-ink' : 'italic')}>
+                <span
+                  key={line.accord}
+                  className={cn(
+                    'ms-2 inline-block whitespace-nowrap',
+                    line.met ? 'text-ink' : 'italic',
+                  )}
+                >
                   {adjustLabel(line)}
                 </span>
               ))}
@@ -413,7 +423,7 @@ function QueryBox({ params, onChange, userId }: QueryBoxProps) {
       </div>
       {error && (
         <p role="alert" className="mt-2 text-xs italic text-muted-foreground">
-          could not read that: {error}
+          could not read that: {error}. edit the text and search again.
         </p>
       )}
     </form>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import type { FilterUpdate, PerfumeFilter } from '@fde/domain'
+import { ErrorDetail } from '@/components/error-detail'
 import { NotePyramid } from '@/components/note-pyramid'
 import { QuietLink } from '@/components/quiet-link'
 import { RatingControl } from '@/components/rating-control'
@@ -54,7 +55,7 @@ export function DetailScreen({ slug, filter, onFilterChange }: DetailScreenProps
             {perfume.isError && !unauthorized ? 'perfume unavailable' : 'opening…'}
           </h1>
           {perfume.isError && !unauthorized && (
-            <p className="mt-3 text-xs italic text-muted-foreground">{String(perfume.error)}</p>
+            <ErrorDetail error={perfume.error} />
           )}
         </div>
       )}
