@@ -21,7 +21,7 @@ function BrandMark() {
         F
       </div>
       <div>
-        <p className="text-[13px] font-medium tracking-[0.32em] uppercase">
+        <p className="text-[13px] font-medium tracking-[0.24em] uppercase sm:tracking-[0.32em]">
           Fragrance&nbsp;Discovery
         </p>
         <p className="mt-1 text-[10px] tracking-[0.22em] text-muted-foreground uppercase">

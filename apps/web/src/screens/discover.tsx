@@ -82,15 +82,15 @@ function DiscoverResult({ data, params, onChange }: DiscoverScreenProps & { data
           <h1 className="font-display text-4xl font-medium">which “{data.anchor}”?</h1>
           <ul className="mt-6 divide-y divide-border border-y border-border">
             {toPerfumeCards(data.choices).map((card) => (
-              <li key={card.slug} className="flex items-center gap-4 py-3">
+              <li key={card.slug} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
                 <button
                   type="button"
                   onClick={() => onChange({ ...params, like: card.slug })}
-                  className="font-display text-xl hover:underline"
+                  className="min-w-0 text-left font-display text-xl leading-tight hover:underline"
                 >
                   {card.name}
                 </button>
-                <span className={cn('ml-auto', EYEBROW)}>{card.byline}</span>
+                <span className={cn('sm:ml-auto sm:text-right', EYEBROW)}>{card.byline}</span>
               </li>
             ))}
           </ul>
@@ -139,12 +139,23 @@ function QueryResults({ data, params, onChange }: DiscoverScreenProps & { data: 
           can’t search by {data.unsupported.join(', ')} yet; showing results without it.
         </p>
       )}
-      <p className={cn('mt-8', EYEBROW)}>
-        {data.rows.length < data.candidates
-          ? `closest ${data.rows.length} of ${data.candidates}`
-          : `${data.rows.length} found`}
-      </p>
-      <ResultList rows={data.rows} />
+      {data.rows.length === 0 ? (
+        <div className="mt-8">
+          <Quiet
+            title="nothing fits all of that."
+            detail="remove a chip above to widen the search."
+          />
+        </div>
+      ) : (
+        <>
+          <p className={cn('mt-8', EYEBROW)}>
+            {data.rows.length < data.candidates
+              ? `closest ${data.rows.length} of ${data.candidates}`
+              : `${data.rows.length} found`}
+          </p>
+          <ResultList rows={data.rows} />
+        </>
+      )}
     </>
   )
 }

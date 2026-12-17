@@ -22,6 +22,14 @@ export const STARTER_SLUGS = [
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
+const FLOWER_AT = 3
+const COUNT_WORDS = ['', 'one', 'two', 'three'] as const
+
+function bloomLine(rated: number): string {
+  const left = FLOWER_AT - rated
+  return left > 0 ? `${COUNT_WORDS[left]} more and it's a flower.` : "it's a flower now."
+}
+
 export function OnboardingScreen({ onFinish }: { onFinish: () => void }) {
   const starter = usePerfumeList(STARTER_SLUGS)
   const saved = useRatings()
@@ -140,7 +148,7 @@ export function OnboardingScreen({ onFinish }: { onFinish: () => void }) {
         <p className="mt-6 text-center font-display text-base italic text-muted-foreground">
           each rating drips a pigment in.
           <br />
-          three more and it's a flower.
+          {bloomLine(rated)}
         </p>
       </aside>
     </div>

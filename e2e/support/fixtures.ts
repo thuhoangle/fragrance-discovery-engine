@@ -136,8 +136,11 @@ export const FACETS: Facets = {
   ],
 }
 
-export function perfumesFor(slugs: string[]): PerfumesApi {
-  const found = CORPUS.filter((p) => slugs.includes(p.api.slug))
+export function perfumesFor(
+  slugs: string[],
+  corpus: readonly CorpusPerfume[] = CORPUS,
+): PerfumesApi {
+  const found = corpus.filter((p) => slugs.includes(p.api.slug))
   return {
     perfumes: found.map(({ api }) => ({
       slug: api.slug,

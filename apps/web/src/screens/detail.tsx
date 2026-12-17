@@ -132,10 +132,20 @@ function PerfumeBody({
       </div>
       <div className="mt-6 grid gap-10 lg:grid-cols-[1fr_380px]">
         <div>
-          <NotePyramid tiers={tiers} />
-          <p className="mt-4 text-center font-display text-sm italic text-muted-foreground">
-            the smell changes as it wears. that's the point.
-          </p>
+          {tiers.length > 0 ? (
+            <>
+              <NotePyramid tiers={tiers} />
+              <p className="mt-4 text-center font-display text-sm italic text-muted-foreground">
+                the smell changes as it wears. that's the point.
+              </p>
+            </>
+          ) : (
+            <p className="text-center font-display text-sm italic text-muted-foreground">
+              {more.length > 0
+                ? 'its notes are listed without an order.'
+                : 'no notes listed for this one yet.'}
+            </p>
+          )}
           {showNotes && (
             <p className="mx-auto mt-3 max-w-md text-center text-xs text-muted-foreground">
               {more.join(' · ')}

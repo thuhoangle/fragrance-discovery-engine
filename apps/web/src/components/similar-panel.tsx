@@ -44,9 +44,14 @@ export function SimilarPanel({
 
   return (
     <div className="flex flex-col border-t border-border pt-6 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
-      <div className="mb-3 flex items-baseline justify-between text-[10px] uppercase tracking-[0.28em] text-muted-foreground">
+      <div
+        className={cn(
+          'mb-3 flex items-baseline justify-between gap-4',
+          'text-[10px] uppercase tracking-[0.28em] text-muted-foreground',
+        )}
+      >
         <span>Similar — closest first</span>
-        <span>
+        <span className="shrink-0 whitespace-nowrap">
           {rows.length} {rows.length === 1 ? 'match' : 'matches'}
         </span>
       </div>

@@ -62,3 +62,18 @@ test('log a wear, repeat it from the prefill, edit it, delete it', async ({ page
   await page.goto('/wardrobe')
   await expect(page.getByText(/^worn 1× · last /)).toBeVisible()
 })
+
+test('a long wear log shows the recent five and opens the rest on request', async ({
+  page,
+  backend,
+}) => {
+  for (let i = 0; i < 7; i++) backend.seedWear(AVENTUS, 'winter', null)
+  await backend.signIn(page)
+  await page.goto(`/perfume/${slug}`)
+
+  const panel = page.getByRole('region', { name: `Wear log for ${name}` })
+  await expect(panel.getByText('worn 7 times', { exact: true })).toBeVisible()
+  await expect(panel.getByRole('listitem')).toHaveCount(5)
+  await panel.getByRole('button', { name: 'see all 7 wears →' }).click()
+  await expect(panel.getByRole('listitem')).toHaveCount(7)
+})
