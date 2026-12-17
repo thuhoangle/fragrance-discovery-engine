@@ -62,7 +62,7 @@ export function SimilarPanel({
           {summary}
         </p>
       )}
-      <div aria-busy={refreshing || waiting} className={cn(refreshing && 'opacity-60')}>
+      <div aria-busy={refreshing || waiting} className={cn('transition-opacity duration-300', refreshing && 'opacity-60')}>
         {waiting && Array.from({ length: 4 }, (_, i) => <PendingRow key={i} />)}
         {visible.map((row) => {
           const isSelected = row.slug === selected?.slug

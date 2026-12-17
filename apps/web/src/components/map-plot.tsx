@@ -302,7 +302,6 @@ export function MapPlot({ map, marks }: { map: MapApi; marks: ReadonlyMap<string
             at={{ x: t.applyX(cardPoint.x), y: t.applyY(cardPoint.y) }}
             width={size.width}
             interactive={cardPoint === pinned}
-            reduced={zoom.reduced}
           />
         )}
         {region && (
@@ -441,19 +440,18 @@ function PointCard({
   at,
   width,
   interactive,
-  reduced,
 }: {
   point: PlacedPoint
   at: Spot
   width: number
   interactive: boolean
-  reduced: boolean
 }) {
   const left = Math.min(Math.max(at.x - CARD_WIDTH / 2, 0), Math.max(width - CARD_WIDTH, 0))
   const below = at.y < 120
   return (
     <div
-      className={`absolute z-10 bg-paper px-3 py-2 text-ink ${interactive ? '' : 'pointer-events-none'} ${reduced ? '' : 'transition-[left,top,bottom] duration-150'}`}
+      // No transition: the card follows arrow keys and pans frame by frame, so easing it lags.
+      className={`absolute z-10 bg-paper px-3 py-2 text-ink ${interactive ? '' : 'pointer-events-none'}`}
       style={{
         left,
         width: CARD_WIDTH,

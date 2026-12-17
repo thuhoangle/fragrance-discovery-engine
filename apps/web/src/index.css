@@ -42,6 +42,12 @@
  * Hex values are canonical; the design doc's HSL triples were translated for reference.
  */
 
+@theme {
+  /* "wax", the one easing in docs/design-direction.md; Tailwind's transitions default to it. */
+  --ease-wax: cubic-bezier(0.22, 1, 0.36, 1);
+  --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

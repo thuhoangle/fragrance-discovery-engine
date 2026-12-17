@@ -8,7 +8,7 @@ export function Bloom({ family, size = 200 }: { family: PigmentFamily | null; si
       {[0, 1, 2, 3].map((i) => (
         <span
           key={i}
-          className="absolute rounded-full"
+          className="absolute rounded-full motion-safe:transition-[background-color] motion-safe:duration-1000"
           style={{
             inset: `${i * 11}%`,
             background: fill,

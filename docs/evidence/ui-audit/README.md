@@ -118,3 +118,30 @@ separate change.
 
 Needs a phone: input zoom, tap highlight, the tap delay and the long-press callout do not
 reproduce in Playwright's iPhone emulation. The CSS is verified in the build output only.
+
+## 4. Animation review (`improve-animations`, standing in for `review-animations`)
+
+`review-animations` is not installed on this machine. `improve-animations` is the closest
+skill: it audits motion and writes plans without editing code. The plans were small enough
+to apply here, so this pass audits, then applies.
+
+Recon: plain CSS and Tailwind v4 transitions, d3-transition for programmatic map zoom, one
+keyframe (`bloom-breathe`). No motion library. The design doc fixes one easing ("wax",
+`cubic-bezier(.22,1,.36,1)`), slow atmospheric motion and hover as ink-shift; those
+decisions stand.
+
+| # | Severity | Category | Location | Finding | Change |
+|---|---|---|---|---|---|
+| 1 | HIGH | Purpose, performance | `map-plot.tsx` `PointCard` | the point card eased `left/top/bottom` over 150ms on every arrow-key step and every pan frame: keyboard-driven motion, a layout-property animation, and a card that lagged behind its dot while panning | No transition: the card sits on its dot every frame (the `reduced` prop it needed is gone) |
+| 2 | MEDIUM | Cohesion | `index.css` | the design's one easing was not a token; every Tailwind transition ran on Tailwind's default `cubic-bezier(.4,0,.2,1)` | `--ease-wax` token, and Tailwind's default transition curve set to it |
+| 3 | MEDIUM | Cohesion | `use-map-zoom.ts` | programmatic zoom and pan used d3's default `easeCubic` (in-out), so the zoom buttons started slow | `easeWax`, a quintic ease-out close to the wax curve, on all three transitions |
+| 4 | LOW | Performance | `ui/button.tsx` | `transition-all` | `transition-colors`, the only properties it changes |
+| 5 | LOW | Missed | `similar-panel.tsx` | the list dimmed to 60% and back in one frame on every filter change | 300ms opacity crossfade (allowed under reduced motion) |
+| 6 | LOW | Missed | `bloom.tsx` | onboarding's bloom swapped pigment instantly after each rating: the "drip" in the design brief | 1000ms background-color crossfade, `motion-safe:` only |
+
+Cleared: `bloom-breathe` (opacity only, 7s, behind `prefers-reduced-motion`, as the design
+asks); colour-only hover transitions on nav and links (150ms); d3 transitions already
+interrupt on a new zoom or a drag, and drop to 0ms under reduced motion.
+
+Not done: the design doc's ~12s wheel rotation and ~9s map-point float are not built. They
+are new atmosphere, not corrections, so they are outside an audit pass.
