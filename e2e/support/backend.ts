@@ -2,6 +2,8 @@ import { test as base, expect, type Page, type Request, type Route } from '@play
 import {
   buildFeatures,
   buildNameIndex,
+  parseQuery,
+  queryVocab,
   runQuery,
   searchNames,
   tasteProfile,
@@ -118,6 +120,8 @@ const VECTORS: ReadonlyMap<string, FeatureVector> = new Map(
     return [v.perfume.id, { ...v, family: family ?? undefined }]
   }),
 )
+
+const VOCAB = queryVocab([...VECTORS.values()])
 
 /** `max_rows` in supabase/config.jsonc: PostgREST never answers more per request. */
 const MAX_ROWS = 1000
@@ -324,6 +328,9 @@ export class MockBackend {
     }
     if (path === 'map') return { status: 200, body: MAP }
     if (path === 'search/names') return this.nameSearch(req)
+    if (path === 'search/parse') {
+      return { status: 200, body: parseQuery(req.params.get('q') ?? '', VOCAB, NAME_INDEX) }
+    }
     if (path === 'perfumes') {
       const slugs = (req.params.get('slugs') ?? '').split(',').filter(Boolean)
       return { status: 200, body: perfumesFor(slugs) }

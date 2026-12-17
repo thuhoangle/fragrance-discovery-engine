@@ -5,12 +5,14 @@ import {
   dedupeNotes,
   FAMILIES,
   normalizeNote,
+  queryVocab,
   type Dataset,
   type FeatureVector,
   type NameIndex,
   type NoteLayer,
   type Perfume,
   type PigmentFamily,
+  type QueryVocab,
 } from '@fde/domain'
 
 export type NotePosition = NoteLayer | 'unspecified'
@@ -45,6 +47,7 @@ export interface Corpus {
   vectorBySlug: Map<string, FeatureVector>
   detailBySlug: Map<string, PerfumeDetail>
   nameIndex: NameIndex
+  vocab: QueryVocab
   /** slugs left out because they carry no notes and no accords */
   skipped: string[]
 }
@@ -125,6 +128,7 @@ export function toCorpus(rows: FragranceRow[]): Corpus {
     nameIndex: buildNameIndex(
       details.map(({ slug, name, brand, family }) => ({ slug, name, brand, family })),
     ),
+    vocab: queryVocab(dataset.vectors),
     skipped,
   }
 }

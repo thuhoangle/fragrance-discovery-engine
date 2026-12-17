@@ -53,3 +53,26 @@ test('an unknown anchor says so', async ({ page, backend }) => {
   await page.goto('/discover?like=xqzvw')
   await expect(page.getByText('no perfume called “xqzvw”')).toBeVisible()
 })
+
+test('typed text becomes editable chips, and unknown words are listed', async ({ page, backend }) => {
+  await backend.signIn(page)
+  await page.goto('/discover')
+  await expect(page.getByText('start from a perfume')).toBeVisible()
+
+  const box = page.getByRole('searchbox', { name: 'Describe what you want' })
+  await box.fill('like aventus but less woody, office-safe')
+  await box.press('Enter')
+
+  await expect(page).toHaveURL(/like=aventus-creed/)
+  await expect(page).toHaveURL(/less=%5B%22woody%22%5D/)
+  await expect(page.getByRole('heading', { name: 'like Aventus' })).toBeVisible()
+  const adjustments = page.getByRole('group', { name: 'your adjustments' })
+  await expect(adjustments).toContainText('interpreted as')
+  await expect(adjustments.getByRole('button', { name: 'remove less woody' })).toBeVisible()
+  await expect(page.getByText('didn’t understand: “office”, “safe”')).toBeVisible()
+  await expect(box).toHaveValue('like aventus but less woody, office-safe')
+
+  await adjustments.getByRole('button', { name: 'remove less woody' }).click()
+  await expect(page).not.toHaveURL(/less=/)
+  await expect(page.getByRole('heading', { name: 'like Aventus' })).toBeVisible()
+})

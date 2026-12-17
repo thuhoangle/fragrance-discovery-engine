@@ -4,12 +4,15 @@ import {
   MAX_ADJUSTS,
   MAX_ANCHOR_LENGTH,
   MAX_FILTER_LENGTH,
+  MAX_QUERY_TEXT,
   MAX_VIBES,
+  parseQuery,
   runQuery,
   SEASONS,
   TIMES,
   type Adjust,
   type ParsedQuery,
+  type QueryParse as TextParse,
   type PerfumeFilter,
   type QueryContext,
   type QueryRow,
@@ -156,4 +159,14 @@ export function queryFor(corpus: Corpus, query: ParsedQuery) {
     return { ...result, choices: withCards(corpus, result.choices) }
   }
   return result
+}
+
+/** `?q=` for the free-text parser: 1 to MAX_QUERY_TEXT characters once trimmed. */
+export function parseTextParam(q: string | undefined): Part<string> {
+  return shortText(q ?? '', 'q', MAX_QUERY_TEXT)
+}
+
+/** Free text → the typed query it reads as, plus the words it could not use. */
+export function textParseFor(corpus: Corpus, text: string): TextParse {
+  return parseQuery(text, corpus.vocab, corpus.nameIndex)
 }
