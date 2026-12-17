@@ -170,7 +170,7 @@ function RateMore({ profile }: { profile: TasteProfile }) {
         <Link to="/onboarding" className="underline underline-offset-4">
           rate the starter perfumes →
         </Link>
-        <span className="ml-2 text-muted-foreground">
+        <span className="ms-2 text-muted-foreground">
           or give your verdict on any perfume page.
         </span>
       </p>

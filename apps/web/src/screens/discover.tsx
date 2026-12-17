@@ -97,11 +97,11 @@ function DiscoverResult({ data, params, onChange }: DiscoverScreenProps & { data
                 <button
                   type="button"
                   onClick={() => onChange({ ...params, like: card.slug })}
-                  className="min-w-0 text-left font-display text-xl leading-tight hover:underline"
+                  className="min-w-0 text-start font-display text-xl leading-tight hover:underline"
                 >
                   {card.name}
                 </button>
-                <span className={cn('sm:ml-auto sm:text-right', EYEBROW)}>{card.byline}</span>
+                <span className={cn('sm:ms-auto sm:text-end', EYEBROW)}>{card.byline}</span>
               </li>
             ))}
           </ul>
@@ -185,7 +185,7 @@ function ActiveChips(props: DiscoverScreenProps & { toggle: (a: string, d: Adjus
   if (empty && !params.season && !params.time) return null
   return (
     <div role="group" aria-label="your adjustments" className="mt-6 flex flex-wrap items-center gap-2">
-      {params.q && <span className={cn('mr-2', EYEBROW)}>interpreted as</span>}
+      {params.q && <span className={cn('me-2', EYEBROW)}>interpreted as</span>}
       {adjusts.map(({ accord, dir }) => (
         <button
           key={`${dir}-${accord}`}
@@ -322,12 +322,12 @@ function ResultList({ rows }: { rows: DiscoverRowApi[] }) {
             <span className={LEDGER_DETAIL}>
               {card.brand} · {row?.accords.slice(0, 3).join(', ')}
               {row?.adjusted.map((line) => (
-                <span key={line.accord} className={cn('ml-2', line.met ? 'text-ink' : 'italic')}>
+                <span key={line.accord} className={cn('ms-2', line.met ? 'text-ink' : 'italic')}>
                   {adjustLabel(line)}
                 </span>
               ))}
             </span>
-            <span className="text-right text-[11px] tabular-nums text-ink">
+            <span className="text-end text-[11px] tabular-nums text-ink">
               {row && <MatchPercent score={row.score} />}
             </span>
           </li>

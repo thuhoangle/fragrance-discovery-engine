@@ -21,7 +21,7 @@ export function MapScreen() {
           <br />
           <em className="text-stone-night">in space.</em>
         </h1>
-        <p className="text-right font-display text-base italic text-paper/70">
+        <p className="text-end font-display text-base italic text-paper/70">
           empty space is not empty.
           <br />
           it's where you haven't smelled yet.
@@ -75,10 +75,10 @@ function Legend() {
           {family.label}
         </span>
       ))}
-      <span className="ml-auto flex items-center gap-2 text-[8.5px] uppercase tracking-[0.22em] text-stone-night">
+      <span className="ms-auto flex items-center gap-2 text-[8.5px] uppercase tracking-[0.22em] text-stone-night">
         <i aria-hidden="true" className="inline-block size-[13px] rounded-full ring-1 ring-paper" />
         yours
-        <i aria-hidden="true" className="ml-2 inline-block size-[13px] rounded-full border border-dashed border-paper" />
+        <i aria-hidden="true" className="ms-2 inline-block size-[13px] rounded-full border border-dashed border-paper" />
         wishlist
       </span>
     </div>

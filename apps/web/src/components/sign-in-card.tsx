@@ -41,7 +41,7 @@ export function SignInCard() {
           <span className="font-medium text-ink">{session.user.email}</span>
           <span
             className={cn(
-              'ml-2 inline-block rounded-md border px-2 py-0.5 text-[10px] uppercase tracking-[0.18em]',
+              'ms-2 inline-block rounded-md border px-2 py-0.5 text-[10px] uppercase tracking-[0.18em]',
               role === 'admin'
                 ? 'border-ink/30 bg-ink/5 text-ink'
                 : 'border-border text-muted-foreground',

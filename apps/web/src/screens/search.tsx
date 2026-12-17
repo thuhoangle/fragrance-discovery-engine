@@ -64,8 +64,8 @@ export function SearchScreen({ q, family }: { q: string; family?: string | undef
                 </Link>
                 <span
                   className={cn(
-                    'basis-full pl-7 text-[10px] uppercase tracking-[0.22em] text-muted-foreground',
-                    'sm:basis-auto sm:pl-0 sm:text-right',
+                    'basis-full ps-7 text-[10px] uppercase tracking-[0.22em] text-muted-foreground',
+                    'sm:basis-auto sm:ps-0 sm:text-end',
                   )}
                 >
                   {card.byline}

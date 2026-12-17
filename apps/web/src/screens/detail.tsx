@@ -125,7 +125,7 @@ function PerfumeBody({
           </p>
         </div>
         {leadAccords.length > 0 && (
-          <p className="text-right font-display text-base italic text-muted-foreground">
+          <p className="text-end font-display text-base italic text-muted-foreground">
             {leadAccords.join(', ')}.
           </p>
         )}

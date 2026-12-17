@@ -523,7 +523,7 @@ const RegionPanel = memo(function RegionPanel({
                   style={{ background: p.family ? `var(--pig-${p.family})` : 'transparent' }}
                 />
                 <span className="truncate">{p.name}</span>
-                <span className="ml-auto shrink-0 text-[8.5px] uppercase tracking-[0.18em] text-stone">
+                <span className="ms-auto shrink-0 text-[8.5px] uppercase tracking-[0.18em] text-stone">
                   {p.brand}
                 </span>
               </Link>

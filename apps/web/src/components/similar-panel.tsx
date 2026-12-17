@@ -44,7 +44,7 @@ export function SimilarPanel({
       : matchSummary(!isEmptyFilter(filter), candidates, rows.length)
 
   return (
-    <div className="flex flex-col border-t border-border pt-6 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+    <div className="flex flex-col border-t border-border pt-6 lg:border-s lg:border-t-0 lg:ps-8 lg:pt-0">
       <div
         className={cn(
           'mb-3 flex items-baseline justify-between gap-4',
@@ -86,10 +86,10 @@ export function SimilarPanel({
                   {showNumbers ? `${row.score}/100` : row.closeness}
                 </span>
               </div>
-              <div className="ml-6 mt-2 h-[3px] bg-border">
+              <div className="ms-6 mt-2 h-[3px] bg-border">
                 <div className="h-full bg-ink" style={{ width: `${row.score}%` }} />
               </div>
-              <div className="ml-6 mt-1 flex items-baseline justify-between gap-3">
+              <div className="ms-6 mt-1 flex items-baseline justify-between gap-3">
                 <p className="text-[9px] uppercase tracking-[0.18em] text-muted-foreground">
                   {row.brand}
                 </p>
@@ -146,8 +146,8 @@ function PendingRow() {
         <i className="size-[11px] shrink-0 rounded-full ring-1 ring-ink/15" />
         <span className="flex-1 font-display text-lg leading-tight">{'\u00a0'}</span>
       </div>
-      <div className="ml-6 mt-2 h-[3px] bg-border" />
-      <p className="ml-6 mt-1 text-[9px] uppercase tracking-[0.18em]">{'\u00a0'}</p>
+      <div className="ms-6 mt-2 h-[3px] bg-border" />
+      <p className="ms-6 mt-1 text-[9px] uppercase tracking-[0.18em]">{'\u00a0'}</p>
     </div>
   )
 }

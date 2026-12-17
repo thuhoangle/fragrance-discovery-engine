@@ -95,7 +95,7 @@ export function OnboardingScreen({ onFinish }: { onFinish: () => void }) {
 
   return (
     <div className="grid gap-10 py-8 lg:grid-cols-[1fr_340px] lg:gap-0 lg:py-0">
-      <div className="lg:py-10 lg:pr-11">
+      <div className="lg:py-10 lg:pe-11">
         <p className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
           onboarding · {pad(rated)} / {pad(total)} rated
         </p>
@@ -131,7 +131,7 @@ export function OnboardingScreen({ onFinish }: { onFinish: () => void }) {
           <QuietLink onClick={onFinish}>skip for now →</QuietLink>
         </div>
       </div>
-      <aside className="flex flex-col items-center border-t border-border pt-8 lg:border-l lg:border-t-0 lg:pl-9 lg:pt-10">
+      <aside className="flex flex-col items-center border-t border-border pt-8 lg:border-s lg:border-t-0 lg:ps-9 lg:pt-10">
         <div className="w-full max-w-[300px]">
           <p className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
             your scent identity
