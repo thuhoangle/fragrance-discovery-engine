@@ -26,6 +26,7 @@ import {
 } from '@/lib/map-nav'
 import { placePoints, type MapMark, type MapSize, type PlacedPoint } from '@/lib/scent-map'
 import { MAX_ZOOM, useMapZoom, type MapZoom } from '@/lib/use-map-zoom'
+import { cn } from '@/lib/utils'
 
 export const MAP_HEIGHT = 480
 
@@ -33,8 +34,13 @@ export const MAP_HEIGHT = 480
 export function MapKeys() {
   return (
     <p id="map-keys" className="mt-3 text-micro uppercase tracking-[0.18em] text-stone-night">
-      drag to pan · ctrl/⌘ + scroll to zoom · shift-drag to gather a region · click empty
-      space to see what lives there · arrow keys move between perfumes, enter opens
+      <span className="pointer-coarse:hidden">
+        drag to pan · ctrl/⌘ + scroll to zoom · shift-drag to gather a region · click empty
+        space to see what lives there · arrow keys move between perfumes, enter opens
+      </span>
+      <span className="hidden pointer-coarse:inline">
+        two fingers to move or pinch-zoom · one finger scrolls the page · tap a dot to see it
+      </span>
     </p>
   )
 }
@@ -284,7 +290,10 @@ export function MapPlot({ map, marks }: { map: MapApi; marks: ReadonlyMap<string
           width={size.width}
           height={size.height}
           aria-hidden="true"
-          className={brush ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing'}
+          className={cn(
+            'touch-pan-y',
+            brush ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing',
+          )}
           {...handlers}
         >
           <g transform={t.toString()} style={{ '--k': t.k } as CSSProperties}>

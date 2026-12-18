@@ -100,3 +100,48 @@ test('a failing map read shows the error state', async ({ page, backend }) => {
   await page.reload()
   await expect(page.getByRole('alert')).toContainText('the map could not load perfumes')
 })
+
+test('on touch, one finger scrolls the page and two fingers zoom the map', async ({
+  page,
+}, info) => {
+  test.skip(!info.project.name.includes('mobile'), 'touch only')
+  // The zoom button eases for 450 ms; reduced motion lands it at once so the read is settled.
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const plot = page.locator('[role=application] svg')
+  const cdp = await page.context().newCDPSession(page)
+  type TouchType = 'touchStart' | 'touchMove' | 'touchEnd'
+  const touch = (type: TouchType, points: { x: number; y: number }[]) =>
+    cdp.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: points.map((p, id) => ({ x: p.x, y: p.y, id })),
+    })
+  const transform = () => plot.locator('g').first().getAttribute('transform')
+  // Zoomed in, a one-finger drag could pan; at scale 1 the map has nowhere to go.
+  await page.getByRole('button', { name: 'Zoom in' }).click()
+  await expect.poll(transform).toMatch(/scale\((?!1\))/)
+  const before = await transform()
+  // Clicking the zoom button scrolls the page, so measure the map only once it sits in view.
+  await plot.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+  const box = await plot.boundingBox()
+  if (!box) throw new Error('the map has no box')
+  const x = box.x + box.width / 2
+  const y = box.y + box.height / 2
+
+  const scrolled = await page.evaluate(() => window.scrollY)
+  await touch('touchStart', [{ x, y }])
+  for (let step = 1; step <= 8; step++) await touch('touchMove', [{ x, y: y - step * 25 }])
+  await touch('touchEnd', [])
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(scrolled)
+  expect(await transform()).toBe(before)
+
+  await plot.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+  const now = await plot.boundingBox()
+  if (!now) throw new Error('the map has no box')
+  const cy = now.y + now.height / 2
+  await touch('touchStart', [{ x: x - 20, y: cy }, { x: x + 20, y: cy }])
+  for (let step = 1; step <= 8; step++) {
+    await touch('touchMove', [{ x: x - 20 - step * 10, y: cy }, { x: x + 20 + step * 10, y: cy }])
+  }
+  await touch('touchEnd', [])
+  await expect.poll(transform).not.toBe(before)
+})
