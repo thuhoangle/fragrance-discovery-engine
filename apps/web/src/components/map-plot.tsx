@@ -148,11 +148,12 @@ function useMapSelection({ points, index, bySlug, size }: MapPoints, zoom: MapZo
     return { base, hit: pointAt(index, base.x, base.y, HIT_RADIUS / t.k) }
   }
 
-  const activate = (slug: string) => {
+  /** eased: a click on a name glides to the dot; an arrow key lands at once. */
+  const activate = (slug: string, eased: boolean) => {
     const p = pointBySlug(slug)
     if (!p) return
     setPin({ slug, by: 'key' })
-    zoom.reveal(p)
+    zoom.reveal(p, eased)
   }
 
   return {
@@ -182,7 +183,7 @@ function useMapSelection({ points, index, bySlug, size }: MapPoints, zoom: MapZo
       const next =
         from === undefined ? startIndex(points, size) : nextInDirection(points, from, direction)
       const slug = next === null ? undefined : points[next]?.slug
-      if (slug) activate(slug)
+      if (slug) activate(slug, false)
     },
     closeRegion,
     clear: () => {
@@ -330,7 +331,7 @@ export function MapPlot({ map, marks }: { map: MapApi; marks: ReadonlyMap<string
         <YoursOnMap
           points={marked}
           onPick={(slug) => {
-            selection.activate(slug)
+            selection.activate(slug, true)
             ref.current?.focus()
           }}
         />

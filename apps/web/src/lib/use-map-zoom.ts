@@ -190,15 +190,14 @@ export function useMapZoom(svgRef: RefObject<SVGSVGElement | null>, size: MapSiz
   )
   /** Pan so a base-space point is on screen; leaves it alone when it already is. */
   const reveal = useCallback(
-    (spot: Spot) => {
+    (spot: Spot, eased: boolean) => {
       const sx = transform.applyX(spot.x)
       const sy = transform.applyY(spot.y)
       const margin = 40
       const visible =
         sx >= margin && sx <= size.width - margin && sy >= margin && sy <= size.height - margin
       if (visible) return
-      // Only arrow keys reveal, so the pan lands at once.
-      run((z, svg) => z.translateTo(target(svg, false), spot.x, spot.y))
+      run((z, svg) => z.translateTo(target(svg, eased), spot.x, spot.y))
     },
     [run, target, transform, size.width, size.height],
   )
