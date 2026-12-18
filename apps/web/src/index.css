@@ -174,11 +174,11 @@
   }
 
   /* WCAG 2.2: visible focus everywhere — ink ring on bone, paper ring on night */
-  :where(button, a, [role='radio'], [tabindex]):focus-visible {
+  :where(button, a, input, select, textarea, [role='radio'], [tabindex]):focus-visible {
     outline: 2px solid var(--ink);
     outline-offset: 3px;
   }
-  .night :where(button, a, [role='radio'], [tabindex]):focus-visible {
+  .night :where(button, a, input, select, textarea, [role='radio'], [tabindex]):focus-visible {
     outline-color: var(--paper);
   }
 }

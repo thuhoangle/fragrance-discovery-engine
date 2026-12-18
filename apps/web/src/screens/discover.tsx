@@ -411,7 +411,7 @@ function QueryBox({ params, onChange, userId }: QueryBoxProps) {
           value={text}
           onChange={(event) => setText(event.target.value)}
           className={cn(
-            'min-w-0 flex-1 border-b border-border bg-transparent py-2 font-display text-xl outline-none',
+            'min-w-0 flex-1 border-b border-border bg-transparent py-2 font-display text-xl',
             'placeholder:text-muted-foreground/70 focus-visible:border-ink',
           )}
         />

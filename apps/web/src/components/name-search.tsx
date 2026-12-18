@@ -79,7 +79,7 @@ export function NameSearch() {
         onKeyDown={onKeyDown}
         onBlur={close}
         className={cn(
-          'w-full border-b border-border bg-transparent py-1.5 text-base outline-none pointer-fine:text-sm',
+          'w-full border-b border-border bg-transparent py-1.5 text-base pointer-fine:text-sm',
           'placeholder:text-[11px] placeholder:uppercase placeholder:tracking-[0.24em]',
           'focus-visible:border-ink',
         )}

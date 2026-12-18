@@ -299,7 +299,7 @@ function ChooseSide({
         autoComplete="off"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        className="mt-2 w-full border-b border-ink bg-transparent py-2 font-display text-xl outline-none"
+        className="mt-2 w-full border-b border-ink bg-transparent py-2 font-display text-xl"
       />
       {scent.status === 'error' && (
         <p role="alert" className="mt-3 text-xs italic text-muted-foreground">

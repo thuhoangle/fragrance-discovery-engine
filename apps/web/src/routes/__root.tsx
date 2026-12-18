@@ -1,3 +1,4 @@
+import { cn } from '@/lib/utils'
 import { createRootRoute, Link, Outlet } from '@tanstack/react-router'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { NameSearch } from '@/components/name-search'
@@ -63,6 +64,15 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <div className="flex min-h-dvh flex-col">
+        <a
+          href="#main"
+          className={cn(
+            'sr-only text-[11px] uppercase tracking-[0.24em]',
+            'focus:not-sr-only focus:absolute focus:start-4 focus:top-4 focus:z-50 focus:bg-paper focus:px-3 focus:py-2',
+          )}
+        >
+          skip to content
+        </a>
         <header className="border-b border-border">
           <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-6 px-6 py-6 sm:px-10">
             <BrandMark />
@@ -70,7 +80,11 @@ function RootComponent() {
             <ShellNav />
           </div>
         </header>
-        <main className="mx-auto w-full max-w-5xl flex-1 px-6 sm:px-10">
+        <main
+          id="main"
+          tabIndex={-1}
+          className="mx-auto w-full max-w-5xl flex-1 px-6 outline-none sm:px-10"
+        >
           <Outlet />
         </main>
         <footer className="mx-auto w-full max-w-5xl px-6 pb-12 sm:px-10">
