@@ -10,8 +10,8 @@ import {
   type DimBar,
 } from '@/lib/explain-view'
 
-const LABEL = 'text-[9px] uppercase tracking-[0.26em] text-muted-foreground'
-const CHIP = 'border border-border px-2 py-1 text-[8.5px] uppercase tracking-[0.16em]'
+const LABEL = 'text-micro uppercase tracking-[0.26em] text-muted-foreground'
+const CHIP = 'border border-border px-2 py-1 text-micro uppercase tracking-[0.16em]'
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -27,8 +27,8 @@ function DivergingBar({ bar }: { bar: DimBar }) {
   const half = Math.abs(bar.percent) / 2
   return (
     <div className="mt-2">
-      <p className="text-[10px] text-ink">{bar.text}</p>
-      <div className="mt-1 flex items-center gap-2 text-[8.5px] uppercase tracking-[0.16em] text-muted-foreground">
+      <p className="text-caption text-ink">{bar.text}</p>
+      <div className="mt-1 flex items-center gap-2 text-micro uppercase tracking-[0.16em] text-muted-foreground">
         <span className="w-12 text-end">{bar.low}</span>
         <div
           role="img"
@@ -81,7 +81,7 @@ export function MatchWhy({ row, baseName }: { row: SimilarRow; baseName: string 
           ) : (
             <p className="text-xs italic text-muted-foreground">no notes or accords in common.</p>
           )}
-          {summary && <p className="mt-1.5 text-[10px] italic text-muted-foreground">{summary}</p>}
+          {summary && <p className="mt-1.5 text-caption italic text-muted-foreground">{summary}</p>}
         </Section>
         <Section title="Differs">
           {bars.length === 0 && diffs.length === 0 && (
@@ -103,7 +103,7 @@ export function MatchWhy({ row, baseName }: { row: SimilarRow; baseName: string 
         </Section>
         {notes.length > 0 && (
           <Section title="Data note">
-            <ul className="text-[10px] italic text-muted-foreground">
+            <ul className="text-caption italic text-muted-foreground">
               {notes.map((line) => (
                 <li key={line}>{line}</li>
               ))}

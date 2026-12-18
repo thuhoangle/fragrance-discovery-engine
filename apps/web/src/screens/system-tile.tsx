@@ -25,7 +25,7 @@ const PIGMENT_HEX: Record<PigmentFamily, string> = {
 function Section({ no, title, children }: { no: string; title: string; children: ReactNode }) {
   return (
     <section className="border-b border-border py-16">
-      <p className="mb-6 flex items-center gap-4 text-[11px] tracking-[0.3em] text-muted-foreground uppercase">
+      <p className="mb-6 flex items-center gap-4 text-label tracking-[0.3em] text-muted-foreground uppercase">
         {no}
         <span className="flex-1 border-t border-border" />
       </p>
@@ -63,12 +63,12 @@ export function SystemTile() {
           ].map(([name, hex]) => (
             <div key={name} className="flex flex-col gap-2">
               <div className="h-20 border border-border" style={{ background: hex }} />
-              <p className="text-[10px] font-medium tracking-[0.14em] uppercase">{name}</p>
-              <p className="font-mono text-[11px] text-muted-foreground">{hex}</p>
+              <p className="text-caption font-medium tracking-[0.14em] uppercase">{name}</p>
+              <p className="font-mono text-label text-muted-foreground">{hex}</p>
             </div>
           ))}
         </div>
-        <p className="mt-10 text-[11px] tracking-[0.3em] text-muted-foreground uppercase">
+        <p className="mt-10 text-label tracking-[0.3em] text-muted-foreground uppercase">
           note-family pigments — one per family
         </p>
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-5">
@@ -76,7 +76,7 @@ export function SystemTile() {
             const deep = FAMILY_PIGMENT_TEXT[f.id] === 'text-paper'
             const edge = deep ? 'border-transparent' : 'border-border'
             const swatch = `grid h-20 place-items-center border ${FAMILY_PIGMENT_BG[f.id]} ${edge}`
-            const label = `text-[9px] tracking-[0.16em] uppercase ${FAMILY_PIGMENT_TEXT[f.id]}`
+            const label = `text-micro tracking-[0.16em] uppercase ${FAMILY_PIGMENT_TEXT[f.id]}`
             return (
               <div key={f.id} className="flex flex-col gap-2">
                 <div className={swatch}>
@@ -84,7 +84,7 @@ export function SystemTile() {
                     {f.label}
                   </span>
                 </div>
-                <p className="font-mono text-[11px] text-muted-foreground">{PIGMENT_HEX[f.id]}</p>
+                <p className="font-mono text-label text-muted-foreground">{PIGMENT_HEX[f.id]}</p>
               </div>
             )
           })}
@@ -99,7 +99,7 @@ export function SystemTile() {
       <Section no="02" title="Type">
         <div className="grid gap-10 sm:grid-cols-3">
           <div>
-            <p className="mb-4 text-[10px] tracking-[0.26em] text-muted-foreground uppercase">
+            <p className="mb-4 text-caption tracking-[0.26em] text-muted-foreground uppercase">
               display — Cormorant Garamond 500
             </p>
             <p className="font-display text-5xl font-medium leading-tight">
@@ -107,10 +107,10 @@ export function SystemTile() {
             </p>
           </div>
           <div>
-            <p className="mb-4 text-[10px] tracking-[0.26em] text-muted-foreground uppercase">
+            <p className="mb-4 text-caption tracking-[0.26em] text-muted-foreground uppercase">
               ui — Inter 400/500
             </p>
-            <p className="text-[13px] font-medium tracking-[0.3em] uppercase leading-[2.2]">
+            <p className="text-note font-medium tracking-[0.3em] uppercase leading-[2.2]">
               Search
               <br />
               Wardrobe
@@ -119,11 +119,11 @@ export function SystemTile() {
             </p>
           </div>
           <div>
-            <p className="mb-4 text-[10px] tracking-[0.26em] text-muted-foreground uppercase">
+            <p className="mb-4 text-caption tracking-[0.26em] text-muted-foreground uppercase">
               mark — UnifrakturMaguntia
             </p>
             <p className="font-mark text-6xl">F</p>
-            <p className="mt-2 text-[11px] text-muted-foreground">
+            <p className="mt-2 text-label text-muted-foreground">
               blackletter monogram — one use per screen, never body copy
             </p>
           </div>
@@ -137,12 +137,12 @@ export function SystemTile() {
           <Button variant="secondary">Log wear</Button>
           <Button variant="ghost">Reset</Button>
           <Button variant="destructive">Remove</Button>
-          <Button variant="link" className="px-1 text-[10px] tracking-[0.24em] uppercase">
+          <Button variant="link" className="px-1 text-caption tracking-[0.24em] uppercase">
             see 6 similar in woods →
           </Button>
         </div>
         <div className="mt-10 max-w-sm">
-          <label htmlFor="search" className="mb-2 block text-[10px] tracking-[0.26em] text-muted-foreground uppercase">
+          <label htmlFor="search" className="mb-2 block text-caption tracking-[0.26em] text-muted-foreground uppercase">
             Search a fragrance
           </label>
           <Input id="search" placeholder="e.g. Eau Duelle — or 'less vanilla'" />
@@ -168,7 +168,7 @@ export function SystemTile() {
       <Section no="05" title="Notes as lexicon entries">
         <Card className="max-w-md">
           <div className="p-6">
-            <p className="text-[10px] tracking-[0.26em] text-muted-foreground uppercase">
+            <p className="text-caption tracking-[0.26em] text-muted-foreground uppercase">
               cedar — n. · base
             </p>
             <p className="font-display mt-3 text-2xl italic text-stone">
@@ -184,7 +184,7 @@ export function SystemTile() {
       <Section no="06" title="Explanations are bars, not prose">
         <div className="max-w-lg space-y-5">
           <div>
-            <div className="mb-2 flex justify-between text-[10px] tracking-[0.2em] text-muted-foreground uppercase">
+            <div className="mb-2 flex justify-between text-caption tracking-[0.2em] text-muted-foreground uppercase">
               <span>iris, musk, powdery — 62% of the match</span>
               <span>.62</span>
             </div>
@@ -193,7 +193,7 @@ export function SystemTile() {
             </div>
           </div>
           <div>
-            <div className="mb-2 flex justify-between text-[10px] tracking-[0.2em] text-muted-foreground uppercase">
+            <div className="mb-2 flex justify-between text-caption tracking-[0.2em] text-muted-foreground uppercase">
               <span>differs: warmer +0.3 on fresh↔warm</span>
               <span>.30</span>
             </div>
@@ -209,7 +209,7 @@ export function SystemTile() {
 
       <Section no="07" title="The night section">
         <div className="relative h-72 overflow-hidden bg-night px-8 py-10">
-          <p className="text-[10px] tracking-[0.3em] text-stone-night uppercase">
+          <p className="text-caption tracking-[0.3em] text-stone-night uppercase">
             the scent map — soapy ↔ skin-like / bright ↔ warm
           </p>
           {[
@@ -221,7 +221,7 @@ export function SystemTile() {
           ].map(([pos, color, label]) => (
             <div key={label} className={`absolute ${pos} flex flex-col items-center gap-2`}>
               <div className={`h-4 w-4 rounded-full ${color} ring-1 ring-paper`} />
-              <span className="text-[9px] tracking-[0.2em] text-stone-night uppercase">{label}</span>
+              <span className="text-micro tracking-[0.2em] text-stone-night uppercase">{label}</span>
             </div>
           ))}
           <p className="absolute bottom-6 left-8 max-w-[44ch] text-sm text-paper/80">
@@ -233,7 +233,7 @@ export function SystemTile() {
 
       <footer className="pt-12">
         <Separator className="mb-8" />
-        <p className="text-[11px] tracking-[0.22em] text-muted-foreground uppercase">
+        <p className="text-label tracking-[0.22em] text-muted-foreground uppercase">
           tokens from docs/design-direction.md v0.1 — theme · apps/web
         </p>
       </footer>

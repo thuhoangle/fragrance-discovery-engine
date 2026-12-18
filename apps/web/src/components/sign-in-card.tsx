@@ -21,14 +21,14 @@ export function SignInCard() {
 
   if (!isSupabaseConfigured) {
     return (
-      <p className="text-[11px] leading-relaxed text-muted-foreground">
+      <p className="text-label leading-relaxed text-muted-foreground">
         auth not configured — set VITE_SUPABASE_URL + VITE_SUPABASE_ANON_KEY.
       </p>
     )
   }
 
   if (loading) {
-    return <p className="text-[11px] text-muted-foreground">sign-in …</p>
+    return <p className="text-label text-muted-foreground">sign-in …</p>
   }
 
   if (session?.user) {
@@ -36,12 +36,12 @@ export function SignInCard() {
     const role = meta?.role ?? 'member'
     return (
       <div className="flex flex-col items-start gap-2">
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-label text-muted-foreground">
           signed in as{' '}
           <span className="font-medium text-ink">{session.user.email}</span>
           <span
             className={cn(
-              'ms-2 inline-block rounded-md border px-2 py-0.5 text-[10px] uppercase tracking-[0.18em]',
+              'ms-2 inline-block rounded-md border px-2 py-0.5 text-caption uppercase tracking-[0.18em]',
               role === 'admin'
                 ? 'border-ink/30 bg-ink/5 text-ink'
                 : 'border-border text-muted-foreground',
@@ -95,16 +95,16 @@ export function SignInCard() {
         {sending ? 'sending …' : 'send magic link →'}
       </Button>
       {sentTo && (
-        <p className="text-[11px] leading-relaxed text-muted-foreground">
+        <p className="text-label leading-relaxed text-muted-foreground">
           check {sentTo} — the link arrives in a minute.
         </p>
       )}
       {error && (
-        <p role="alert" className="text-[11px] leading-relaxed text-destructive">
+        <p role="alert" className="text-label leading-relaxed text-destructive">
           {error}
         </p>
       )}
-      <p className="text-[11px] leading-relaxed text-muted-foreground">
+      <p className="text-label leading-relaxed text-muted-foreground">
         invite only — if your email isn't in the list, you'll be turned away before an account exists.
       </p>
     </form>

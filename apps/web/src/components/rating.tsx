@@ -59,7 +59,7 @@ export function Rating({ value, onRate, label, skippable = false, disabled = fal
             disabled={disabled}
             onClick={() => onRate(option.value)}
             className={cn(
-              'flex items-center gap-2 text-[10px] uppercase tracking-[0.2em] disabled:opacity-50',
+              'flex items-center gap-2 text-caption uppercase tracking-[0.2em] disabled:opacity-50',
               selected ? 'text-ink' : 'text-muted-foreground hover:text-ink',
             )}
           >

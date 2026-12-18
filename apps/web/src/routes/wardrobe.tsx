@@ -26,7 +26,7 @@ function WardrobePage() {
 
   return (
     <div className="py-16">
-      <p className="mb-6 flex items-center gap-4 text-[11px] tracking-[0.3em] text-muted-foreground uppercase">
+      <p className="mb-6 flex items-center gap-4 text-label tracking-[0.3em] text-muted-foreground uppercase">
         02 — wardrobe
         <span className="flex-1 border-t border-border" />
       </p>
@@ -34,7 +34,7 @@ function WardrobePage() {
 
       {wardrobe.status === 'ready' ? (
         <>
-          <p className="mt-6 text-[11px] tracking-[0.22em] text-muted-foreground uppercase">
+          <p className="mt-6 text-label tracking-[0.22em] text-muted-foreground uppercase">
             {wardrobe.items.length} {wardrobe.items.length === 1 ? 'perfume' : 'perfumes'}
           </p>
           {mutations.error && (
@@ -90,7 +90,7 @@ function WardrobeCard({
         <div className="min-w-0">
           <p
             className={cn(
-              'flex items-center gap-2 text-[10px] tracking-[0.26em]',
+              'flex items-center gap-2 text-caption tracking-[0.26em]',
               'text-muted-foreground uppercase',
             )}
           >
@@ -143,7 +143,7 @@ function WardrobeCard({
             onClick={onRemove}
             aria-label={`Remove ${item.name} from wardrobe`}
             className={cn(
-              'text-[10px] tracking-[0.26em] text-muted-foreground uppercase underline',
+              'text-caption tracking-[0.26em] text-muted-foreground uppercase underline',
               'underline-offset-4 hover:text-foreground disabled:opacity-50',
             )}
           >

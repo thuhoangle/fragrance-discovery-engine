@@ -37,7 +37,7 @@ export function WardrobeControl({ slug, name }: { slug: string; name: string }) 
 
   return (
     <div className="flex flex-col items-center gap-3">
-      <p className="text-[10px] uppercase tracking-[0.26em] text-muted-foreground">
+      <p className="text-caption uppercase tracking-[0.26em] text-muted-foreground">
         {entry ? 'in your wardrobe as' : 'add to wardrobe as'}
       </p>
       <div

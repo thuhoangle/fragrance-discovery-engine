@@ -97,7 +97,7 @@ export function OnboardingScreen({ onFinish }: { onFinish: () => void }) {
   return (
     <div className="grid gap-10 py-8 lg:grid-cols-[1fr_340px] lg:gap-0 lg:py-0">
       <div className="lg:py-10 lg:pe-11">
-        <p className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
+        <p className="text-caption uppercase tracking-[0.3em] text-muted-foreground">
           onboarding · {pad(rated)} / {pad(total)} rated
         </p>
         <div className="mt-4">
@@ -107,7 +107,7 @@ export function OnboardingScreen({ onFinish }: { onFinish: () => void }) {
           <>
             <div className="mt-4 flex flex-wrap items-baseline justify-between gap-3">
               <h1 className="font-display text-4xl font-medium">{perfume.name}</h1>
-              <p className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">
+              <p className="text-caption uppercase tracking-[0.24em] text-muted-foreground">
                 {perfume.byline}
               </p>
             </div>
@@ -134,14 +134,14 @@ export function OnboardingScreen({ onFinish }: { onFinish: () => void }) {
       </div>
       <aside className="flex flex-col items-center border-t border-border pt-8 lg:border-s lg:border-t-0 lg:ps-9 lg:pt-10">
         <div className="w-full max-w-[300px]">
-          <p className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
+          <p className="text-caption uppercase tracking-[0.3em] text-muted-foreground">
             your scent identity
           </p>
           <div className="mt-3">
             <SignInCard />
           </div>
         </div>
-        <p className="mt-8 text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
+        <p className="mt-8 text-caption uppercase tracking-[0.3em] text-muted-foreground">
           your bloom · {pad(rated)} / {pad(total)}
         </p>
         <div className={rated === 0 ? 'mt-6 opacity-40' : 'mt-6'}>

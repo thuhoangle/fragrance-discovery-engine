@@ -22,10 +22,10 @@ function BrandMark() {
         F
       </div>
       <div>
-        <p className="text-[13px] font-medium tracking-[0.24em] uppercase sm:tracking-[0.32em]">
+        <p className="text-note font-medium tracking-[0.24em] uppercase sm:tracking-[0.32em]">
           Fragrance&nbsp;Discovery
         </p>
-        <p className="mt-1 text-[10px] tracking-[0.22em] text-muted-foreground uppercase">
+        <p className="mt-1 text-caption tracking-[0.22em] text-muted-foreground uppercase">
           m0 · screens + router
         </p>
       </div>
@@ -47,7 +47,7 @@ function ShellNav() {
           activeOptions={{ exact: item.to === '/' }}
           activeProps={{ className: 'text-ink' }}
           inactiveProps={{ className: 'text-stone hover:text-ink' }}
-          className="text-[11px] font-medium uppercase tracking-[0.24em] transition-colors"
+          className="text-label font-medium uppercase tracking-[0.24em] transition-colors"
         >
           {item.label}
         </Link>
@@ -67,7 +67,7 @@ function RootComponent() {
         <a
           href="#main"
           className={cn(
-            'sr-only text-[11px] uppercase tracking-[0.24em]',
+            'sr-only text-label uppercase tracking-[0.24em]',
             'focus:not-sr-only focus:absolute focus:start-4 focus:top-4 focus:z-50 focus:bg-paper focus:px-3 focus:py-2',
           )}
         >
@@ -88,7 +88,7 @@ function RootComponent() {
           <Outlet />
         </main>
         <footer className="mx-auto w-full max-w-5xl px-6 pb-12 sm:px-10">
-          <p className="border-t border-border pt-8 text-[11px] tracking-[0.22em] text-muted-foreground uppercase">
+          <p className="border-t border-border pt-8 text-label tracking-[0.22em] text-muted-foreground uppercase">
             tokens from docs/design-direction.md v0.1 — screens nối router, data đến slice ②
           </p>
         </footer>

@@ -8,7 +8,7 @@ type Editing = { kind: 'closed' } | { kind: 'new' } | { kind: 'edit'; log: WearL
 
 const MUTED = 'text-xs italic text-muted-foreground'
 const RECENT_WEARS = 5
-const EYEBROW = 'text-[10px] uppercase tracking-[0.26em] text-muted-foreground'
+const EYEBROW = 'text-caption uppercase tracking-[0.26em] text-muted-foreground'
 
 const WORN_FORMAT = new Intl.DateTimeFormat('en-GB', {
   weekday: 'short',

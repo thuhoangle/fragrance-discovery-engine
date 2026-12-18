@@ -36,14 +36,14 @@ export function SearchScreen({ q, family }: { q: string; family?: string | undef
 
   return (
     <div className="py-16">
-      <p className="mb-6 flex items-center gap-4 text-[11px] tracking-[0.3em] text-muted-foreground uppercase">
+      <p className="mb-6 flex items-center gap-4 text-label tracking-[0.3em] text-muted-foreground uppercase">
         search
         <span className="flex-1 border-t border-border" />
       </p>
       <h1 className="font-display text-5xl font-medium tracking-tight sm:text-6xl">{heading(q, family)}</h1>
       {status === 'ready' ? (
         <>
-          <p className="mt-6 text-[11px] tracking-[0.22em] text-muted-foreground uppercase">
+          <p className="mt-6 text-label tracking-[0.22em] text-muted-foreground uppercase">
             {total > cards.length ? `showing ${cards.length} of ${total}` : `${total} found`}
           </p>
           <ul className="mt-4 divide-y divide-border border-y border-border">
@@ -65,7 +65,7 @@ export function SearchScreen({ q, family }: { q: string; family?: string | undef
                 </Link>
                 <span
                   className={cn(
-                    'basis-full ps-7 text-[10px] uppercase tracking-[0.22em] text-muted-foreground',
+                    'basis-full ps-7 text-caption uppercase tracking-[0.22em] text-muted-foreground',
                     'sm:basis-auto sm:ps-0 sm:text-end',
                   )}
                 >

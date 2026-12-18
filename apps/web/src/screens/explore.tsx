@@ -12,7 +12,7 @@ export function ExploreScreen({ onSeeFamily }: { onSeeFamily: (family: FamilyId)
     <div className="grid items-start gap-10 py-10 lg:grid-cols-[1fr_340px] lg:gap-8">
       <div>
         <h1 className="sr-only">Explore scent families</h1>
-        <p className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
+        <p className="text-caption uppercase tracking-[0.3em] text-muted-foreground">
           select a family — <span className="font-medium text-ink">{family.name}</span>
         </p>
         <div className="mt-6">
@@ -39,7 +39,7 @@ export function ExploreScreen({ onSeeFamily }: { onSeeFamily: (family: FamilyId)
               />
               <span className="flex-1">
                 <span className="block font-display text-xl leading-tight">{note.name}</span>
-                <span className="text-[8px] uppercase tracking-[0.22em] text-muted-foreground">
+                <span className="text-micro uppercase tracking-[0.22em] text-muted-foreground">
                   {note.role}
                 </span>
               </span>

@@ -48,7 +48,7 @@ export function SimilarPanel({
       <div
         className={cn(
           'mb-3 flex items-baseline justify-between gap-4',
-          'text-[10px] uppercase tracking-[0.28em] text-muted-foreground',
+          'text-caption uppercase tracking-[0.28em] text-muted-foreground',
         )}
       >
         <span>Similar — closest first</span>
@@ -58,7 +58,7 @@ export function SimilarPanel({
       </div>
       <SimilarFilters filter={filter} onChange={onFilterChange} />
       {summary && (
-        <p aria-live="polite" className="mb-2 text-[10px] italic text-muted-foreground">
+        <p aria-live="polite" className="mb-2 text-caption italic text-muted-foreground">
           {summary}
         </p>
       )}
@@ -82,7 +82,7 @@ export function SimilarPanel({
                 >
                   {row.name}
                 </Link>
-                <span className="text-[10px] text-muted-foreground">
+                <span className="text-caption text-muted-foreground">
                   {showNumbers ? `${row.score}/100` : row.closeness}
                 </span>
               </div>
@@ -90,7 +90,7 @@ export function SimilarPanel({
                 <div className="h-full bg-ink" style={{ width: `${row.score}%` }} />
               </div>
               <div className="ms-6 mt-1 flex items-baseline justify-between gap-3">
-                <p className="text-[9px] uppercase tracking-[0.18em] text-muted-foreground">
+                <p className="text-micro uppercase tracking-[0.18em] text-muted-foreground">
                   {row.brand}
                 </p>
                 <button
@@ -99,7 +99,7 @@ export function SimilarPanel({
                   aria-label={`why ${row.name} matches`}
                   onClick={() => setSelectedSlug(row.slug)}
                   className={cn(
-                    'text-[9px] uppercase tracking-[0.18em] underline-offset-4 hover:underline',
+                    'text-micro uppercase tracking-[0.18em] underline-offset-4 hover:underline',
                     isSelected ? 'font-medium text-ink' : 'text-muted-foreground',
                   )}
                 >
@@ -128,7 +128,7 @@ export function SimilarPanel({
           <Link
             to="/discover"
             search={{ like: baseSlug }}
-            className="text-[10px] uppercase tracking-[0.26em] underline decoration-ink/40 underline-offset-4 hover:decoration-ink"
+            className="text-caption uppercase tracking-[0.26em] underline decoration-ink/40 underline-offset-4 hover:decoration-ink"
           >
             like this, but… →
           </Link>
@@ -147,7 +147,7 @@ function PendingRow() {
         <span className="flex-1 font-display text-lg leading-tight">{'\u00a0'}</span>
       </div>
       <div className="ms-6 mt-2 h-[3px] bg-border" />
-      <p className="ms-6 mt-1 text-[9px] uppercase tracking-[0.18em]">{'\u00a0'}</p>
+      <p className="ms-6 mt-1 text-micro uppercase tracking-[0.18em]">{'\u00a0'}</p>
     </div>
   )
 }

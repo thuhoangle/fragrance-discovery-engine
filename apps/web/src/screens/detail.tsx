@@ -121,7 +121,7 @@ function PerfumeBody({
       <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-5xl font-medium leading-none">{perfume.name}</h1>
-          <p className="mt-2 text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
+          <p className="mt-2 text-caption uppercase tracking-[0.3em] text-muted-foreground">
             {byline(perfume)}
           </p>
         </div>
@@ -177,7 +177,7 @@ function PerfumeBody({
             <div className="flex h-full min-w-0 flex-1 flex-col justify-center gap-1 pt-6 text-xs italic text-muted-foreground">
               {/* Keep the filter controls: the filter in the URL may be what failed. */}
               <SimilarFilters filter={filter} onChange={onFilterChange} />
-              <p className="text-[10px] uppercase tracking-[0.24em]">similar unavailable</p>
+              <p className="text-caption uppercase tracking-[0.24em]">similar unavailable</p>
               <p>{String(similar.error)}</p>
             </div>
           ) : (

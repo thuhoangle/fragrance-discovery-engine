@@ -44,7 +44,7 @@ export function MapScreen() {
       </div>
 
       <Legend />
-      <p className="mt-2 text-[9px] uppercase tracking-[0.18em] text-stone-night">
+      <p className="mt-2 text-micro uppercase tracking-[0.18em] text-stone-night">
         {caption(scent.map, marks)}
       </p>
     </div>
@@ -66,7 +66,7 @@ function Legend() {
       {FAMILIES.map((family) => (
         <span
           key={family.id}
-          className="flex items-center gap-2 text-[8.5px] uppercase tracking-[0.22em] text-stone-night"
+          className="flex items-center gap-2 text-micro uppercase tracking-[0.22em] text-stone-night"
         >
           <i
             aria-hidden="true"
@@ -76,7 +76,7 @@ function Legend() {
           {family.label}
         </span>
       ))}
-      <span className="ms-auto flex items-center gap-2 text-[8.5px] uppercase tracking-[0.22em] text-stone-night">
+      <span className="ms-auto flex items-center gap-2 text-micro uppercase tracking-[0.22em] text-stone-night">
         <i aria-hidden="true" className="inline-block size-[13px] rounded-full ring-1 ring-paper" />
         yours
         <i aria-hidden="true" className="ms-2 inline-block size-[13px] rounded-full border border-dashed border-paper" />
