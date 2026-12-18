@@ -79,19 +79,25 @@ function useTwoFingerTouch(
     }
     const onStart = (event: TouchEvent) => {
       const at = read(event)
-      pinch = at ? { start: zoomTransformOf(svg), ...at } : null
+      if (!at) {
+        pinch = null
+        return
+      }
+      // Land any eased zoom first, or the pinch starts from a frame the ease then overwrites.
+      select(svg).interrupt()
+      pinch = { start: zoomTransformOf(svg), ...at }
     }
     const onMove = (event: TouchEvent) => {
       const z = behavior.current
       const at = read(event)
-      if (!pinch || !at || !z) return
+      // Once the browser has taken a one-finger scroll, a late second finger can't cancel it.
+      if (!pinch || !at || !z || !event.cancelable) return
       event.preventDefault()
       const next = z.constrain()(pinchTransform(pinch, at.mid, at.distance), bounds, bounds)
       z.transform(select(svg), next)
     }
-    const onEnd = (event: TouchEvent) => {
-      if (event.touches.length < 2) pinch = null
-    }
+    // A third finger lifting the first leaves a new pair: measure from it, not the old one.
+    const onEnd = (event: TouchEvent) => onStart(event)
     svg.addEventListener('touchstart', onStart, { passive: true })
     svg.addEventListener('touchmove', onMove, { passive: false })
     svg.addEventListener('touchend', onEnd)
@@ -133,8 +139,9 @@ export function useMapZoom(svgRef: RefObject<SVGSVGElement | null>, size: MapSiz
       .translateExtent(bounds)
       // d3's default 0 turns a click with a pixel of jitter into a cancelled pan.
       .clickDistance(4)
+      // useTwoFingerTouch owns touch; d3's listeners would swallow swipes during an ease.
+      .touchable(false)
       .filter((event: MouseEvent | WheelEvent | TouchEvent) => {
-        if (event.type.startsWith('touch')) return false
         if (event.shiftKey) return false
         // A plain wheel scrolls the page; ctrl/⌘ + wheel (and trackpad pinch) zooms.
         if (event.type === 'wheel') return event.ctrlKey || event.metaKey

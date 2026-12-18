@@ -1,5 +1,6 @@
 import { AVENTUS } from '../support/fixtures'
 import { MAP } from '../support/map-fixtures'
+import type { Locator, Page } from '@playwright/test'
 import { expect, test } from '../support/backend'
 
 const { slug, name } = AVENTUS.api
@@ -101,47 +102,107 @@ test('a failing map read shows the error state', async ({ page, backend }) => {
   await expect(page.getByRole('alert')).toContainText('the map could not load perfumes')
 })
 
-test('on touch, one finger scrolls the page and two fingers zoom the map', async ({
-  page,
-}, info) => {
-  test.skip(!info.project.name.includes('mobile'), 'touch only')
-  // The zoom button eases for 450 ms; reduced motion lands it at once so the read is settled.
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  const plot = page.locator('[role=application] svg')
+type TouchType = 'touchStart' | 'touchMove' | 'touchEnd'
+
+async function touchDriver(page: Page) {
   const cdp = await page.context().newCDPSession(page)
-  type TouchType = 'touchStart' | 'touchMove' | 'touchEnd'
-  const touch = (type: TouchType, points: { x: number; y: number }[]) =>
+  return (type: TouchType, points: { x: number; y: number }[]) =>
     cdp.send('Input.dispatchTouchEvent', {
       type,
       touchPoints: points.map((p, id) => ({ x: p.x, y: p.y, id })),
     })
-  const transform = () => plot.locator('g').first().getAttribute('transform')
-  // Zoomed in, a one-finger drag could pan; at scale 1 the map has nowhere to go.
-  await page.getByRole('button', { name: 'Zoom in' }).click()
-  await expect.poll(transform).toMatch(/scale\((?!1\))/)
-  const before = await transform()
-  // Clicking the zoom button scrolls the page, so measure the map only once it sits in view.
+}
+
+async function centerOf(plot: Locator) {
   await plot.evaluate((el) => el.scrollIntoView({ block: 'center' }))
   const box = await plot.boundingBox()
   if (!box) throw new Error('the map has no box')
-  const x = box.x + box.width / 2
-  const y = box.y + box.height / 2
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+}
 
-  const scrolled = await page.evaluate(() => window.scrollY)
+const scrollY = (page: Page) => page.evaluate(() => window.scrollY)
+
+test.describe('touch, settled zoom', () => {
+  // The zoom button eases for 450 ms; reduced motion lands it at once so the read is settled.
+  test.use({ reducedMotion: 'reduce' })
+
+  test('one finger scrolls the page and two fingers zoom the map', async ({ page }, info) => {
+    test.skip(!info.project.name.includes('mobile'), 'touch only')
+    const plot = page.locator('[role=application] svg')
+    const touch = await touchDriver(page)
+    const transform = () => plot.locator('g').first().getAttribute('transform')
+    // Zoomed in, a one-finger drag could pan; at scale 1 the map has nowhere to go.
+    await page.getByRole('button', { name: 'Zoom in' }).click()
+    await expect.poll(transform).toMatch(/scale\((?!1\))/)
+    const before = await transform()
+
+    const { x, y } = await centerOf(plot)
+    const scrolled = await scrollY(page)
+    await touch('touchStart', [{ x, y }])
+    for (let step = 1; step <= 8; step++) await touch('touchMove', [{ x, y: y - step * 25 }])
+    await touch('touchEnd', [])
+    await expect.poll(() => scrollY(page)).toBeGreaterThan(scrolled)
+    expect(await transform()).toBe(before)
+
+    // Wait out any fling so the pinch lands on the map.
+    let last = -1
+    await expect.poll(async () => last === (last = await scrollY(page))).toBe(true)
+    const mid = await centerOf(plot)
+    await touch('touchStart', [{ x: mid.x - 20, y: mid.y }, { x: mid.x + 20, y: mid.y }])
+    for (let step = 1; step <= 8; step++) {
+      const spread = 20 + step * 10
+      await touch('touchMove', [{ x: mid.x - spread, y: mid.y }, { x: mid.x + spread, y: mid.y }])
+    }
+    await touch('touchEnd', [])
+    await expect.poll(transform).not.toBe(before)
+  })
+
+  test('a third finger taking over a pinch does not jump the zoom', async ({ page }, info) => {
+    test.skip(!info.project.name.includes('mobile'), 'touch only')
+    const plot = page.locator('[role=application] svg')
+    await centerOf(plot)
+    const scale = async () => {
+      const value = await plot.locator('g').first().getAttribute('transform')
+      return Number(value?.match(/scale\(([\d.]+)/)?.[1] ?? 1)
+    }
+    // CDP can't lift one finger of several, so these events are built by hand.
+    type Finger = [id: number, dx: number, dy: number]
+    const fire = (type: string, fingers: Finger[]) =>
+      plot.evaluate(
+        (svg, { type, fingers }) => {
+          const box = svg.getBoundingClientRect()
+          const cx = box.left + box.width / 2
+          const cy = box.top + box.height / 2
+          const touches = fingers.map(
+            ([identifier, dx, dy]) =>
+              new Touch({ identifier, target: svg, clientX: cx + dx, clientY: cy + dy }),
+          )
+          svg.dispatchEvent(new TouchEvent(type, { touches, cancelable: true, bubbles: true }))
+        },
+        { type, fingers },
+      )
+    await fire('touchstart', [[0, -20, 0], [1, 20, 0]])
+    await fire('touchmove', [[0, -60, 0], [1, 60, 0]])
+    const pinched = await scale()
+    expect(pinched).toBeGreaterThan(2)
+    // A third finger lands away from the pair, then the first one lifts.
+    await fire('touchstart', [[0, -60, 0], [1, 60, 0], [2, 140, 100]])
+    await fire('touchend', [[1, 60, 0], [2, 140, 100]])
+    await fire('touchmove', [[1, 61, 0], [2, 140, 100]])
+    expect(await scale()).toBeCloseTo(pinched, 1)
+  })
+})
+
+test('a swipe right after a zoom button still scrolls the page', async ({ page }, info) => {
+  test.skip(!info.project.name.includes('mobile'), 'touch only')
+  const plot = page.locator('[role=application] svg')
+  const touch = await touchDriver(page)
+  const { x, y } = await centerOf(plot)
+  // No reduced motion here: the swipe lands inside the zoom button's 450 ms ease.
+  await page.getByRole('button', { name: 'Zoom in' }).click()
+  const scrolled = await scrollY(page)
   await touch('touchStart', [{ x, y }])
   for (let step = 1; step <= 8; step++) await touch('touchMove', [{ x, y: y - step * 25 }])
   await touch('touchEnd', [])
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(scrolled)
-  expect(await transform()).toBe(before)
-
-  await plot.evaluate((el) => el.scrollIntoView({ block: 'center' }))
-  const now = await plot.boundingBox()
-  if (!now) throw new Error('the map has no box')
-  const cy = now.y + now.height / 2
-  await touch('touchStart', [{ x: x - 20, y: cy }, { x: x + 20, y: cy }])
-  for (let step = 1; step <= 8; step++) {
-    await touch('touchMove', [{ x: x - 20 - step * 10, y: cy }, { x: x + 20 + step * 10, y: cy }])
-  }
-  await touch('touchEnd', [])
-  await expect.poll(transform).not.toBe(before)
+  await expect.poll(() => scrollY(page)).toBeGreaterThan(scrolled)
 })
