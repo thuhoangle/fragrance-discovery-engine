@@ -412,7 +412,7 @@ function QueryBox({ params, onChange, userId }: QueryBoxProps) {
           onChange={(event) => setText(event.target.value)}
           className={cn(
             'min-w-0 flex-1 border-b border-border bg-transparent py-2 font-display text-xl',
-            'placeholder:text-muted-foreground/70 focus-visible:border-ink',
+            'placeholder:text-muted-foreground focus-visible:border-ink',
           )}
         />
         <button type="submit" disabled={busy} className={cn(CHIP, 'grid self-end py-1.5')}>

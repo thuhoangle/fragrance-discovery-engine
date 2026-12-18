@@ -20,7 +20,7 @@ export function NotePyramid({ tiers }: { tiers: PyramidTier[] }) {
             <span
               className={cn(
                 'shrink-0 text-micro uppercase tracking-[0.26em]',
-                tier.tone === 3 ? 'text-paper/80' : 'text-ink/60',
+                tier.tone === 3 ? 'text-paper' : 'text-ink/80',
               )}
             >
               {tier.pos}
