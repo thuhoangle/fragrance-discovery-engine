@@ -10,7 +10,7 @@ import { useFacets } from '@/lib/api'
 import { useSession } from '@/lib/auth'
 import { familyLabel, filterChips, setFilterField, type FilterKey } from '@/lib/similar-filter'
 
-const FIELD = 'flex flex-col gap-1 text-[9px] uppercase tracking-[0.2em] text-muted-foreground'
+const FIELD = 'flex flex-col gap-1 text-micro uppercase tracking-[0.2em] text-muted-foreground'
 const CONTROL =
   'h-8 min-w-0 border border-border bg-transparent px-2 text-base normal-case tracking-normal text-ink pointer-fine:text-xs'
 
@@ -78,7 +78,7 @@ export function SimilarFilters({ filter, onChange }: SimilarFiltersProps) {
               set(chip.key, '')
             }}
             aria-label={`remove ${chip.label}`}
-            className="border border-border px-2 py-0.5 text-[8.5px] uppercase tracking-[0.16em] hover:border-ink"
+            className="border border-border px-2 py-0.5 text-micro uppercase tracking-[0.16em] hover:border-ink"
           >
             {chip.label} ×
           </button>

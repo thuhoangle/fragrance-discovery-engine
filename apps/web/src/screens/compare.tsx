@@ -8,12 +8,13 @@ import {
 } from '@fde/domain'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
+import { ErrorDetail } from '@/components/error-detail'
 import { pigmentOf, usePerfume, type PerfumeApi } from '@/lib/api'
 import { useSession } from '@/lib/auth'
 import { AXIS_WORDS, deltaWords, foldForSearch, pickMatches } from '@/lib/compare'
 import { useScentMap } from '@/lib/scent-map'
 
-const LABEL = 'text-[9px] uppercase tracking-[0.24em] text-muted-foreground'
+const LABEL = 'text-micro uppercase tracking-[0.24em] text-muted-foreground'
 
 export function CompareScreen({ a, b }: { a: string | undefined; b: string | undefined }) {
   const { session, loading } = useSession()
@@ -45,7 +46,7 @@ function Comparison({ a, b, userId }: { a: string; b: string; userId: string }) 
       <h1 className="font-display text-5xl font-medium leading-none">
         {error ? 'comparison unavailable' : 'opening…'}
       </h1>
-      {error && <p className="mt-3 text-xs italic text-muted-foreground">{String(error)}</p>}
+      {error && <ErrorDetail error={error} />}
     </div>
   )
 }
@@ -96,11 +97,11 @@ function Heading({ perfume, side, other }: { perfume: PerfumeApi; side: 'a' | 'b
       >
         {perfume.name}
       </Link>
-      <p className="mt-1 text-[10px] uppercase tracking-[0.3em] text-muted-foreground">{perfume.brand}</p>
+      <p className="mt-1 text-caption uppercase tracking-[0.3em] text-muted-foreground">{perfume.brand}</p>
       <Link
         to="/compare"
         search={side === 'a' ? { b: other } : { a: other }}
-        className="mt-2 inline-block text-[10px] uppercase tracking-[0.26em] underline decoration-ink/40 underline-offset-4"
+        className="mt-2 inline-block text-caption uppercase tracking-[0.26em] underline decoration-ink/40 underline-offset-4"
       >
         change
       </Link>
@@ -150,7 +151,7 @@ function AxisBar({ delta, nameA, nameB }: { delta: AxisDelta; nameA: string; nam
       <span className={`${LABEL} text-end`}>{words.high}</span>
       <figcaption className="col-span-3 text-center font-display text-sm italic">
         {deltaWords(delta, nameB)}
-        <span className="ms-2 not-italic text-[9px] tracking-[0.2em] text-muted-foreground">
+        <span className="ms-2 not-italic text-micro tracking-[0.2em] text-muted-foreground">
           {sign}
           {Math.abs(delta.delta).toFixed(2)}
         </span>
@@ -202,7 +203,7 @@ function AccordMirror({ a, b }: { a: PerfumeApi; b: PerfumeApi }) {
               {row.name}
               <span className="sr-only">: {mirrorLabel(row, a.name, b.name)}</span>
               {row.kind === 'shared' && (
-                <span aria-hidden="true" className="ms-1 text-[8px] uppercase tracking-[0.2em]">both</span>
+                <span aria-hidden="true" className="ms-1 text-micro uppercase tracking-[0.2em]">both</span>
               )}
             </span>
             <StrengthBar value={row.b} align="left" />
@@ -299,19 +300,19 @@ function ChooseSide({
         autoComplete="off"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        className="mt-2 w-full border-b border-ink bg-transparent py-2 font-display text-xl outline-none"
+        className="mt-2 w-full border-b border-ink bg-transparent py-2 font-display text-xl"
       />
       {scent.status === 'error' && (
-        <p role="alert" className="mt-3 text-xs italic text-muted-foreground">
-          the perfume list could not load: {String(scent.error)}
-        </p>
+        <div role="alert">
+          <ErrorDetail error={scent.error} />
+        </div>
       )}
       <ul className="mt-3">
         {results.map(({ point: p }) => (
           <li key={p.slug} className="border-b border-border">
             <button type="button" onClick={() => pick(p.slug)} className="flex w-full items-baseline gap-3 py-2 text-start hover:underline">
               <span className="font-display text-lg">{p.name}</span>
-              <span className="ms-auto text-[9px] uppercase tracking-[0.22em] text-muted-foreground">{p.brand}</span>
+              <span className="ms-auto text-micro uppercase tracking-[0.22em] text-muted-foreground">{p.brand}</span>
             </button>
           </li>
         ))}

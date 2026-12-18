@@ -15,7 +15,7 @@ import {
 } from '@/lib/wear-log-draft'
 
 const CHIP = cn(
-  'min-h-11 min-w-11 rounded-md border px-3 text-[11px] uppercase tracking-[0.18em]',
+  'min-h-11 min-w-11 rounded-md border px-3 text-label uppercase tracking-[0.18em]',
   'transition-colors disabled:opacity-50',
 )
 
@@ -54,7 +54,7 @@ function Chip({
 function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-2 text-[10px] uppercase tracking-[0.26em] text-muted-foreground">
+      <legend className="mb-2 text-caption uppercase tracking-[0.26em] text-muted-foreground">
         {label}
         {hint && <span className="ms-2 normal-case tracking-normal italic">{hint}</span>}
       </legend>
@@ -172,7 +172,7 @@ export function WearLogForm({
         submit()
       }}
     >
-      <label className="flex flex-col gap-2 text-[10px] uppercase tracking-[0.26em] text-muted-foreground">
+      <label className="flex flex-col gap-2 text-caption uppercase tracking-[0.26em] text-muted-foreground">
         worn
         <input
           type="datetime-local"
@@ -214,7 +214,7 @@ export function WearLogForm({
           onChange={(projection) => set({ projection })}
         />
       </Field>
-      <label className="flex flex-col gap-2 text-[10px] uppercase tracking-[0.26em] text-muted-foreground">
+      <label className="flex flex-col gap-2 text-caption uppercase tracking-[0.26em] text-muted-foreground">
         lasted (hours)
         <input
           type="number"
@@ -237,7 +237,7 @@ export function WearLogForm({
           onChange={(rating) => set({ rating })}
         />
       </Field>
-      <label className="flex flex-col gap-2 text-[10px] uppercase tracking-[0.26em] text-muted-foreground">
+      <label className="flex flex-col gap-2 text-caption uppercase tracking-[0.26em] text-muted-foreground">
         note
         <textarea
           rows={2}

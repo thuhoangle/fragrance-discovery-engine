@@ -79,8 +79,8 @@ export function NameSearch() {
         onKeyDown={onKeyDown}
         onBlur={close}
         className={cn(
-          'w-full border-b border-border bg-transparent py-1.5 text-base outline-none pointer-fine:text-sm',
-          'placeholder:text-[11px] placeholder:uppercase placeholder:tracking-[0.24em]',
+          'w-full border-b border-border bg-transparent py-1.5 text-base pointer-fine:text-sm',
+          'placeholder:text-label placeholder:uppercase placeholder:tracking-[0.24em]',
           'focus-visible:border-ink',
         )}
       />
@@ -105,7 +105,7 @@ export function NameSearch() {
             className={cn('cursor-pointer px-3 py-2', i === highlight && 'bg-muted')}
           >
             <span className="block font-display text-base leading-tight">{row.name}</span>
-            <span className="text-[9px] uppercase tracking-[0.22em] text-muted-foreground">{row.brand}</span>
+            <span className="text-micro uppercase tracking-[0.22em] text-muted-foreground">{row.brand}</span>
           </li>
         ))}
       </ul>

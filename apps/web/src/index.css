@@ -46,6 +46,12 @@
   /* "wax", the one easing in docs/design-direction.md; Tailwind's transitions default to it. */
   --ease-wax: cubic-bezier(0.22, 1, 0.36, 1);
   --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* UI type scale. Tracked caps stay within the design's 9–12px; 13px is dense body. */
+  --text-micro: 9px;
+  --text-caption: 10px;
+  --text-label: 11px;
+  --text-note: 13px;
 }
 
 @theme inline {
@@ -155,6 +161,12 @@
   body {
     @apply bg-background text-foreground font-sans antialiased;
   }
+  :where(h1, h2, h3) {
+    text-wrap: balance;
+  }
+  :where(p) {
+    text-wrap: pretty;
+  }
   /* Click fires on tap without the double-tap-zoom wait. */
   :where(a, button, select, [role='button'], [role='radio'], [role='option']) {
     touch-action: manipulation;
@@ -174,11 +186,11 @@
   }
 
   /* WCAG 2.2: visible focus everywhere — ink ring on bone, paper ring on night */
-  :where(button, a, [role='radio'], [tabindex]):focus-visible {
+  :where(button, a, input, select, textarea, [role='radio'], [tabindex]):focus-visible {
     outline: 2px solid var(--ink);
     outline-offset: 3px;
   }
-  .night :where(button, a, [role='radio'], [tabindex]):focus-visible {
+  .night :where(button, a, input, select, textarea, [role='radio'], [tabindex]):focus-visible {
     outline-color: var(--paper);
   }
 }

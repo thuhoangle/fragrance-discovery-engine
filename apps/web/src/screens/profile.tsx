@@ -24,7 +24,7 @@ import {
 } from '@/lib/profile'
 import { cn } from '@/lib/utils'
 
-const LABEL = 'text-[10px] uppercase tracking-[0.26em] text-muted-foreground'
+const LABEL = 'text-caption uppercase tracking-[0.26em] text-muted-foreground'
 
 export function ProfileScreen() {
   const { status, profile, wishlistCount, error } = useProfile()
@@ -32,7 +32,7 @@ export function ProfileScreen() {
     <div className="py-16">
       <p
         className={cn(
-          'mb-6 flex items-center gap-4 text-[11px] tracking-[0.3em]',
+          'mb-6 flex items-center gap-4 text-label tracking-[0.3em]',
           'text-muted-foreground uppercase',
         )}
       >
@@ -65,7 +65,8 @@ function WearSection() {
       </h2>
       {status === 'error' || !insights ? (
         <div role="alert">
-          <ErrorDetail error={`wear patterns unavailable: ${String(error)}`} />
+          <p className="mt-3 text-xs italic text-muted-foreground">wear patterns unavailable.</p>
+          <ErrorDetail error={error} className="mt-1" />
         </div>
       ) : (
         <WearPatterns insights={insights} />

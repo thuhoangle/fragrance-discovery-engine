@@ -24,8 +24,8 @@ import { FAMILY_PIGMENT_BG } from '@/lib/pigments'
 import { cn } from '@/lib/utils'
 
 const CHIP =
-  'border border-border px-2 py-0.5 text-[9px] uppercase tracking-[0.16em] hover:border-ink'
-const EYEBROW = 'text-[10px] uppercase tracking-[0.24em] text-muted-foreground'
+  'border border-border px-2 py-0.5 text-micro uppercase tracking-[0.16em] hover:border-ink'
+const EYEBROW = 'text-caption uppercase tracking-[0.24em] text-muted-foreground'
 
 const LEDGER_ROW = cn(
   'grid grid-cols-[1.5rem_1fr_auto] items-baseline gap-x-3 py-1.5',
@@ -34,7 +34,7 @@ const LEDGER_ROW = cn(
 )
 const LEDGER_DETAIL = cn(
   'col-start-2 row-start-2 min-w-0',
-  'text-[10px] uppercase tracking-[0.14em] text-muted-foreground',
+  'text-caption uppercase tracking-[0.14em] text-muted-foreground',
   'sm:col-start-auto sm:row-start-auto',
 )
 
@@ -59,7 +59,7 @@ export function DiscoverScreen({ params, onChange }: DiscoverScreenProps) {
 
   return (
     <div className="py-16">
-      <p className="mb-6 flex items-center gap-4 text-[11px] tracking-[0.3em] text-muted-foreground uppercase">
+      <p className="mb-6 flex items-center gap-4 text-label tracking-[0.3em] text-muted-foreground uppercase">
         discover
         <span className="flex-1 border-t border-border" />
       </p>
@@ -301,12 +301,12 @@ function adjustLabel({ accord, dir, met }: DiscoverRowApi['adjusted'][number]): 
 function ResultList({ rows }: { rows: DiscoverRowApi[] }) {
   const cards = toPerfumeCards(rows)
   return (
-    <ol className="mt-4 border-y border-border text-[13px]">
+    <ol className="mt-4 border-y border-border text-note">
       {cards.map((card, i) => {
         const row = rows[i]
         return (
           <li key={card.slug} className={LEDGER_ROW}>
-            <span className="text-[10px] tabular-nums text-muted-foreground">{i + 1}</span>
+            <span className="text-caption tabular-nums text-muted-foreground">{i + 1}</span>
             <span className="flex min-w-0 items-baseline gap-2">
               <i
                 aria-hidden="true"
@@ -337,7 +337,7 @@ function ResultList({ rows }: { rows: DiscoverRowApi[] }) {
                 </span>
               ))}
             </span>
-            <span className="text-end text-[11px] tabular-nums text-ink">
+            <span className="text-end text-label tabular-nums text-ink">
               {row && <MatchPercent score={row.score} />}
             </span>
           </li>
@@ -411,8 +411,8 @@ function QueryBox({ params, onChange, userId }: QueryBoxProps) {
           value={text}
           onChange={(event) => setText(event.target.value)}
           className={cn(
-            'min-w-0 flex-1 border-b border-border bg-transparent py-2 font-display text-xl outline-none',
-            'placeholder:text-muted-foreground/70 focus-visible:border-ink',
+            'min-w-0 flex-1 border-b border-border bg-transparent py-2 font-display text-xl',
+            'placeholder:text-muted-foreground focus-visible:border-ink',
           )}
         />
         <button type="submit" disabled={busy} className={cn(CHIP, 'grid self-end py-1.5')}>

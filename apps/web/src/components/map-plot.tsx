@@ -32,7 +32,7 @@ export const MAP_HEIGHT = 480
 /** How to drive the plot. The loading state draws it too, so the legend below never moves. */
 export function MapKeys() {
   return (
-    <p id="map-keys" className="mt-3 text-[9px] uppercase tracking-[0.18em] text-stone-night">
+    <p id="map-keys" className="mt-3 text-micro uppercase tracking-[0.18em] text-stone-night">
       drag to pan · ctrl/⌘ + scroll to zoom · shift-drag to gather a region · click empty
       space to see what lives there · arrow keys move between perfumes, enter opens
     </p>
@@ -44,7 +44,7 @@ const REGION_RADIUS = 40
 const BRUSH_MIN = 6
 
 const AXIS_LABEL =
-  'pointer-events-none absolute text-[8.5px] uppercase tracking-[0.26em] text-paper/65'
+  'pointer-events-none absolute text-micro uppercase tracking-[0.26em] text-paper/65'
 
 const ARROWS: Record<string, Direction> = {
   ArrowLeft: 'left',
@@ -460,12 +460,12 @@ function PointCard({
       }}
     >
       <p className="font-display text-base leading-tight">{point.name}</p>
-      <p className="mt-0.5 text-[8.5px] uppercase tracking-[0.2em] text-stone">
+      <p className="mt-0.5 text-micro uppercase tracking-[0.2em] text-stone">
         {point.brand} · {familyLabel(point)}
         {point.mark && ` · ${MARK_COPY[point.mark]}`}
       </p>
       {interactive && (
-        <p className="mt-2 flex flex-wrap gap-x-4 text-[10px] uppercase tracking-[0.26em]">
+        <p className="mt-2 flex flex-wrap gap-x-4 text-caption uppercase tracking-[0.26em]">
           <Link to="/perfume/$slug" params={{ slug: point.slug }} className="underline underline-offset-4">
             open {point.name} →
           </Link>
@@ -499,7 +499,7 @@ const RegionPanel = memo(function RegionPanel({
       className={`absolute top-3 z-20 flex ${side === 'left' ? 'left-3' : 'right-3'} max-h-[calc(100%-24px)] w-64 flex-col bg-paper text-ink`}
     >
       <div className="flex items-baseline justify-between gap-2 border-b border-ink/15 px-3 py-2">
-        <p className="text-[9px] uppercase tracking-[0.22em]">
+        <p className="text-micro uppercase tracking-[0.22em]">
           {count === 0 ? 'nothing here yet' : count === 1 ? '1 perfume here' : `${count} perfumes here`}
         </p>
         <QuietLink onClick={onClose}>close</QuietLink>
@@ -523,7 +523,7 @@ const RegionPanel = memo(function RegionPanel({
                   style={{ background: p.family ? `var(--pig-${p.family})` : 'transparent' }}
                 />
                 <span className="truncate">{p.name}</span>
-                <span className="ms-auto shrink-0 text-[8.5px] uppercase tracking-[0.18em] text-stone">
+                <span className="ms-auto shrink-0 text-micro uppercase tracking-[0.18em] text-stone">
                   {p.brand}
                 </span>
               </Link>
@@ -552,7 +552,7 @@ function ZoomControls({ zoom }: { zoom: MapZoom }) {
         disabled={atHome(zoom.transform.k, 1)}>
         −
       </button>
-      <button type="button" className={`${button} w-auto px-2 text-[9px] uppercase tracking-[0.2em]`}
+      <button type="button" className={`${button} w-auto px-2 text-micro uppercase tracking-[0.2em]`}
         onClick={zoom.reset}
         disabled={atHome(zoom.transform.k, 1) && atHome(zoom.transform.x, 0) && atHome(zoom.transform.y, 0)}>
         reset
@@ -564,7 +564,7 @@ function ZoomControls({ zoom }: { zoom: MapZoom }) {
 function YoursOnMap({ points, onPick }: { points: PlacedPoint[]; onPick: (slug: string) => void }) {
   return (
     <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-      <span className="text-[8.5px] uppercase tracking-[0.22em] text-stone-night">
+      <span className="text-micro uppercase tracking-[0.22em] text-stone-night">
         yours on the map:
       </span>
       {points.map((p) => (
@@ -572,7 +572,7 @@ function YoursOnMap({ points, onPick }: { points: PlacedPoint[]; onPick: (slug: 
           key={p.slug}
           type="button"
           onClick={() => onPick(p.slug)}
-          className="text-[10px] uppercase tracking-[0.22em] text-paper underline decoration-paper/40 underline-offset-4 hover:decoration-paper"
+          className="text-caption uppercase tracking-[0.22em] text-paper underline decoration-paper/40 underline-offset-4 hover:decoration-paper"
         >
           {p.name}
           <span className="sr-only">, {p.mark ? MARK_COPY[p.mark] : ''}, show on the map</span>

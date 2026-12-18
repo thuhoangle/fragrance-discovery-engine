@@ -16,7 +16,7 @@ export function AdminScreen() {
   const review = useAdminReview()
   return (
     <div className="py-16">
-      <p className="mb-6 flex items-center gap-4 text-[11px] tracking-[0.3em] text-muted-foreground uppercase">
+      <p className="mb-6 flex items-center gap-4 text-label tracking-[0.3em] text-muted-foreground uppercase">
         06 — admin
         <span className="flex-1 border-t border-border" />
       </p>
@@ -66,7 +66,7 @@ function SectionTitle({ id, children, count }: { id: string; children: string; c
   return (
     <h2 id={id} className="mt-14 flex items-baseline gap-3 font-display text-3xl font-medium tracking-tight">
       {children}
-      <span className="text-[11px] tracking-[0.22em] text-muted-foreground uppercase">{count}</span>
+      <span className="text-label tracking-[0.22em] text-muted-foreground uppercase">{count}</span>
     </h2>
   )
 }
@@ -101,7 +101,7 @@ function SubmissionQueue({ waiting, decided }: { waiting: Submission[]; decided:
       )}
       {decided.length > 0 && (
         <details className="mt-6">
-          <summary className="cursor-pointer text-[11px] tracking-[0.22em] text-muted-foreground uppercase">
+          <summary className="cursor-pointer text-label tracking-[0.22em] text-muted-foreground uppercase">
             decided · {decided.length}
           </summary>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -146,7 +146,7 @@ function SubmissionCard({
   return (
     <Card>
       <div className="p-6">
-        <p className="text-[10px] tracking-[0.26em] text-muted-foreground uppercase">
+        <p className="text-caption tracking-[0.26em] text-muted-foreground uppercase">
           {row.brand ?? 'no brand given'} · {SUBMITTED_FORMAT.format(new Date(row.createdAt))}
           {row.status !== 'pending' && ` · ${row.status}`}
         </p>
@@ -164,7 +164,7 @@ function SubmissionCard({
               onClick={() => onDecide(action.status)}
               aria-label={`${action.label}: ${row.name}`}
               className={cn(
-                'text-[10px] tracking-[0.26em] uppercase underline underline-offset-4',
+                'text-caption tracking-[0.26em] uppercase underline underline-offset-4',
                 'text-muted-foreground hover:text-foreground disabled:opacity-50',
               )}
             >
@@ -194,7 +194,7 @@ function CorpusQuality({ report }: { report: CorpusReviewApi }) {
           ] as const
         ).map(([label, value]) => (
           <div key={label} className="border-t border-border pt-3">
-            <dt className="text-[10px] tracking-[0.26em] text-muted-foreground uppercase">{label}</dt>
+            <dt className="text-caption tracking-[0.26em] text-muted-foreground uppercase">{label}</dt>
             <dd className="font-display mt-1 text-3xl font-medium tabular-nums">{value}</dd>
           </div>
         ))}
@@ -240,7 +240,7 @@ function IssueList({
     <details className="mt-6 border-t border-border pt-4">
       <summary className="flex cursor-pointer items-baseline gap-3">
         <span className="text-sm font-medium">{title}</span>
-        <span className="text-[11px] tracking-[0.22em] text-muted-foreground tabular-nums uppercase">
+        <span className="text-label tracking-[0.22em] text-muted-foreground tabular-nums uppercase">
           {rows.length}
         </span>
       </summary>
