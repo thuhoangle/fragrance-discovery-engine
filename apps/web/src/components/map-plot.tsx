@@ -241,10 +241,10 @@ function useMapKeys(selection: MapSelection, zoom: MapZoom) {
       const slug = selection.pinned?.slug
       if (slug) void navigate({ to: '/perfume/$slug', params: { slug } })
     },
-    '+': zoom.zoomIn,
-    '=': zoom.zoomIn,
-    '-': zoom.zoomOut,
-    '0': zoom.reset,
+    '+': zoom.keys.zoomIn,
+    '=': zoom.keys.zoomIn,
+    '-': zoom.keys.zoomOut,
+    '0': zoom.keys.reset,
     Escape: selection.clear,
   }
   return (event: KeyboardEvent<HTMLDivElement>) => {

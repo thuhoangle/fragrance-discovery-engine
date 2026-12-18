@@ -88,11 +88,21 @@ test('zoom buttons zoom and reset', async ({ page }) => {
 test('with reduced motion, a zoom step lands at once instead of easing', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.getByRole('button', { name: 'Zoom in' }).click()
-  // The eased step takes 450ms; the reduced one finishes on the next frame.
+  // The eased step takes 250ms; the reduced one finishes on the next frame.
   await expect(page.locator('[role=application] svg > g')).toHaveAttribute(
     'transform',
     /scale\(1\.6\)$/,
-    { timeout: 250 },
+    { timeout: 100 },
+  )
+})
+
+test('zooming from the keyboard lands at once, without the button ease', async ({ page }) => {
+  await page.getByRole('application', { name: /^Scent map of/ }).focus()
+  await page.keyboard.press('+')
+  await expect(page.locator('[role=application] svg > g')).toHaveAttribute(
+    'transform',
+    /scale\(1\.6\)$/,
+    { timeout: 100 },
   )
 })
 
@@ -123,7 +133,7 @@ async function centerOf(plot: Locator) {
 const scrollY = (page: Page) => page.evaluate(() => window.scrollY)
 
 test.describe('touch, settled zoom', () => {
-  // The zoom button eases for 450 ms; reduced motion lands it at once so the read is settled.
+  // The zoom button eases for 250 ms; reduced motion lands it at once so the read is settled.
   test.use({ reducedMotion: 'reduce' })
 
   test('one finger scrolls the page and two fingers zoom the map', async ({ page }, info) => {
@@ -198,7 +208,7 @@ test('a swipe right after a zoom button still scrolls the page', async ({ page }
   const plot = page.locator('[role=application] svg')
   const touch = await touchDriver(page)
   const { x, y } = await centerOf(plot)
-  // No reduced motion here: the swipe lands inside the zoom button's 450 ms ease.
+  // No reduced motion here: the swipe lands inside the zoom button's 250 ms ease.
   await page.getByRole('button', { name: 'Zoom in' }).click()
   const scrolled = await scrollY(page)
   await touch('touchStart', [{ x, y }])

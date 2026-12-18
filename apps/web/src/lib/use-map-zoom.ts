@@ -1,4 +1,5 @@
-import { select } from 'd3-selection'
+import { select, type Selection } from 'd3-selection'
+import type { Transition } from 'd3-transition'
 import 'd3-transition'
 import { zoom, zoomIdentity, type ZoomBehavior, type ZoomTransform } from 'd3-zoom'
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
@@ -7,7 +8,8 @@ import type { Spot } from '@/lib/map-nav'
 
 export const MAX_ZOOM = 12
 const STEP = 1.6
-const EASE_MS = 450
+// Under the 300 ms UI ceiling; keyboard moves skip the ease entirely.
+const EASE_MS = 250
 // The design's "wax" curve, cubic-bezier(.22, 1, .36, 1), is close to a quintic ease-out.
 const easeWax = (t: number) => 1 - (1 - t) ** 5
 
@@ -165,16 +167,26 @@ export function useMapZoom(svgRef: RefObject<SVGSVGElement | null>, size: MapSiz
     },
     [svgRef],
   )
-  const duration = reduced ? 0 : EASE_MS
+  type Target = Selection<SVGSVGElement, unknown, null, undefined>
+  type EasedTarget = Transition<SVGSVGElement, unknown, null, undefined>
+  /** The svg to move: eased for a pointer press, landed at once for a key or reduced motion. */
+  const target = useCallback(
+    (svg: SVGSVGElement, eased: boolean): Target | EasedTarget => {
+      const selection = select(svg)
+      if (eased && !reduced) return selection.transition().duration(EASE_MS).ease(easeWax)
+      selection.interrupt()
+      return selection
+    },
+    [reduced],
+  )
 
   const zoomBy = useCallback(
-    (factor: number) =>
-      run((z, svg) => z.scaleBy(select(svg).transition().duration(duration).ease(easeWax), factor)),
-    [run, duration],
+    (factor: number, eased: boolean) => run((z, svg) => z.scaleBy(target(svg, eased), factor)),
+    [run, target],
   )
   const reset = useCallback(
-    () => run((z, svg) => z.transform(select(svg).transition().duration(duration).ease(easeWax), zoomIdentity)),
-    [run, duration],
+    (eased: boolean) => run((z, svg) => z.transform(target(svg, eased), zoomIdentity)),
+    [run, target],
   )
   /** Pan so a base-space point is on screen; leaves it alone when it already is. */
   const reveal = useCallback(
@@ -185,16 +197,22 @@ export function useMapZoom(svgRef: RefObject<SVGSVGElement | null>, size: MapSiz
       const visible =
         sx >= margin && sx <= size.width - margin && sy >= margin && sy <= size.height - margin
       if (visible) return
-      run((z, svg) => z.translateTo(select(svg).transition().duration(duration).ease(easeWax), spot.x, spot.y))
+      // Only arrow keys reveal, so the pan lands at once.
+      run((z, svg) => z.translateTo(target(svg, false), spot.x, spot.y))
     },
-    [run, duration, transform, size.width, size.height],
+    [run, target, transform, size.width, size.height],
   )
 
   return {
     transform,
-    zoomIn: () => zoomBy(STEP),
-    zoomOut: () => zoomBy(1 / STEP),
-    reset,
+    zoomIn: () => zoomBy(STEP, true),
+    zoomOut: () => zoomBy(1 / STEP, true),
+    reset: () => reset(true),
+    keys: {
+      zoomIn: () => zoomBy(STEP, false),
+      zoomOut: () => zoomBy(1 / STEP, false),
+      reset: () => reset(false),
+    },
     reveal,
   }
 }
