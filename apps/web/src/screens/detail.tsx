@@ -178,7 +178,7 @@ function PerfumeBody({
               {/* Keep the filter controls: the filter in the URL may be what failed. */}
               <SimilarFilters filter={filter} onChange={onFilterChange} />
               <p className="text-caption uppercase tracking-[0.24em]">similar unavailable</p>
-              <p>{String(similar.error)}</p>
+              <ErrorDetail error={similar.error} className="mt-0" />
             </div>
           ) : (
             <div className="min-w-0 flex-1">

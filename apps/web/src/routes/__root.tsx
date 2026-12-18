@@ -25,9 +25,6 @@ function BrandMark() {
         <p className="text-note font-medium tracking-[0.24em] uppercase sm:tracking-[0.32em]">
           Fragrance&nbsp;Discovery
         </p>
-        <p className="mt-1 text-caption tracking-[0.22em] text-muted-foreground uppercase">
-          m0 · screens + router
-        </p>
       </div>
     </div>
   )
@@ -87,11 +84,7 @@ function RootComponent() {
         >
           <Outlet />
         </main>
-        <footer className="mx-auto w-full max-w-5xl px-6 pb-12 sm:px-10">
-          <p className="border-t border-border pt-8 text-label tracking-[0.22em] text-muted-foreground uppercase">
-            tokens from docs/design-direction.md v0.1 — screens nối router, data đến slice ②
-          </p>
-        </footer>
+        <div aria-hidden="true" className="pb-12" />
       </div>
     </QueryClientProvider>
   )

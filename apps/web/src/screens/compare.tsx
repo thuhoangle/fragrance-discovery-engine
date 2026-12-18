@@ -8,6 +8,7 @@ import {
 } from '@fde/domain'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
+import { ErrorDetail } from '@/components/error-detail'
 import { pigmentOf, usePerfume, type PerfumeApi } from '@/lib/api'
 import { useSession } from '@/lib/auth'
 import { AXIS_WORDS, deltaWords, foldForSearch, pickMatches } from '@/lib/compare'
@@ -45,7 +46,7 @@ function Comparison({ a, b, userId }: { a: string; b: string; userId: string }) 
       <h1 className="font-display text-5xl font-medium leading-none">
         {error ? 'comparison unavailable' : 'opening…'}
       </h1>
-      {error && <p className="mt-3 text-xs italic text-muted-foreground">{String(error)}</p>}
+      {error && <ErrorDetail error={error} />}
     </div>
   )
 }
@@ -302,9 +303,9 @@ function ChooseSide({
         className="mt-2 w-full border-b border-ink bg-transparent py-2 font-display text-xl"
       />
       {scent.status === 'error' && (
-        <p role="alert" className="mt-3 text-xs italic text-muted-foreground">
-          the perfume list could not load: {String(scent.error)}
-        </p>
+        <div role="alert">
+          <ErrorDetail error={scent.error} />
+        </div>
       )}
       <ul className="mt-3">
         {results.map(({ point: p }) => (
