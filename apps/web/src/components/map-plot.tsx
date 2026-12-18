@@ -26,6 +26,7 @@ import {
 } from '@/lib/map-nav'
 import { placePoints, type MapMark, type MapSize, type PlacedPoint } from '@/lib/scent-map'
 import { MAX_ZOOM, useMapZoom, type MapZoom } from '@/lib/use-map-zoom'
+import { cn } from '@/lib/utils'
 
 export const MAP_HEIGHT = 480
 
@@ -33,8 +34,13 @@ export const MAP_HEIGHT = 480
 export function MapKeys() {
   return (
     <p id="map-keys" className="mt-3 text-micro uppercase tracking-[0.18em] text-stone-night">
-      drag to pan · ctrl/⌘ + scroll to zoom · shift-drag to gather a region · click empty
-      space to see what lives there · arrow keys move between perfumes, enter opens
+      <span className="pointer-coarse:hidden">
+        drag to pan · ctrl/⌘ + scroll to zoom · shift-drag to gather a region · click empty
+        space to see what lives there · arrow keys move between perfumes, enter opens
+      </span>
+      <span className="hidden pointer-coarse:inline">
+        two fingers to move or pinch-zoom · one finger scrolls the page · tap a dot to see it
+      </span>
     </p>
   )
 }
@@ -142,11 +148,12 @@ function useMapSelection({ points, index, bySlug, size }: MapPoints, zoom: MapZo
     return { base, hit: pointAt(index, base.x, base.y, HIT_RADIUS / t.k) }
   }
 
-  const activate = (slug: string) => {
+  /** eased: a click on a name glides to the dot; an arrow key lands at once. */
+  const activate = (slug: string, eased: boolean) => {
     const p = pointBySlug(slug)
     if (!p) return
     setPin({ slug, by: 'key' })
-    zoom.reveal(p)
+    zoom.reveal(p, eased)
   }
 
   return {
@@ -176,7 +183,7 @@ function useMapSelection({ points, index, bySlug, size }: MapPoints, zoom: MapZo
       const next =
         from === undefined ? startIndex(points, size) : nextInDirection(points, from, direction)
       const slug = next === null ? undefined : points[next]?.slug
-      if (slug) activate(slug)
+      if (slug) activate(slug, false)
     },
     closeRegion,
     clear: () => {
@@ -235,10 +242,10 @@ function useMapKeys(selection: MapSelection, zoom: MapZoom) {
       const slug = selection.pinned?.slug
       if (slug) void navigate({ to: '/perfume/$slug', params: { slug } })
     },
-    '+': zoom.zoomIn,
-    '=': zoom.zoomIn,
-    '-': zoom.zoomOut,
-    '0': zoom.reset,
+    '+': zoom.keys.zoomIn,
+    '=': zoom.keys.zoomIn,
+    '-': zoom.keys.zoomOut,
+    '0': zoom.keys.reset,
     Escape: selection.clear,
   }
   return (event: KeyboardEvent<HTMLDivElement>) => {
@@ -284,7 +291,10 @@ export function MapPlot({ map, marks }: { map: MapApi; marks: ReadonlyMap<string
           width={size.width}
           height={size.height}
           aria-hidden="true"
-          className={brush ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing'}
+          className={cn(
+            'touch-pan-y',
+            brush ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing',
+          )}
           {...handlers}
         >
           <g transform={t.toString()} style={{ '--k': t.k } as CSSProperties}>
@@ -321,7 +331,7 @@ export function MapPlot({ map, marks }: { map: MapApi; marks: ReadonlyMap<string
         <YoursOnMap
           points={marked}
           onPick={(slug) => {
-            selection.activate(slug)
+            selection.activate(slug, true)
             ref.current?.focus()
           }}
         />
